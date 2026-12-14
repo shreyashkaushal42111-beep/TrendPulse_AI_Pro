@@ -1,0 +1,23 @@
+from django.conf import settings
+from django.db import models
+
+class Workspace(models.Model):
+    ROLES = [(x,x) for x in ("Creator","Marketer","Brand","Agency","Social media manager","Researcher")]
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    role = models.CharField(max_length=32, choices=ROLES, default="Creator")
+    interests = models.CharField(max_length=200, blank=True)
+    watchlist = models.ManyToManyField("api.Trend", blank=True)
+
+class ResearchBrief(models.Model):
+    parent = models.ForeignKey("self", related_name="followups", null=True, blank=True, on_delete=models.SET_NULL)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    question = models.CharField(max_length=400)
+    result = models.JSONField()
+    created = models.DateTimeField(auto_now_add=True)
+    digest_date = models.DateField(null=True, blank=True)
+    digest_topic = models.ForeignKey("api.Trend", null=True, blank=True, on_delete=models.SET_NULL)
+    class Meta:
+        ordering = ["-created"]
+        constraints = [models.UniqueConstraint(fields=["user", "digest_date", "digest_topic"],
+                                               name="unique_daily_topic_digest")]
+

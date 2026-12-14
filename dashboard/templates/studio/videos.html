@@ -1,0 +1,1 @@
+{% load humanize_studio %}{% for video in videos %}<div class="video"><div><a href="{% url 'video-detail' video.pk %}">{{ video.title }}</a><small>{{ video.channel_name }}</small></div><span>{{ video.views|compact }} views</span></div>{% empty %}<p>No matching videos.</p>{% endfor %}

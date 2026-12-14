@@ -1,0 +1,163 @@
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+
+<div class="card mb-4" style="background:linear-gradient(135deg,#1f2937,#111827);color:white;">
+    <div class="table-container">
+        <h3>🤖 AI Prediction Intelligence</h3>
+
+        {% if predictions %}
+        {% with prediction=predictions.0 %}
+
+        <div class="row text-center mt-4">
+
+            <div class="col-md-3">
+                <div class="stat-number text-white">
+                    {{ prediction.predicted_engagement }}
+                </div>
+                <div class="text-white-50">
+                    Predicted Engagement
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stat-number text-white">
+                    {{ prediction.viral_probability }}
+                </div>
+                <div class="text-white-50">
+                    Viral Probability
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stat-number text-white">
+                    {{ prediction.confidence_score }}
+                </div>
+                <div class="text-white-50">
+                    Confidence
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <div class="stat-number text-white">
+                    {{ prediction.model_used }}
+                </div>
+                <div class="text-white-50">
+                    AI Model
+                </div>
+            </div>
+
+        </div>
+
+        {% endwith %}
+
+        {% else %}
+
+        <p class="text-white-50">
+            No prediction available.
+        </p>
+
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="chart-container">
+        <h3>📈 Top Trending Keywords</h3>
+        <canvas id="analyticsTrendChart"></canvas>
+    </div>
+</div>
+
+<script>
+const trendLabels = [
+    {% for trend in trends %}
+    "{{ trend.keyword|escapejs }}"{% if not forloop.last %},{% endif %}
+    {% endfor %}
+];
+
+const trendData = [
+    {% for trend in trends %}
+    {{ trend.frequency }}{% if not forloop.last %},{% endif %}
+    {% endfor %}
+];
+
+new Chart(document.getElementById("analyticsTrendChart"), {
+    type: "bar",
+    data: {
+        labels: trendLabels,
+        datasets: [{
+            label: "Trend Frequency",
+            data: trendData,
+            backgroundColor: "#667eea",
+            borderColor: "#764ba2",
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        }
+    }
+});
+</script>
+
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="table-container">
+                <h3>🔥 Top Trends</h3>
+                <table class="table table-hover mt-3">
+                    <thead>
+                        <tr>
+                            <th>Keyword</th>
+                            <th>Frequency</th>
+                            <th>Viral Score</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for trend in trends %}
+                        <tr>
+                            <td><strong>{{ trend.keyword }}</strong></td>
+                            <td>{{ trend.frequency }}</td>
+                            <td>
+                                <span class="badge bg-warning">{{ trend.viral_score }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="table-container">
+                <h3>🎬 Top Videos</h3>
+                <table class="table table-hover mt-3">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Views</th>
+                            <th>Channel</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for video in videos %}
+                        <tr>
+                            <td><strong>{{ video.title|truncatewords:5 }}</strong></td>
+                            <td>{{ video.views }}</td>
+                            <td>{{ video.channel_name|truncatewords:2 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+from django.urls import path
+from django.contrib.auth.views import LoginView, LogoutView
+from . import workspace as w
+from .views import analytics
+from .collection_views import shifts, shifts_api, video_themes
+from .report_download import download_brief
+
+urlpatterns = [
+    path("research/<int:pk>/download/", download_brief, name="download-brief"),
+    path("discover/themes/", video_themes, name="video-themes"),
+    path("discover/themes/<slug:key>/", video_themes, name="video-theme"),
+    path("discover/changes/", shifts, name="collection-shifts"),
+    path("api/collection-shifts/", shifts_api, name="collection-shifts-api"),
+    path("watchlist/compare/",w.compare_saved,name="compare-saved"),
+    path("api/me/preferences/",w.preferences_api),path("api/me/watchlist/",w.watch_api),
+    path("api/me/watchlist/<int:pk>/",w.watch_api),
+    path("videos/<int:pk>/",w.video_detail,name="video-detail"),
+    path("",w.page,name="dashboard"),path("discover/",w.page,{"section":"discover"},name="discover"),
+    path("watchlist/",w.page,{"section":"watchlist"},name="watchlist"),
+    path("topics/<int:pk>/",w.topic,name="topic"),path("topics/<int:pk>/watch/",w.watch,name="watch"),
+    path("research/",w.research,name="research"),path("research/<int:pk>/",w.research,name="brief"),
+    path("account/register/",w.register,name="register"),path("account/preferences/",w.preferences,name="preferences"),
+    path("account/login/",LoginView.as_view(template_name="studio/login.html"),name="login"),
+    path("account/logout/",LogoutView.as_view(),name="logout"),path("refresh/",w.refresh,name="refresh"),
+    path("analytics/",analytics,name="analytics"),path("api/research/",w.research_api,name="research-api"),
+]
+

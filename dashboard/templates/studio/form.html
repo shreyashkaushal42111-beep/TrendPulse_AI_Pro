@@ -1,0 +1,1 @@
+{% extends "studio/base.html" %}{% block content %}<section class="panel formpanel"><h1>{{ title }}</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button>{{ button }}</button></form></section>{% endblock %}

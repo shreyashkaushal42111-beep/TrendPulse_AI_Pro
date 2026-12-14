@@ -1,0 +1,1 @@
+<div class="switch detail-switch" aria-label="Available views">{% for key,label in choices %}<a href="?panel={{ key }}" {% if active == key %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</div>

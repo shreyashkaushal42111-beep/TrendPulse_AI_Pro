@@ -1,0 +1,9 @@
+{% load static %}<form class="filters"><input type="hidden" name="panel" value="history">
+<label>Period <select name="window"><option value="all">All observations</option><option value="7" {% if window == "7" %}selected{% endif %}>Latest 7 days</option><option value="30" {% if window == "30" %}selected{% endif %}>Latest 30 days</option></select></label>
+{% if metrics|length > 1 %}<label>Metric <select name="metric">{% for key,name in metrics.items %}<option value="{{ key }}" {% if metric == key %}selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>{% endif %}<button>Apply</button></form>
+{% if chart %}<div class="history-inspector" hidden data-metric="{{ metric_label }}">
+<svg viewBox="0 0 640 120" class="chart" role="img" aria-label="{{ metric_label }} across dated observations"><path d="M10 108H630" stroke="#535366"/><polyline fill="none" stroke="#b59aff" stroke-width="3"/><circle r="5" fill="#e4d7ff"/></svg>
+<label>Inspect observation <input type="range" min="0" value="0" step="1"></label>
+<output aria-live="polite"></output></div>
+<small>{{ chart|length }} of {{ items.paginator.count }} observations in the chart. Period ends at the latest stored observation.</small>
+{{ chart|json_script:"history-series" }}<script defer src="{% static 'studio/history.js' %}"></script>{% endif %}

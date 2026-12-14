@@ -1,0 +1,26 @@
+<h2>How predictable was this topic’s share?</h2>
+<p>Share is the percentage of videos in a YouTube India collection whose title mentions this keyword.</p>
+<nav class="switch" aria-label="Forecast horizon">
+  {% for h in horizons %}<a href="?panel=benchmark&amp;hours={{ h }}" {% if hours == h %}aria-current="page"{% endif %}>{{ h }} hours</a>{% endfor %}
+</nav>
+{% if benchmark.collections %}
+  <p>{{ benchmark.collections }} collections · {{ benchmark.start|date:"d M Y, H:i" }} – {{ benchmark.end|date:"d M Y, H:i T" }}</p>
+  <p>{{ benchmark.matched }} of {{ benchmark.eligible }} eligible observations had a follow-up near {{ hours }} hours. {{ benchmark.scored }} could be scored with earlier training data.</p>
+  {% if benchmark.scored %}
+    <h3>Average absolute error</h3>
+    <p>Ridge model <strong>{{ benchmark.model_mae|floatformat:2 }}</strong> · Last observed share <strong>{{ benchmark.baseline_mae|floatformat:2 }}</strong> percentage points. Lower is better.</p>
+    <details><summary>Error by collection cadence</summary>
+      {% for group in benchmark.regimes %}<p>{{ group.label }} · {{ group.scored }} scored{% if group.scored %} · model {{ group.model_mae|floatformat:2 }} vs last share {{ group.baseline_mae|floatformat:2 }} percentage points{% endif %}</p>{% endfor %}
+      <small>Near six-hour cadence means the preceding collection was 4½ to 7½ hours earlier.</small>
+    </details>
+    <h3>Historical estimates</h3>
+    {% for row in items %}<div class="source"><strong>As of {{ row.origin|date:"d M Y, H:i T" }}</strong>
+      <p>Model {{ row.prediction|floatformat:1 }}% · Last share {{ row.baseline|floatformat:1 }}% · Observed {{ row.actual|floatformat:1 }}%</p>
+      <small><a href="{% url 'collection-shifts' %}?snapshot={{ row.origin_id }}">Origin collection</a> · <a href="{% url 'collection-shifts' %}?snapshot={{ row.followup_id }}">Follow-up {{ row.observed|date:"d M Y, H:i T" }}</a></small></div>{% endfor %}
+  {% else %}
+    <p>Scoring starts once {{ benchmark.min_train }} earlier examples have known outcomes and another eligible observation has a follow-up.</p>
+  {% endif %}
+{% else %}
+  <p>The first successful collection will start this topic’s track record.</p>
+{% endif %}
+<details><summary>How scoring works</summary><p>Historical estimates are reconstructed using only evidence available at each date. An origin needs a preceding collection and at least one matching title. Follow-up uses the nearest capture within a quarter of the selected horizon. Missing captures are excluded. A captured list with no matching titles gives an observed share of zero.</p></details>

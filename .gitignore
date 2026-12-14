@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.sqlite3
+.models/
+.local-secret
+TrendPulse_AI_Pro/
+.vscode/
+/type
+/{
+
