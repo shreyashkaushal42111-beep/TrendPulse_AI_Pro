@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 from django.core.management.utils import get_random_secret_key
+import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.getenv("TRENDPULSE_ENV_FILE", BASE_DIR / ".env"))
@@ -21,7 +22,7 @@ ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",
 INSTALLED_APPS = ["django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
                   "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
                   "rest_framework", "corsheaders", "api", "dashboard", "accounts"]
-MIDDLEWARE = ["django.middleware.security.SecurityMiddleware","corsheaders.middleware.CorsMiddleware",
+MIDDLEWARE = ["django.middleware.security.SecurityMiddleware","whitenoise.middleware.WhiteNoiseMiddleware","corsheaders.middleware.CorsMiddleware",
               "django.contrib.sessions.middleware.SessionMiddleware","django.middleware.common.CommonMiddleware",
               "django.middleware.csrf.CsrfViewMiddleware","django.contrib.auth.middleware.AuthenticationMiddleware",
               "django.contrib.messages.middleware.MessageMiddleware","django.middleware.clickjacking.XFrameOptionsMiddleware"]
@@ -31,7 +32,9 @@ TEMPLATES = [{"BACKEND":"django.template.backends.django.DjangoTemplates","APP_D
               "django.contrib.auth.context_processors.auth","django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "trendpulse.wsgi.application"
 DATABASES = {"default":{"ENGINE":"django.db.backends.sqlite3","NAME": BASE_DIR / "local.sqlite3"}}
-if os.getenv("DB_NAME") and not os.getenv("TRENDPULSE_SQLITE"):
+if os.getenv("DATABASE_URL") and not os.getenv("TRENDPULSE_SQLITE"):
+    DATABASES["default"] = dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, ssl_require=not DEBUG)
+elif os.getenv("DB_NAME") and not os.getenv("TRENDPULSE_SQLITE"):
     DATABASES["default"] = {"ENGINE":"django.db.backends.postgresql",
         **{key:os.getenv("DB_"+key,"") for key in ("NAME","USER","PASSWORD","HOST","PORT")}}
 AUTH_PASSWORD_VALIDATORS = [{"NAME":"django.contrib.auth.password_validation."+name} for name in
@@ -40,6 +43,7 @@ USE_TZ = True
 TIME_ZONE = "Asia/Kolkata"
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
