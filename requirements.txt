@@ -9,7 +9,9 @@ nltk>=3.9,<4
 langchain==1.5.3
 langgraph==1.3.0
 langchain-ollama==1.2.0
-torch==2.15.0
+# Render uses CPython 3.12 on Linux x86-64. Avoid installing CUDA libraries.
+torch @ https://download-r2.pytorch.org/whl/cpu/torch-2.15.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl#sha256=0955c7e3446326293f48af18fad67872fa31dee5a36a87690eb9e5be8b465be3 ; python_version == "3.12" and sys_platform == "linux" and platform_machine == "x86_64" and implementation_name == "cpython"
+torch==2.15.0 ; python_version != "3.12" or sys_platform != "linux" or platform_machine != "x86_64" or implementation_name != "cpython"
 scikit-learn==1.10.0
 transformers==5.27.0
 gunicorn==23.0.0

@@ -52,11 +52,13 @@ For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-sepa
 
 ## Render deployment
 
-The `render.yaml` Blueprint targets the `render-deploy` branch. In Render, choose **New → Blueprint**, connect this repository, select that branch and apply the Blueprint. It creates the web service and PostgreSQL database, runs migrations during startup and checks `/health/`.
+[Deploy the render-deploy branch](https://render.com/deploy?repo=https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) or select **New → Blueprint** in Render. Grant the Render GitHub app access to this repository, select `render-deploy` and review the root `render.yaml`. Enter `YOUTUBE_API_KEY` in the Render secret prompt. For an existing Blueprint, set this key manually in the web service environment.
 
-Add `YOUTUBE_API_KEY` in the web service environment before using live collection. Render supplies `DATABASE_URL`, while the application enables secure cookies, HTTPS redirects and proxy handling when `DEBUG=false`. If the service is renamed, add its exact `*.onrender.com` hostname to `ALLOWED_HOSTS`.
+The Blueprint generates `SECRET_KEY`, sets `DEBUG=false`, `ALLOWED_HOSTS=.onrender.com` and `TRENDPULSE_TRUST_PROXY=1`, and links `DATABASE_URL` to the internal PostgreSQL endpoint with TLS required by Django. Public database access is disabled. Keep the generated secret stable. The [free PostgreSQL plan](https://render.com/docs/free) expires after 30 days. Arrange a backup and a persistent plan before relying on it for long-term storage.
 
-The application can serve stored evidence without local model weights. To enable SmolLM2 and MiniLM on the deployment, run `python manage.py prepare_models` during a build with sufficient build time and storage, then run `python manage.py index_videos` after the first collection. Model files are intentionally excluded from Git and must not be committed.
+Build on Python 3.12.16 with `pip install -r requirements.txt && python manage.py collectstatic --noinput`. WhiteNoise serves hashed assets. Start with `python manage.py migrate --noinput && gunicorn trendpulse.wsgi:application --log-file - --workers 2 --timeout 120`. Gunicorn reads Render's PORT. Check migration logs and confirm `/health/` returns HTTP 200 with `ok`. This probe checks the web process only. Verify database access by registering, signing out and signing in, opening Explore, creating a Research brief, following up from Saved briefs and downloading the result. A new database has no YouTube history until a successful staff refresh or collection.
+
+The CPU build uses lexical retrieval and evidence-linked rules without weights. On a host with sufficient memory and persistent storage, run `python manage.py prepare_models` once, then `python manage.py index_videos` after collection. Keep weights and indexes outside Git. The free web service has ephemeral storage, so neither command runs at startup.
 
 Production requires secure cookies and redirects HTTP to HTTPS. Set `TRENDPULSE_TRUST_PROXY=1` only behind a trusted proxy that overwrites X-Forwarded-Proto and blocks direct access. HSTS starts at 300 seconds on the application host. Review W005 and W021 with the domain owner before enabling subdomain coverage or preload. Verify live ingestion, sign-in, private downloads and static assets on the target host.
 

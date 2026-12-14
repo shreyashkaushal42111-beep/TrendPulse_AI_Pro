@@ -2,11 +2,20 @@ services:
   - type: web
     name: trendpulse-ai-pro
     runtime: python
+    branch: render-deploy
     plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
     startCommand: python manage.py migrate --noinput && gunicorn trendpulse.wsgi:application --log-file - --workers 2 --timeout 120
     healthCheckPath: /health/
     envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.16"
+      - key: GUNICORN_CMD_ARGS
+        value: "--preload"
+      - key: OPENBLAS_NUM_THREADS
+        value: "1"
+      - key: YOUTUBE_API_KEY
+        sync: false
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG
@@ -23,3 +32,4 @@ services:
 databases:
   - name: trendpulse-db
     plan: free
+    ipAllowList: []

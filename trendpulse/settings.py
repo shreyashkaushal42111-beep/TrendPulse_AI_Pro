@@ -32,6 +32,8 @@ TEMPLATES = [{"BACKEND":"django.template.backends.django.DjangoTemplates","APP_D
               "django.contrib.auth.context_processors.auth","django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "trendpulse.wsgi.application"
 DATABASES = {"default":{"ENGINE":"django.db.backends.sqlite3","NAME": BASE_DIR / "local.sqlite3"}}
+if os.getenv("RENDER") and not DEBUG and (not os.getenv("DATABASE_URL") or os.getenv("TRENDPULSE_SQLITE")):
+    raise RuntimeError("Render requires DATABASE_URL and PostgreSQL.")
 if os.getenv("DATABASE_URL") and not os.getenv("TRENDPULSE_SQLITE"):
     DATABASES["default"] = dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, ssl_require=not DEBUG)
 elif os.getenv("DB_NAME") and not os.getenv("TRENDPULSE_SQLITE"):
@@ -43,8 +45,13 @@ USE_TZ = True
 TIME_ZONE = "Asia/Kolkata"
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-STORAGES = {"staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}}
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 if not DEBUG:
+    STORAGES["staticfiles"]["BACKEND"] = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    SECURE_REDIRECT_EXEMPT = [r"^health/$"]
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_SSL_REDIRECT = True

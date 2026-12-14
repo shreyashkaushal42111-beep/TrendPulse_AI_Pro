@@ -9,11 +9,11 @@ INFERENCE_LOCK = Lock()
 
 @lru_cache(maxsize=1)
 def load_model():
-    from transformers import AutoModelForCausalLM, AutoTokenizer
-    import torch
     folder = Path(os.environ.get("TRENDPULSE_MODEL_DIR", settings.BASE_DIR / ".models" / "SmolLM2-135M-Instruct"))
     if not (folder / "model.safetensors").is_file():
         raise FileNotFoundError("Local model weights are unavailable")
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+    import torch
     torch.set_num_threads(min(torch.get_num_threads(),4))
     tokenizer = AutoTokenizer.from_pretrained(folder, local_files_only=True)
     model = AutoModelForCausalLM.from_pretrained(folder, local_files_only=True).eval()
@@ -21,9 +21,10 @@ def load_model():
 
 def suggest(messages, options):
     """Constrain generation to evidence-linked action sentences by sequence log likelihood."""
+    with INFERENCE_LOCK:
+        tokenizer, model = load_model()
     import torch
     with INFERENCE_LOCK, torch.inference_mode():
-        tokenizer, model = load_model()
         prompt = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
         inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=1600)
         scores = []
