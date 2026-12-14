@@ -11,5 +11,5 @@ venv/
 TrendPulse_AI_Pro/
 .vscode/
 /type
-/{
-
+/[{]
+/staticfiles/

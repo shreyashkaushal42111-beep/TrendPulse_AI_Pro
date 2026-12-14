@@ -8,6 +8,7 @@ The [product requirements](PRODUCT_REQUIREMENTS.md) map the six user roles, feat
 
 Apply the Django migrations before starting this version. Future successful refreshes capture the list of video IDs and titles together. The first list establishes a baseline. The second enables comparison. Pre-existing archive counts cannot reconstruct historical lists and are not backfilled.
 
+- **[Explore → 24-hour growth](#observed-24-hour-video-growth)** shows which videos met the recorded growth rule and which lacked follow-up data. Save a private brief for the list or an individual video.
 - **Explore → Collection changes** shows how a keyword’s share of the captured list changed, plus source titles. Open Research from a comparison to bind the brief to that collection. The read-only API is `GET /api/collection-shifts/`; supply `?snapshot=<id>` for an earlier comparison.
 - **Explore → Video themes** groups similar videos after `manage.py index_videos`. The command uses complete-linkage clustering on up to 2,000 recent normalized embeddings, with a cosine distance threshold of 0.32. Only groups of two or more are shown. Theme links identify a membership set in the current index.
 - **Research** can combine keyword history with related videos, or retrieve evidence from the signed-in user’s most recent 250 saved briefs. Try “Find my saved briefs about trailer.” Private report text never enters the shared video index.
@@ -16,18 +17,40 @@ Apply the Django migrations before starting this version. Future successful refr
 
 ## Run locally
 
-Use Python 3.13. From the project directory in PowerShell:
+Use Python 3.12 or 3.13. The P0 checks used Python 3.12, Django 6.1 and SQLite. Open PowerShell in the directory containing `manage.py`. Choose your database before migrating. An empty checkout defaults to SQLite. To use PostgreSQL, set `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` and `DB_PORT` in an untracked `.env`, and leave `TRENDPULSE_SQLITE` unset.
 
 ```powershell
-py -3.13 -m venv venv
-.\venv\Scripts\python -m pip install -r requirements.txt
-.\venv\Scripts\python manage.py migrate
-.\venv\Scripts\python manage.py prepare_models
-.\venv\Scripts\python manage.py index_videos
-.\venv\Scripts\python manage.py runserver
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pip check
+python manage.py check
+python manage.py migrate --noinput
+python manage.py migrate --check
+python manage.py runserver
 ```
 
-Open http://127.0.0.1:8000/. Create an account for private briefs and watchlists. A fresh installation starts with an empty SQLite database. Set DB_NAME, DB_USER, DB_PASSWORD, DB_HOST and DB_PORT in a local .env to use PostgreSQL. For live ingestion, set YOUTUBE_API_KEY and run `python youtube_collector.py`. The dashboard refresh action is available to staff accounts. Run `manage.py index_videos` after collection to update semantic vectors. Exact-word retrieval works for new records immediately. Set SECRET_KEY, DEBUG=false and ALLOWED_HOSTS before deploying.
+If you have Python 3.13, use `py -3.13` for the first command. If activation is disabled, call `.\.venv\Scripts\python.exe` in place of `python`. On an existing installation, back up the database and apply migrations normally, including `accounts.0004_align_researchbrief_parent`. Keep the original migration history.
+
+Open http://127.0.0.1:8000/, register and choose a role. The archive starts empty. Set `YOUTUBE_API_KEY` locally and run `python youtube_collector.py` for a real collection, or use the staff dashboard refresh. Explore a topic, save it and open the role prompt on Overview. Use Research → Saved briefs for private sources, follow-ups and downloads.
+
+For semantic retrieval and local model ranking, run `python manage.py prepare_models` once with network access and `python manage.py index_videos` after collecting data. Without weights, word matching and cited rule-based actions remain available. Stored evidence is required for a substantive brief.
+
+### Release checks
+
+Run these commands in a separate activated PowerShell session to keep the SQLite override out of the application session.
+
+```powershell
+$env:TRENDPULSE_SQLITE = "1"
+python manage.py makemigrations --check --dry-run
+python manage.py test
+Remove-Item Env:TRENDPULSE_SQLITE
+```
+
+For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-separated `ALLOWED_HOSTS` list. Serve HTTPS, run `python manage.py check --deploy`, migrate the target database and run `python manage.py collectstatic --noinput`. Serve `staticfiles/` at `/static/` and use the `trendpulse.wsgi:application` entry point. The development server is for local use.
+
+Production requires secure cookies and redirects HTTP to HTTPS. Set `TRENDPULSE_TRUST_PROXY=1` only behind a trusted proxy that overwrites X-Forwarded-Proto and blocks direct access. HSTS starts at 300 seconds on the application host. Review W005 and W021 with the domain owner before enabling subdomain coverage or preload. Verify live ingestion, sign-in, private downloads and static assets on the target host.
 
 ## Research workflow
 
@@ -35,6 +58,8 @@ Open http://127.0.0.1:8000/. Create an account for private briefs and watchlists
 flowchart LR
  A[Question and workspace role] --> B[LangGraph tool router]
  B --> C[Trend snapshots]
+ B --> I[Video growth from two captured lists]
+ I -->|Dated counts and role guidance| H
  B --> D[Video retrieval]
  C -->|Specific topic missing| D
  D --> E[Rank fusion of TF-IDF and MiniLM vectors]
@@ -44,7 +69,7 @@ flowchart LR
  G --> H[Private saved brief and suggested action]
 ```
 
-MiniLM uses masked mean pooling and cosine search over a local SQLite vector index. Research considers up to 2,000 recent video records. Model files and indexes stay outside Git. The local SmolLM2 model ranks a bounded set of source-linked actions and helps select tools for ambiguous queries. Report numbers come from the database. A missing LLM leaves the cited observations available. To use a running Ollama service instead for action selection, set TRENDPULSE_OLLAMA_MODEL to its installed model name.
+MiniLM uses masked mean pooling and cosine search over a local SQLite vector index. Research considers up to 2,000 recent video records. Model files and indexes stay outside Git. The local SmolLM2 model ranks a bounded set of source-linked actions and helps select tools for ambiguous queries. Report numbers come from the database. If the model is unavailable, the first eligible cited action is shown with its rule-based provenance. To use a running Ollama service instead for action selection, set TRENDPULSE_OLLAMA_MODEL to its installed model name.
 
 The PyTorch forecaster estimates next-snapshot keyword frequency. It fits ridge regression to the two previous counts and compares its rolling absolute error against persistence over three held-out observations. Nine snapshots are required. Video sentiment describes title and description text. Current cumulative engagement counts are observations, not unique audience reach.
 
@@ -80,10 +105,76 @@ Failed stages become eligible for retry after 10, 30 and 60 minutes from their r
 Open **Django admin → Collection runs** for missing-run warnings, error types, stages and retry times. After fixing a failure, use `manage.py collection_cycle --key SLOT_KEY --digests --require-data` to resume a captured slot or retry collection within its original slot. For an expired slot without a capture, leave the gap intact. To pause the Windows worker, use `Disable-ScheduledTask -TaskName 'TrendPulse YouTube collection'`.
 
 
-## Verified local run
+## Verified local run before the growth report
 
 The December 10, 2026 verification used the existing PostgreSQL database. A live YouTube refresh returned 49 records (40 new, 9 updated). The resulting collection had 216 videos, 36 keywords and 76 historical observations. The local MiniLM index covered 216 videos. LangGraph, the embedding model and the local instruction model were exercised on stored video data.
 
 Ten Django tests passed on a separate test database. Four exact-word retrieval fixtures placed the expected document first. On the synthetic increasing-count series, rolling ridge MAE was 0.26 mentions versus 1.00 for persistence across three validation points. Real keywords had at most three observations, below the nine required to evaluate a forecast.
 
 Personal preferences are available at /api/me/preferences/ (GET, PATCH). Use /api/me/watchlist/ to list saved topics and PUT or DELETE /api/me/watchlist/<id>/ to change the list.
+
+## Observed 24-hour video growth
+
+Open **Explore → 24-hour growth** or start with the list on **Collection changes**. The default is the most recent closed baseline, including periods without a usable follow-up. Until the first window closes, the oldest pending list is shown. Use Earlier and Later to navigate collections. Filters apply to the video list only. Expand a title to inspect both view counts or open YouTube.
+
+Use the baseline selector to jump to one of the latest 28 actual captures. Earlier and Later step through the archive. The distribution bar counts videos meeting both thresholds, those below either threshold and unmeasured videos. The text labels provide the same counts.
+
+A video qualifies if it gains at least 10,000 views and the later count is at least twice the starting count. Each baseline video uses the same follow-up list. The closest capture to 24 hours wins within an inclusive 18–30 hour window. An exact tie goes to the earlier list. Missing counters, absent videos and counter decreases remain unknown. Coverage is measured videos divided by all baseline IDs. This is a historical comparison, not a calibrated prediction.
+
+The growth report and CSV exporter share the nearest-collection rule and default thresholds in `ml/cohorts.py`. The report waits until the baseline is 30 hours old so an earlier candidate cannot be displaced by an on-time capture. The CSV remains an export of the data available at export time and can include open windows. Use closed windows for final comparisons.
+
+### Private research
+
+**Save full-list brief** creates a private report over the full baseline, regardless of the active display filter. **View this evidence → Save video brief** focuses on one baseline ID and keeps the cohort for context. The existing Sources, Follow up and Download actions work on the saved evidence. No migrations, new secrets or index refresh are required.
+
+In Research, ask “Show 24-hour video growth”, “Which video gained the most views in 24 hours?” or “What was the 24-hour growth coverage?” to use the default window. The growth node retrieves immutable snapshots directly. Source 1 describes the full baseline. The next sources are up to three examples sorted by measured gain, then video ID, with unknowns last. A follow-up such as “Which example gained the most views?” compares only the examples saved in that brief. Use the original report for the full list. Role guidance is selected from fixed, cited actions, so this route requires no language model weights.
+
+Use “Which example had the highest baseline views?” or “Which had the highest follow-up views?” to inspect a particular count. “And the lowest?” keeps that metric. Ask “Which outcomes are unknown?” for the recorded reasons behind gaps in coverage. Asking during a pending window saves a dated status with a link back to that baseline. Its follow-ups retain the original status. Reopen the window to see later data. Pending lists cannot be submitted as completed comparisons.
+
+Video evidence from regular Research searches includes a **24-hour outcome** link when the video ID and its exact capture timestamp match a stored snapshot. That link starts from the cited capture even when a more recent video record exists. Unavailable snapshot counts are shown as unavailable and cannot enter a rate. Older archive-only records keep their recorded counters and have no inferred outcome link.
+
+### API contract
+
+`GET /api/video-growth/` returns the public cohort, capture IDs, ISO timestamps, coverage, reason counts and all baseline videos. Choose a baseline with `?snapshot=<id>`. A returned evidence URL includes the expected follow-up ID or `none`. The same guard is available on the API. A different pair returns 400 and an unknown baseline returns 404. Without a baseline, the response contains a null snapshot and empty rows. A null event means unclassified. A measured event is 1 or 0.
+
+For an authenticated client, send a single `growth` object to `POST /api/research/`. Copy `snapshot` and `followup` from the closed report, passing JSON `null` for a missing follow-up (the browser also accepts `none`). Optionally include `video` with a baseline video ID. Send no question or parent with this request. The server reads the observations again, validates the pair, saves a new private brief and returns 201. To ask a follow-up, use the existing question and parent_id request. Private HTML and research API responses disable caching.
+
+### API request flow
+
+1. Read the public report. Use the returned `closed` flag to determine whether the comparison is ready.
+2. Submit the identifiers with the session cookie and CSRF token. The response includes a private brief ID, `growth` summary, source links, observations and role guidance.
+3. Send the returned ID as `parent_id` with a follow-up question. The server resolves it inside the signed-in account.
+
+The following browser example uses the CSRF field on the signed-in growth page. It creates a private brief only when you run it with a closed list.
+
+```js
+const selection = new URLSearchParams(location.search);
+const report = await fetch("/api/video-growth/?" + selection).then(r => r.json());
+if (report.closed && report.total) {
+  const growth = {snapshot: report.snapshot, followup: report.followup};
+  if (selection.has("video")) growth.video = selection.get("video");
+  const response = await fetch("/api/research/", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]").value
+    },
+    body: JSON.stringify({growth})
+  });
+  console.log(response.status, await response.json());
+}
+```
+
+A closed window may have no valid follow-up capture. Keep `followup` present with a null value in that case. Invalid IDs, open windows on save and changed pairs return 400. Unknown baselines and video IDs outside the selected list return 404. When a pair changes, inspect the baseline again before saving.
+
+## Compare saved video evidence
+
+A comparison keeps one original video observation as source 1, then searches public video metadata for up to three other videos. All video IDs in the selected parent brief are excluded before ranking. A new match means a different video, not necessarily a newer upload. The search uses the entered title or channel terms only. The saved brief never enters the shared index. The response is computed from stored evidence without sending the anchor to a model provider.
+
+Use **Research → Saved briefs → Compare videos** on a brief with a structured video observation. Select the original citation (or use **Compare this video** on Sources), enter search terms, then choose views, likes, comments or engagement. Each successful submission creates a child brief. Original evidence remains unchanged.
+
+For `POST /api/research/`, send the owned `parent_id` and a `compare` object containing the one-based `source` number, `query` (2–120 characters) and `metric` (`views`, `likes`, `comments` or `engagement`). Invalid choices return 400. An inaccessible parent returns 404. The response includes comparison rows, original links and a separate measured count for new results.
+
+Findings shows the saved item first, followed by the matching videos and their observation dates. Use Sources for full citations, including the link to the original brief. Engagement compares likes plus comments per 100 views using unrounded ratios. Missing numerators and zero denominators leave the rate unavailable. Role suggestions require both a measured anchor and a measured match. If the search finds nothing, the saved observation remains accessible and the comparison offers a new search.
+
+Sources and text downloads show whether each new result came from words, semantic similarity or both. Research steps identify a lexical fallback when the optional vector store or model fails. The saved video is never reranked. Similarity describes the metadata match only.

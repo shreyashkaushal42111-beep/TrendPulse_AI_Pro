@@ -24,6 +24,10 @@ def followup_evidence(state):
                            "leaders": [i for i, original in enumerate(selected, 1)
                                        if original in previous.get("leaders", [])]}
 
+    if all(s.get("kind") in {"growth_cohort", "growth_video", "growth_pending"} for s in sources):
+        from ml.growth_research import growth_followup
+        return {**result, **growth_followup(question, sources, previous.get("metrics", []))}
+
     if re.search(r"\b(retention|conversions?|revenue|roi|demographics?|watch time|profit|sales|ctr)\b", question):
         summary = "These saved observations do not measure that outcome. The Sources tab shows the metrics available for this comparison."
     elif re.search(r"\b(why|caused?|causes?|kyu|kyun)\b", question):
@@ -50,13 +54,13 @@ def followup_evidence(state):
                     count, scale, _ = metric.replace(" per ", " ").split()
                     if source.get(count) is not None:
                         value = int(scale) * source[count] / source["views"]
-                if metric == "engagement" and source.get("views") and "likes" in source and "comments" in source:
+                if metric == "engagement" and source.get("views") and source.get("likes") is not None and source.get("comments") is not None:
                     value = 100 * (source["likes"] + source["comments"]) / source["views"]
                 if value is not None:
                     ranked.append((value, i))
             if ranked:
                 value = (min if lowest else max)(v for v, _ in ranked)
-                leaders = ", ".join(f"{sources[i-1]['label']} [{i}]" for v, i in ranked if v == value)
+                leaders = ", ".join(f"{sources[i-1]['label']} [{i}] ({sources[i-1]['observed']})" for v, i in ranked if v == value)
                 leader_ids.extend(i for v, i in ranked if v == value)
                 unit = "likes plus comments per 100 views" if metric == "engagement" else metric
                 statements.append(f"{'Lowest' if lowest else 'Highest'} among {len(ranked)} comparable sources: {leaders} ({value:,.2f} {unit}).")
@@ -70,4 +74,4 @@ def followup_evidence(state):
 
 
 def cite(source, index):
-    return f"{source['label']} [{index}]: {source['fact']}"
+    return f"{source['label']} [{index}] ({source['observed']}): {source['fact']}"

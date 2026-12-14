@@ -143,3 +143,44 @@ class WorkspaceTests(TestCase):
         self.assertEqual(video.sentiment.video_id,video.pk)
         self.assertEqual(video.collected_date,stamp)
 
+
+    @patch("ml.research.suggest", side_effect=FileNotFoundError("No local model"))
+    @patch("ml.research.semantic_hits", return_value=[])
+    def test_dashboard_role_questions_without_weights(self, _search, _model):
+        workspace = Workspace.objects.create(user=self.a)
+        workspace.watchlist.add(self.trend)
+        self.client.force_login(self.a)
+        for role, _ in Workspace.ROLES:
+            with self.subTest(role=role):
+                workspace.role = role
+                workspace.save(update_fields=["role"])
+                home = self.client.get("/")
+                self.assertIn("no-store", home["Cache-Control"])
+                question = home.context["signal"]["question"]
+                response = self.client.post(reverse("research"), {"question":question})
+                brief = ResearchBrief.objects.get(user=self.a, question=question)
+                self.assertRedirects(response, reverse("brief", args=[brief.pk]))
+                self.assertTrue(brief.result["sources"][0]["observed"])
+                self.assertIn("[1]", brief.result["idea"])
+
+    @patch("ml.research.semantic_hits", return_value=[])
+    def test_saved_comparison_and_followup_stay_private(self, _search):
+        self.client.force_login(self.a)
+        anchor = {"id":"old", "label":"Saved video", "views":80, "likes":3, "comments":1,
+                  "observed":"2026-01-01", "url":"https://www.youtube.com/watch?v=old",
+                  "fact":"80 views", "channel":"Original"}
+        parent = ResearchBrief.objects.create(user=self.a, question="Saved", result={"sources":[anchor]})
+        url = reverse("brief", args=[parent.pk])
+        form = {"mode":"compare", "source":"1", "query":"cricket", "metric":"views"}
+        response = self.client.post(url, form)
+        child = ResearchBrief.objects.get(parent=parent)
+        self.assertRedirects(response, reverse("brief", args=[child.pk]))
+        self.assertEqual(child.result["comparison"]["matched"], 1)
+        self.assertEqual(child.result["sources"][0]["views"], 80)
+        self.assertContains(self.client.get(reverse("download-brief", args=[child.pk])), "Original brief")
+        self.client.force_login(self.b)
+        self.assertEqual(self.client.post(url, form).status_code, 404)
+        self.assertEqual(self.client.get(reverse("download-brief", args=[child.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse("research-api"), {"question":"Which one?", "parent_id":child.pk},
+                                          content_type="application/json").status_code, 404)
+        self.assertFalse(ResearchBrief.objects.filter(user=self.b).exists())

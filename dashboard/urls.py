@@ -3,9 +3,13 @@ from django.contrib.auth.views import LoginView, LogoutView
 from . import workspace as w
 from .views import analytics
 from .collection_views import shifts, shifts_api, video_themes
+from .growth import outcomes, outcomes_api
 from .report_download import download_brief
 
 urlpatterns = [
+    path("research/growth/", w.growth_brief, name="growth-brief"),
+    path("discover/growth/", outcomes, name="growth-outcomes"),
+    path("api/video-growth/", outcomes_api, name="growth-api"),
     path("research/<int:pk>/download/", download_brief, name="download-brief"),
     path("discover/themes/", video_themes, name="video-themes"),
     path("discover/themes/<slug:key>/", video_themes, name="video-theme"),

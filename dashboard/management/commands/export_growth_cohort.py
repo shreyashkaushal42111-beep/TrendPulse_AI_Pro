@@ -4,7 +4,7 @@ from collections import Counter
 from pathlib import Path
 
 from django.core.management.base import BaseCommand, CommandError
-from ml.cohorts import growth_cohort
+from ml.cohorts import MIN_GAIN, MULTIPLIER, growth_cohort
 
 
 class Command(BaseCommand):
@@ -12,8 +12,8 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--output", type=Path, required=True, help="A new CSV path.")
-        parser.add_argument("--min-gain", type=int, default=10000)
-        parser.add_argument("--multiplier", type=float, default=2.0)
+        parser.add_argument("--min-gain", type=int, default=MIN_GAIN)
+        parser.add_argument("--multiplier", type=float, default=float(MULTIPLIER))
 
     def handle(self, *args, **options):
         gain, multiplier = options["min_gain"], options["multiplier"]
