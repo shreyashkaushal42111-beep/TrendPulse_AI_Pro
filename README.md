@@ -50,6 +50,14 @@ Remove-Item Env:TRENDPULSE_SQLITE
 
 For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-separated `ALLOWED_HOSTS` list. Serve HTTPS, run `python manage.py check --deploy`, migrate the target database and run `python manage.py collectstatic --noinput`. Serve `staticfiles/` at `/static/` and use the `trendpulse.wsgi:application` entry point. The development server is for local use.
 
+## Render deployment
+
+The `render.yaml` Blueprint targets the `render-deploy` branch. In Render, choose **New → Blueprint**, connect this repository, select that branch and apply the Blueprint. It creates the web service and PostgreSQL database, runs migrations during startup and checks `/health/`.
+
+Add `YOUTUBE_API_KEY` in the web service environment before using live collection. Render supplies `DATABASE_URL`, while the application enables secure cookies, HTTPS redirects and proxy handling when `DEBUG=false`. If the service is renamed, add its exact `*.onrender.com` hostname to `ALLOWED_HOSTS`.
+
+The application can serve stored evidence without local model weights. To enable SmolLM2 and MiniLM on the deployment, run `python manage.py prepare_models` during a build with sufficient build time and storage, then run `python manage.py index_videos` after the first collection. Model files are intentionally excluded from Git and must not be committed.
+
 Production requires secure cookies and redirects HTTP to HTTPS. Set `TRENDPULSE_TRUST_PROXY=1` only behind a trusted proxy that overwrites X-Forwarded-Proto and blocks direct access. HSTS starts at 300 seconds on the application host. Review W005 and W021 with the domain owner before enabling subdomain coverage or preload. Verify live ingestion, sign-in, private downloads and static assets on the target host.
 
 ## Research workflow
