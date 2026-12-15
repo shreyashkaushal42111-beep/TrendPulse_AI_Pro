@@ -1,0 +1,41 @@
+name: YouTube refresh
+on:
+  schedule:
+    - cron: '7 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/youtube-refresh.yml']
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: youtube-india-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Refresh the current UTC slot
+        shell: bash
+        run: |
+          set -euo pipefail
+          for delay in 0 15 45; do
+            sleep "$delay"
+            token=$(curl --silent --show-error --fail --max-time 10 \
+              -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=trendpulse-youtube-refresh" | jq -er .value) || continue
+            echo "::add-mask::$token"
+            if curl --silent --show-error --fail --max-time 65 --request POST \
+              --header "Authorization: Bearer $token" \
+              https://trendpulseaipro-production.up.railway.app/ops/youtube-refresh/ \
+              | jq -e 'select(.videos > 0 and .captured_at and .slot) | {slot, videos, captured_at}'; then
+              exit 0
+            fi
+          done
+          echo "::error::No confirmed YouTube capture. Check Railway logs and retry this slot."
+          exit 1
