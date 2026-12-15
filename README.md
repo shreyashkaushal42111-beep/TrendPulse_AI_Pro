@@ -50,11 +50,13 @@ Remove-Item Env:TRENDPULSE_SQLITE
 
 For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-separated `ALLOWED_HOSTS` list. Serve HTTPS, run `python manage.py check --deploy`, migrate the target database and run `python manage.py collectstatic --noinput`. Serve `staticfiles/` at `/static/` and use the `trendpulse.wsgi:application` entry point. The development server is for local use.
 
-## Render deployment
+## Render deployment with Neon Free
 
-[Deploy the render-deploy branch](https://render.com/deploy?repo=https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) or select **New → Blueprint** in Render. Grant the Render GitHub app access to this repository, select `render-deploy` and review the root `render.yaml`. Enter `YOUTUBE_API_KEY` in the Render secret prompt. For an existing Blueprint, set this key manually in the web service environment.
+Create a dedicated Neon Free project in AWS Singapore. In **Connect**, select the direct PostgreSQL connection for the application database. Keep the TLS parameters in the URL. Use the connection string only in the Render secret field. Never put it in the repository, a screenshot or logs.
 
-The Blueprint generates `SECRET_KEY`, sets `DEBUG=false`, `ALLOWED_HOSTS=.onrender.com` and `TRENDPULSE_TRUST_PROXY=1`, and links `DATABASE_URL` to the internal PostgreSQL endpoint with TLS required by Django. Public database access is disabled. Keep the generated secret stable. The [free PostgreSQL plan](https://render.com/docs/free) expires after 30 days. Arrange a backup and a persistent plan before relying on it for long-term storage.
+[Deploy the render-deploy branch](https://render.com/deploy?repo=https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) or choose **New → Blueprint** and select `render-deploy` with the root `render.yaml`. Confirm one Free web service in Singapore and no Render database. Enter the Neon URL as `DATABASE_URL` and the YouTube Data API key as `YOUTUBE_API_KEY`. Set these manually in Environment for an existing service. Stop if the dashboard requests billing details or shows a paid plan.
+
+The Blueprint generates a stable `SECRET_KEY` and sets `DEBUG=false`, `ALLOWED_HOSTS=.onrender.com` and `TRENDPULSE_TRUST_PROXY=1`. Django requires TLS in production and checks reused database connections after idle periods. The free service and database can sleep, so the first request may take longer. Monitor free quotas and keep independent backups.
 
 Build on Python 3.12.16 with `pip install -r requirements.txt && python manage.py collectstatic --noinput`. WhiteNoise serves hashed assets. Start with `python manage.py migrate --noinput && gunicorn trendpulse.wsgi:application --log-file - --workers 2 --timeout 120`. Gunicorn reads Render's PORT. Check migration logs and confirm `/health/` returns HTTP 200 with `ok`. This probe checks the web process only. Verify database access by registering, signing out and signing in, opening Explore, creating a Research brief, following up from Saved briefs and downloading the result. A new database has no YouTube history until a successful staff refresh or collection.
 

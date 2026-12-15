@@ -35,7 +35,11 @@ DATABASES = {"default":{"ENGINE":"django.db.backends.sqlite3","NAME": BASE_DIR /
 if os.getenv("RENDER") and not DEBUG and (not os.getenv("DATABASE_URL") or os.getenv("TRENDPULSE_SQLITE")):
     raise RuntimeError("Render requires DATABASE_URL and PostgreSQL.")
 if os.getenv("DATABASE_URL") and not os.getenv("TRENDPULSE_SQLITE"):
-    DATABASES["default"] = dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, ssl_require=not DEBUG)
+    DATABASES["default"] = dj_database_url.parse(
+        os.environ["DATABASE_URL"], conn_max_age=60, conn_health_checks=True, ssl_require=not DEBUG
+    )
+    if os.getenv("RENDER") and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+        raise RuntimeError("Use a PostgreSQL connection URL on Render.")
 elif os.getenv("DB_NAME") and not os.getenv("TRENDPULSE_SQLITE"):
     DATABASES["default"] = {"ENGINE":"django.db.backends.postgresql",
         **{key:os.getenv("DB_"+key,"") for key in ("NAME","USER","PASSWORD","HOST","PORT")}}
