@@ -6,7 +6,9 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(os.getenv("TRENDPULSE_ENV_FILE", BASE_DIR / ".env"))
-DEBUG = os.getenv("DEBUG", "true").lower() in {"true", "1"}
+ON_RAILWAY = bool(os.getenv("RAILWAY_ENVIRONMENT_ID"))
+HOSTED = ON_RAILWAY or bool(os.getenv("RENDER"))
+DEBUG = not HOSTED and os.getenv("DEBUG", "true").lower() in {"true", "1"}
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     if not DEBUG:
@@ -19,6 +21,11 @@ if not SECRET_KEY:
         pass
     SECRET_KEY = secret_file.read_text()
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+if ON_RAILWAY:
+    ALLOWED_HOSTS.append("healthcheck.railway.app")
+    if os.getenv("RAILWAY_PUBLIC_DOMAIN"):
+        ALLOWED_HOSTS.append(os.environ["RAILWAY_PUBLIC_DOMAIN"])
+
 INSTALLED_APPS = ["django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
                   "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
                   "rest_framework", "corsheaders", "api", "dashboard", "accounts"]
@@ -32,14 +39,14 @@ TEMPLATES = [{"BACKEND":"django.template.backends.django.DjangoTemplates","APP_D
               "django.contrib.auth.context_processors.auth","django.contrib.messages.context_processors.messages"]}}]
 WSGI_APPLICATION = "trendpulse.wsgi.application"
 DATABASES = {"default":{"ENGINE":"django.db.backends.sqlite3","NAME": BASE_DIR / "local.sqlite3"}}
-if os.getenv("RENDER") and not DEBUG and (not os.getenv("DATABASE_URL") or os.getenv("TRENDPULSE_SQLITE")):
-    raise RuntimeError("Render requires DATABASE_URL and PostgreSQL.")
+if HOSTED and (not os.getenv("DATABASE_URL") or os.getenv("TRENDPULSE_SQLITE")):
+    raise RuntimeError("Hosted deployments require DATABASE_URL and PostgreSQL.")
 if os.getenv("DATABASE_URL") and not os.getenv("TRENDPULSE_SQLITE"):
     DATABASES["default"] = dj_database_url.parse(
         os.environ["DATABASE_URL"], conn_max_age=60, conn_health_checks=True, ssl_require=not DEBUG
     )
-    if os.getenv("RENDER") and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
-        raise RuntimeError("Use a PostgreSQL connection URL on Render.")
+    if HOSTED and DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
+        raise RuntimeError("Use a PostgreSQL connection URL for hosted deployments.")
 elif os.getenv("DB_NAME") and not os.getenv("TRENDPULSE_SQLITE"):
     DATABASES["default"] = {"ENGINE":"django.db.backends.postgresql",
         **{key:os.getenv("DB_"+key,"") for key in ("NAME","USER","PASSWORD","HOST","PORT")}}

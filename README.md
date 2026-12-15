@@ -50,6 +50,14 @@ Remove-Item Env:TRENDPULSE_SQLITE
 
 For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-separated `ALLOWED_HOSTS` list. Serve HTTPS, run `python manage.py check --deploy`, migrate the target database and run `python manage.py collectstatic --noinput`. Serve `staticfiles/` at `/static/` and use the `trendpulse.wsgi:application` entry point. The development server is for local use.
 
+## Railway Free with Neon PostgreSQL
+
+Use an empty Free project with one GitHub service. Grant access only to this repository and select `render-deploy`. Check that the account permits outbound connections to Neon. Stay on the no-card tier and do not add paid resources. Free compute can sleep or pause at the usage limit.
+
+Before deploying, set a stable random `SECRET_KEY`, the direct Neon TLS connection string as `DATABASE_URL`, `DEBUG=false`, `TRENDPULSE_TRUST_PROXY=1`, `GUNICORN_CMD_ARGS=--preload` and `OPENBLAS_NUM_THREADS=1`. Set `YOUTUBE_API_KEY` privately for live collection. Keep all credentials out of Git. Railway supplies `PORT` and the generated domain. Generate a public domain under Networking and redeploy after changes to the domain. Django accepts the assigned hostname and the Railway health probe. Use `ALLOWED_HOSTS` for any additional trusted domains.
+
+Railpack uses Python 3.12. The root `railway.toml` collects assets, migrates at startup and checks `/health/`. Check migration logs and verify the signed-in workflow described below. A healthy probe alone does not test the database.
+
 ## Render deployment with Neon Free
 
 Create a dedicated Neon Free project in AWS Singapore. In **Connect**, select the direct PostgreSQL connection for the application database. Keep the TLS parameters in the URL. Use the connection string only in the Render secret field. Never put it in the repository, a screenshot or logs.
