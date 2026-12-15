@@ -1,4 +1,5 @@
 from django.urls import path
+from dashboard.scheduled_refresh import refresh_slot
 from django.contrib.auth.views import LoginView, LogoutView
 from . import workspace as w
 from .views import analytics
@@ -7,6 +8,7 @@ from .growth import outcomes, outcomes_api
 from .report_download import download_brief
 
 urlpatterns = [
+    path("ops/youtube-refresh/", refresh_slot, name="scheduled-youtube-refresh"),
     path("research/growth/", w.growth_brief, name="growth-brief"),
     path("discover/growth/", outcomes, name="growth-outcomes"),
     path("api/video-growth/", outcomes_api, name="growth-api"),

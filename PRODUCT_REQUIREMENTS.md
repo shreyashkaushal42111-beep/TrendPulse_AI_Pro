@@ -81,3 +81,7 @@ The web form, paginated Sources shortcuts and authenticated API use the same one
 The Findings panel keeps the anchor and a maximum of three search rows together. Show the metric unit, measured search count and each observation date. Unknown values must remain unavailable in the dashboard and download. A no-match answer must not assert a winner.
 
 Preserve retrieval provenance per new result. Continue with lexical evidence when the optional local semantic backend is unavailable. Do not log the query, title or private evidence when reporting a retrieval failure.
+
+## Hosted collection
+
+The hosted schedule requests one YouTube India capture per six-hour UTC slot. Record actual observation times and preserve previous snapshots, engagement observations and keyword histories. Use the current slot on retry, never manufacture a missed capture, and keep secrets on the web service. Scheduled collection is independent of private digests and local model indexing.

@@ -1,6 +1,7 @@
 
 import re
 from django.db import transaction
+from django.db.models import Count, OuterRef, Subquery
 
 from api.models import YouTubePost, Trend, TrendHistory
 
@@ -98,65 +99,31 @@ def update_trends_and_history(videos=None):
     """Extract trends, calculate growth and save history."""
 
     counts = dict(extract_keywords(videos))
-    keywords = set(list(counts)[:20]) | set(Trend.objects.values_list("keyword",flat=True))
-    extracted_keywords = [(word,counts.get(word,0)) for word in sorted(keywords)]
-    results = []
+    history_rows = TrendHistory.objects.filter(trend_id=OuterRef("pk")).order_by("-recorded_at", "-pk")
+    trends = {t.keyword: t for t in Trend.objects.annotate(
+        last_frequency=Subquery(history_rows.values("frequency")[:1]),
+        prior_frequency=Subquery(history_rows.values("frequency")[1:2]),
+        prior_count=Count("history"),
+    )}
+    missing = sorted(set(list(counts)[:20]) - trends.keys())
+    for t in Trend.objects.bulk_create([Trend(keyword=key) for key in missing]):
+        t.last_frequency = t.prior_frequency = None
+        t.prior_count = 0
+        trends[t.keyword] = t
 
-    for keyword, frequency in extracted_keywords:
-
-        trend, created = Trend.objects.get_or_create(
-            keyword=keyword,
-            defaults={
-                "frequency": frequency,
-                "viral_score": min(100, frequency * 10),
-                "growth_rate": 0,
-            }
-        )
-
-        previous_history = list(
-            TrendHistory.objects.filter(
-                trend=trend
-            ).order_by("-recorded_at")[:1]
-        )
-
-        previous_frequency = (
-            previous_history[0].frequency
-            if previous_history
-            else None
-        )
-
-        growth_rate = calculate_growth(
-            frequency,
-            previous_frequency
-        )
-
+    results, records = [], []
+    for keyword, trend in sorted(trends.items()):
+        frequency = counts.get(keyword, 0)
+        growth_rate = calculate_growth(frequency, trend.last_frequency)
         viral_score = min(100, frequency * 10)
-
         trend.frequency = frequency
         trend.growth_rate = growth_rate
         trend.viral_score = viral_score
-
-        trend.save(
-            update_fields=[
-                "frequency",
-                "growth_rate",
-                "viral_score",
-            ]
-        )
-
-        TrendHistory.objects.create(
-            trend=trend,
-            frequency=frequency,
-            viral_score=viral_score,
-            sentiment_score=trend.sentiment_score,
-        )
-
-        history = list(
-            TrendHistory.objects.filter(
-                trend=trend
-            ).order_by("recorded_at")
-        )
-
+        records.append(TrendHistory(trend=trend, frequency=frequency, viral_score=viral_score,
+                                    sentiment_score=trend.sentiment_score))
+        # Lifecycle needs only the last three counts, including this observation.
+        history = [TrendHistory(frequency=value) for value in
+                   (trend.prior_frequency, trend.last_frequency, frequency) if value is not None]
         momentum_index = calculate_momentum(growth_rate)
         lifecycle = determine_lifecycle(history, growth_rate)
 
@@ -167,7 +134,9 @@ def update_trends_and_history(videos=None):
             "momentum_index": momentum_index,
             "lifecycle": lifecycle,
             "viral_score": viral_score,
-            "snapshots": len(history),
+            "snapshots": trend.prior_count + 1,
         })
 
+    Trend.objects.bulk_update(list(trends.values()), ["frequency", "growth_rate", "viral_score"], batch_size=250)
+    TrendHistory.objects.bulk_create(records)
     return results

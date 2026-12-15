@@ -65,53 +65,50 @@ def collect_live_youtube_data(*, collection_time=None):
         return store_youtube_batch(videos, collection_time)
 
 
+@transaction.atomic
 def store_youtube_batch(videos, collection_time):
     from api.sentiment_service import analyze_sentiment
-    observations = {}
-    new_videos = updated_videos = 0
-    for item in videos:
 
-        video_id = item["id"]
-
+    # Keep the upstream order and store one observation per distinct ID.
+    items = {item["id"]: item for item in videos}
+    if not items:
+        return 0, 0, 0
+    fields = ["title", "channel_name", "description", "views", "likes",
+              "comments_count", "video_url", "hashtags", "upload_date"]
+    existing = set(YouTubePost.objects.filter(video_id__in=items).values_list("video_id", flat=True))
+    posts = []
+    for video_id, item in items.items():
         snippet = item.get("snippet", {})
-        statistics = item.get("statistics", {})
-
-        published_at = snippet.get("publishedAt")
-
-        video, created = YouTubePost.objects.update_or_create(
-            video_id=video_id,
-            defaults={
-                "title": snippet.get("title", ""),
-                "channel_name": snippet.get("channelTitle", ""),
-                "description": snippet.get("description", ""),
-                "views": int(statistics.get("viewCount", 0)),
-                "likes": int(statistics.get("likeCount", 0)),
-                "comments_count": int(statistics.get("commentCount", 0)),
-                "video_url": f"https://www.youtube.com/watch?v={video_id}",
-                "hashtags": " ".join(snippet.get("tags", [])),
-                "upload_date": published_at,
-                "collected_date": collection_time,
-            }
-        )
-
+        stats = item.get("statistics", {})
+        posts.append(YouTubePost(
+            video_id=video_id, title=snippet.get("title", ""),
+            channel_name=snippet.get("channelTitle", ""), description=snippet.get("description", ""),
+            views=int(stats.get("viewCount", 0)), likes=int(stats.get("likeCount", 0)),
+            comments_count=int(stats.get("commentCount", 0)),
+            video_url=f"https://www.youtube.com/watch?v={video_id}",
+            hashtags=" ".join(snippet.get("tags", [])), upload_date=snippet.get("publishedAt"),
+        ))
+    YouTubePost.objects.bulk_create(posts, update_conflicts=True, unique_fields=["video_id"], update_fields=fields)
+    new_videos = len(items) - len(existing)
+    updated_videos = len(existing)
+    observations, sentiments, metrics = {}, [], []
+    for video in posts:
+        statistics = items[video.video_id].get("statistics", {})
         observations[video.pk] = {
-            "video_id": video.video_id,
-            "title": video.title,
-            "channel_name": video.channel_name,
+            "video_id": video.video_id, "title": video.title, "channel_name": video.channel_name,
             "views": video.views if "viewCount" in statistics else None,
             "likes": video.likes if "likeCount" in statistics else None,
             "comments_count": video.comments_count if "commentCount" in statistics else None,
         }
         text = f"{video.title} {video.description}"
         score, label = analyze_sentiment(text)
-        SentimentAnalysis.objects.update_or_create(video=video,defaults={
-            "text":text[:5000],"sentiment_score":score,"sentiment_label":label})
-        EngagementMetric.objects.create(video=video,likes=video.likes,comments=video.comments_count,
-            views=video.views,engagement_rate=(video.likes+video.comments_count)*100/max(1,video.views))
-        if created:
-            new_videos += 1
-        else:
-            updated_videos += 1
+        sentiments.append(SentimentAnalysis(video=video, text=text[:5000],
+                                             sentiment_score=score, sentiment_label=label))
+        metrics.append(EngagementMetric(video=video, likes=video.likes, comments=video.comments_count,
+            views=video.views, engagement_rate=(video.likes+video.comments_count)*100/max(1,video.views)))
+    SentimentAnalysis.objects.bulk_create(sentiments, update_conflicts=True, unique_fields=["video"],
+        update_fields=["text", "sentiment_score", "sentiment_label", "analyzed_date"])
+    EngagementMetric.objects.bulk_create(metrics)
 
     if observations:
         batch = YouTubePost.objects.filter(pk__in=observations.keys())
@@ -125,7 +122,7 @@ def store_youtube_batch(videos, collection_time):
         )
         # Existing trend history measures title mentions across the stored corpus.
         update_trends_and_history()
-    return len(videos), new_videos, updated_videos
+    return len(items), new_videos, updated_videos
 
 
 # =========================================================

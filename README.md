@@ -110,6 +110,14 @@ To export comparable dated results for several keywords, run `python manage.py b
 - `manage.py evaluate_research` reports fixture retrieval hit@1 and walk-forward forecasting errors. These diagnostics do not measure production accuracy.
 - `manage.py check` validates Django configuration.
 
+## Hosted six-hour YouTube refresh
+
+The GitHub Actions workflow `.github/workflows/youtube-refresh.yml` runs from the default branch (`main`). The deployed Django service stays on `render-deploy`. The workflow calls `POST /ops/youtube-refresh/` at 00:07, 06:07, 12:07 and 18:07 UTC (05:37, 11:37, 17:37 and 23:37 IST). GitHub can delay or skip scheduled jobs. Inspect Actions → YouTube refresh for results or use Run workflow on main to retry the current slot. Only changes to the workflow itself also trigger a verification run.
+
+The runner uses a short-lived GitHub OIDC token, with no repository checkout or database or YouTube credentials. Only this repository, workflow, audience and main branch are accepted. The server chooses the UTC slot and ignores request data. It reuses any real capture already in that slot. A row lock and the unique run key prevent concurrent retries from duplicating history. Empty responses roll back. Actual captures append video counters, keyword history and dated snapshots. Missed periods remain gaps. This capture-only job does not load model weights or generate private digests. Do not run the Windows scheduler against this hosted database at the same time.
+
+Check **Explore → Collection changes** after two successful captures. On Railway Free, Neon Free and GitHub Actions, monitor included compute, storage and minutes. Free tiers can pause when quotas run out. Keep paid overages disabled.
+
 ## Scheduled collection on Windows
 
 After applying migrations and configuring the collector and local models, run the installer once from the deployment checkout. It registers a task for the signed-in Windows user. The computer must be awake and that user must be logged in for it to run.
