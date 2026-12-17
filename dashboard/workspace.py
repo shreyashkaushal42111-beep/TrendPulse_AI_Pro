@@ -6,6 +6,7 @@ from django.http import Http404
 from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 from django import forms
@@ -48,7 +49,14 @@ def page(request,section="overview"):
                                                views=Sum("views"), latest=Max("collected_date"))
         brief = ResearchBrief.objects.filter(user=request.user).first() if request.user.is_authenticated else None
         workspace = profile(request)
+        # Bound browser-side similarity work and expose only public fields.
+        archive = list(YouTubePost.objects.order_by("-collected_date", "-pk").values(
+            "pk", "title", "channel_name", "views", "likes", "comments_count", "upload_date"
+        )[:300])
+        for row in archive:
+            row["url"] = reverse("video-detail", args=[row["pk"]])
         return render(request, "studio/home.html", {"section": section, "summary": summary, "brief": brief,
+            "archive": archive,
             "workspace": workspace, "signal": personal_signal(workspace) if workspace else None})
     workspace = profile(request)
     saved = set(workspace.watchlist.values_list("pk",flat=True)) if workspace else set()

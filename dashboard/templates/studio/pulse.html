@@ -1,0 +1,37 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'studio/pulse.css' %}">
+<section id="pulse">
+  <div class="ptop">
+    <div><span class="pflag">YOUTUBE &nbsp; / &nbsp; INDIA</span><h1>Trend intelligence</h1></div>
+    <form action="{% url 'discover' %}" class="psearch">
+      <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
+      <input name="q" aria-label="Search term" placeholder="Search all records" maxlength="120">
+      <button aria-label="Search collection">Search ↗</button>
+    </form>
+  </div>
+  {% if archive %}
+  <div id="pboard" hidden>
+    <div class="pcontrols">
+      <input id="pquery" type="search" placeholder="Filter titles or channels" aria-label="Filter titles or channels">
+      <select id="pchannel" aria-label="Channel"><option value="">All channels</option></select>
+      <select id="pmetric" aria-label="Rank by"><option value="views">Views</option><option value="likes">Likes</option><option value="comments_count">Comments</option></select>
+      <button id="preset">Reset</button>
+      <button id="pexport">Export CSV ↓</button>
+    </div>
+    <div id="pscope" role="status"></div>
+    <div id="pkpis"></div>
+    <div class="pgrid">
+      <article><h2>Title keywords</h2><small>Select a word to filter the dashboard</small><div id="pwords"></div></article>
+      <article><h2>Video ranking</h2><small>Select a bar to inspect similar titles</small><div id="pranks"></div></article>
+      <article class="pmodel"><h2>✧ Pattern finder</h2><div id="pinsight"></div></article>
+    </div>
+    <article id="pmatches"></article>
+    <details><summary>How the analysis works</summary>
+      <p>Up to 300 recently collected videos. Counts are recorded totals, not growth rates. Interaction rate is likes plus comments divided by views. Keyword bars count matching titles once per word and omit common words.</p>
+      <p>With 10 or more selected videos, a nearest-neighbor model ranks unusual combinations of views, likes and comments by average distance to five neighbors after log scaling and standardization. Unusual does not imply high quality or future growth. Related titles use TF-IDF cosine similarity within the selection. Scores show text overlap, not probabilities.</p>
+    </details>
+  </div>
+  {{ archive|json_script:"pulse-data" }}
+  <script defer src="{% static 'studio/pulse.js' %}"></script>
+  {% else %}<p>Awaiting the first collection. Charts will appear once videos arrive.</p>{% endif %}
+</section>

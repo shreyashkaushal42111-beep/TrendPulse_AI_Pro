@@ -1,11 +1,11 @@
 {% extends "studio/base.html" %}{% load humanize_studio %}{% block content %}
-<section class="signal"><div class="orb" aria-hidden="true"><i></i><i></i><i></i></div><div class="signal-copy"><p class="eyebrow">YouTube · India</p><h1>Trend intelligence</h1><form action="{% url 'discover' %}" class="signal-search"><select aria-label="Search in" name="view"><option value="topics">Topics</option><option value="videos">Videos</option></select><input aria-label="Search term" name="q" placeholder="What are you tracking?" maxlength="120"><button aria-label="Search collection">Search ↗</button></form></div></section>
+{% include "studio/pulse.html" %}
 <div class="launch tasks">
 <a class="tile violet" href="{% url 'discover' %}"><span aria-hidden="true" class="glyph">⌁</span><strong>Explore topics</strong><small>Track growth and momentum</small></a>
 <a class="tile blue" href="{% url 'discover' %}?view=videos"><span aria-hidden="true" class="glyph">▷</span><strong>Video analytics</strong><small>Compare engagement</small></a>
 <a class="tile peach" href="{% url 'research' %}"><span aria-hidden="true" class="glyph">✧</span><strong>Research studio</strong><small>Ask AI for a cited brief</small></a>
 <a class="tile mint" href="{% url 'watchlist' %}"><span aria-hidden="true" class="glyph">☆</span><strong>My watchlist</strong><small>Revisit saved topics</small></a></div>
-<section class="collection"><div><h2>Collection snapshot</h2><small>{{ summary.latest|date:"d M Y · H:i T"|default:"Awaiting first collection" }}</small></div><dl><div><dt>Videos</dt><dd>{{ summary.count|compact }}</dd></div><div><dt>Channels</dt><dd>{{ summary.channels|compact }}</dd></div><div><dt>Recorded views</dt><dd>{{ summary.views|compact }}</dd></div></dl></section>
+<section class="collection"><div><h2>Full archive</h2><small>{{ summary.latest|date:"d M Y · H:i T"|default:"Awaiting first collection" }}</small></div><dl><div><dt>Videos</dt><dd>{{ summary.count|compact }}</dd></div><div><dt>Channels</dt><dd>{{ summary.channels|compact }}</dd></div><div><dt>Recorded views</dt><dd>{{ summary.views|compact }}</dd></div></dl></section>
 {% if workspace %}{% include "studio/personal.html" %}{% endif %}
 {% if brief %}<a class="rowlink" href="{% url 'brief' brief.pk %}"><small>Continue your research</small><b>{{ brief.question|truncatechars:85 }} ↗</b></a>{% endif %}
 {% if user.is_staff %}<form action="{% url 'refresh' %}" method="post">{% csrf_token %}<button>Refresh from YouTube</button></form>{% endif %}{% endblock %}

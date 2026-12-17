@@ -1,0 +1,18 @@
+const assert = require("node:assert/strict");
+const {prepare,frequencies,related,anomaly,csvCell} = require("./static/studio/pulse.js");
+const rows = ["Music music live", "Live music", "Live cricket", "Official"].map(title=>prepare({title}));
+assert.equal(frequencies(rows).get("music"),2);
+const results = related(rows,rows[0],frequencies(rows));
+assert.equal(results.length,2);
+assert.ok(results[0].score > 0.999);
+assert.equal(results[0].row,rows[1]);
+assert.deepEqual(related(rows,rows[3],frequencies(rows)),[]);
+assert.deepEqual(prepare({title:"संगीत संगीत"}).words,["संगीत"]);
+const sample = Array.from({length:12},()=>({views:0,likes:0,comments_count:0}));
+assert.equal(anomaly(sample.slice(0,9)),null);
+assert.equal(anomaly(sample),null);
+sample[1].likes=200;
+assert.equal(anomaly(sample).row,sample[1]);
+assert.equal(anomaly(sample).feature,"likes");
+assert.equal(csvCell(" =1+1"),'"\' =1+1"');
+assert.equal(csvCell('a"b'),'"a""b"');
