@@ -3,9 +3,10 @@
 <section id="pulse">
   <div class="ptop">
     <div><span class="pflag">YOUTUBE &nbsp; / &nbsp; INDIA</span><h1>Trend intelligence</h1></div>
+    <a class="creatorJump" id="pjump" href="{% url 'creators' %}">Creator dashboard ↗</a>
     <form action="{% url 'discover' %}" class="psearch">
       <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
-      <input name="q" aria-label="Search term" placeholder="Search all records" maxlength="120">
+      <input name="q" aria-label="Search term" placeholder="What are you tracking?" maxlength="120">
       <button aria-label="Search collection">Search ↗</button>
     </form>
   </div>
@@ -18,8 +19,34 @@
       <button id="preset">Reset</button>
       <button id="pexport">Export CSV ↓</button>
     </div>
-    <div id="pscope" role="status"></div>
+    <div class="phead">
+      <div id="pscope" role="status"></div>
+      <small>Latest archive update · {{ summary.latest|date:"d M Y · H:i T" }}</small>
+    </div>
     <div id="pkpis"></div>
+    <div id="pmomentum" hidden>
+      <article>
+        <div class="phead">
+          <h2>Keyword momentum</h2>
+          <select id="pterm" aria-label="Keyword history"></select>
+        </div>
+        <small>Share of all YouTube India list titles containing the keyword, by capture</small>
+        <div id="ptrend"></div>
+        <div class="phead">
+          <div class="pstep">
+            <button id="pback" aria-label="Previous capture">‹</button>
+            <button id="pnext" aria-label="Next capture">›</button>
+            <span id="pdate" aria-live="polite"></span>
+          </div>
+          <a id="pevidence" href="{% url 'collection-shifts' %}">Collection changes ↗</a>
+        </div>
+      </article>
+      <article class="pforecast">
+        <h2>Next collection</h2>
+        <div id="pestimate"></div>
+        <a id="pbrief" href="{% url 'research' %}">{% if not user.is_authenticated %}Sign in to research{% else %}Research{% endif %} this keyword ↗</a>
+      </article>
+    </div>
     <div class="pgrid">
       <article><h2>Title keywords</h2><small>Select a word to filter the dashboard</small><div id="pwords"></div></article>
       <article><h2>Video ranking</h2><small>Select a bar to inspect similar titles</small><div id="pranks"></div></article>
@@ -27,11 +54,14 @@
     </div>
     <article id="pmatches"></article>
     <details><summary>How the analysis works</summary>
-      <p>Up to 300 recently collected videos. Counts are recorded totals, not growth rates. Interaction rate is likes plus comments divided by views. Keyword bars count matching titles once per word and omit common words.</p>
-      <p>With 10 or more selected videos, a nearest-neighbor model ranks unusual combinations of views, likes and comments by average distance to five neighbors after log scaling and standardization. Unusual does not imply high quality or future growth. Related titles use TF-IDF cosine similarity within the selection. Scores show text overlap, not probabilities.</p>
+      <p>The dashboard uses up to 300 recently collected videos. Counts are recorded totals. Interaction rate is likes plus comments divided by views. Keyword bars count matching titles once per word and omit common words.</p>
+      <p>Keyword momentum uses the entire India list at each of the last 24 captures, even when the video selection is narrower. Each point represents one nonempty list. Capture intervals can vary. Select a point for its date and source list.</p>
+      <p>After eight captures and at least three appearances, we compare a one-lag ridge regression with repeating the latest share. Each of the last three predictions uses only earlier captures. The lower mean absolute error wins, with ties going to the latest share. These short checks are exploratory. The estimate concerns the next list, not views or search demand.</p>
+      <p>With 10 or more selected videos, a nearest-neighbor model looks for unusual combinations of views, likes and comments by average distance to five neighbors after log scaling and standardization. An unusual pattern can occur at low or high counts. Related titles use TF-IDF cosine similarity within the selection. A higher percentage indicates more word overlap.</p>
     </details>
   </div>
   {{ archive|json_script:"pulse-data" }}
+  {{ pulse_history|json_script:"pulse-history" }}
   <script defer src="{% static 'studio/pulse.js' %}"></script>
   {% else %}<p>Awaiting the first collection. Charts will appear once videos arrive.</p>{% endif %}
 </section>

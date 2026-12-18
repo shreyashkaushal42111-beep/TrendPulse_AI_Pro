@@ -6,8 +6,12 @@ from .views import analytics
 from .collection_views import shifts, shifts_api, video_themes
 from .growth import outcomes, outcomes_api
 from .report_download import download_brief
+from .creators import creators
+from .channel_lookup import lookup
 
 urlpatterns = [
+    path("creators/", creators, name="creators"),
+    path("creators/lookup/", lookup, name="creator-lookup"),
     path("ops/youtube-refresh/", refresh_slot, name="scheduled-youtube-refresh"),
     path("research/growth/", w.growth_brief, name="growth-brief"),
     path("discover/growth/", outcomes, name="growth-outcomes"),

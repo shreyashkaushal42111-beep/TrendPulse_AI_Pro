@@ -1,16 +1,42 @@
 "use strict";
 
-const excluded = new Set("the and for with new full official video videos shorts youtube latest from this that".split(" "));
-function prepare(row) {
-    const words = row.title.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
-    return {...row, words: [...new Set(words.filter(w => w.length >= 3 && !excluded.has(w)))]};
-}
-
 function frequencies(rows) {
     const counts = new Map();
     for (const row of rows) for (const word of row.words)
         counts.set(word, (counts.get(word) || 0) + 1);
     return counts;
+}
+
+function topicSeries(history, word) {
+    return history.map(sample => {
+        const count = Object.hasOwn(sample.counts,word) ? sample.counts[word] : 0;
+        return {...sample, count, share: 100*count/sample.size};
+    });
+}
+
+// Fit the next share on the prior share in percentage points, with an
+// unpenalized intercept. Hold back the final three targets for rolling checks.
+function estimate(shares) {
+    if (shares.length < 8 || shares.filter(x => x > 0).length < 3) return null;
+    const mean = xs => xs.reduce((s,n) => s+n,0)/xs.length;
+    function ridge(past) {
+        const x = past.slice(0,-1);
+        const mx = mean(x), my = mean(past.slice(1));
+        const cov = x.reduce((s,v,i) => s+(v-mx)*(past[i+1]-my),0);
+        const slope = cov / (1 + x.reduce((s,v) => s+(v-mx)**2,0));
+        return Math.max(0, Math.min(100,my+slope*(past.at(-1)-mx)));
+    }
+    const errors = [], baseline = [];
+    for (let i=shares.length-3; i<shares.length; i++) {
+        errors.push(Math.abs(ridge(shares.slice(0,i))-shares[i]));
+        baseline.push(Math.abs(shares[i-1]-shares[i]));
+    }
+    const regression = mean(errors) < mean(baseline);
+    return {
+        predicted: regression ? ridge(shares) : shares.at(-1),
+        model: regression ? "Ridge regression" : "Last observed share",
+        error: mean(regression ? errors : baseline)
+    };
 }
 
 // Binary term frequency prevents repeated title tags from inflating similarity.
@@ -55,7 +81,8 @@ function csvCell(value) {
 
 function dashboard() {
     const el = id => document.getElementById(id);
-    const all = JSON.parse(el("pulse-data").textContent).map(prepare);
+    const all = JSON.parse(el("pulse-data").textContent);
+    const history = JSON.parse(el("pulse-history").textContent);
     const query = el("pquery"), channel = el("pchannel"), metric = el("pmetric");
     const fmt = new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1});
     const node = (tag,text) => {
@@ -71,6 +98,66 @@ function dashboard() {
     for (const c of [...new Set(all.map(r => r.channel_name))].sort())
         if (c) channel.add(new Option(c,c));
 
+    const term = el("pterm");
+    const jump = el("pjump"), creatorsURL = jump.href;
+    const baseChanges = el("pevidence").href, baseBrief = el("pbrief").href;
+    function plot(keyword) {
+        const series = topicSeries(history,keyword);
+        const shares = series.map(s => s.share);
+        const ceiling = Math.max(5, Math.ceil(Math.max(...shares)/5)*5);
+        const chart = el("ptrend");
+        const svg = name => document.createElementNS("http://www.w3.org/2000/svg",name);
+        const graph = svg("svg");
+        graph.setAttribute("viewBox","0 0 1000 100");
+        graph.setAttribute("preserveAspectRatio","none");
+        graph.setAttribute("aria-hidden","true");
+        const x = i => series.length === 1 ? 50 : 100*i/(series.length-1);
+        const y = i => 100*(1-shares[i]/ceiling);
+        const points = series.map((_,i) => [10*x(i), y(i)].join(",")).join(" ");
+        if (series.length > 1) {
+            const area = svg("polygon"), line = svg("polyline");
+            area.setAttribute("points","0,100 "+points+" 1000,100");
+            line.setAttribute("points",points);
+            graph.append(area,line);
+        }
+        const low = node("small","0%"), high = node("small",ceiling+"%");
+        chart.replaceChildren(graph,low,high);
+        const dots = series.map((sample,i) => {
+            const button = node("button","");
+            button.style.left = x(i)+"%";
+            button.style.top = y(i)+"%";
+            button.title = sample.label+" · "+sample.count+" of "+sample.size+" titles · "+sample.share.toFixed(1)+"%";
+            button.setAttribute("aria-label",button.title);
+            button.onclick = () => highlight(i);
+            chart.append(button);
+            return button;
+        });
+        function highlight(index) {
+            dots.forEach((dot,i) => dot.setAttribute("aria-pressed",String(i===index)));
+            el("pdate").textContent = dots[index].title;
+            el("pevidence").href = baseChanges+"?"+new URLSearchParams({snapshot:series[index].id,term:keyword});
+            el("pback").disabled = index===0;
+            el("pnext").disabled = index===series.length-1;
+            el("pback").onclick = () => highlight(index-1);
+            el("pnext").onclick = () => highlight(index+1);
+        }
+        highlight(series.length-1);
+        el("pbrief").href = baseBrief+"?"+new URLSearchParams({
+            question:'Compare the history and videos for keyword "'+keyword+'"'
+        });
+        const forecast = estimate(shares);
+        const result = el("pestimate");
+        if (!forecast) {
+            result.replaceChildren(node("p","An estimate needs eight captures and three lists containing this keyword."),
+                node("small",shares.length+" captures · "+shares.filter(v=>v>0).length+" appearances"));
+            return;
+        }
+        result.replaceChildren(node("strong",forecast.predicted.toFixed(1)+"%"),
+            node("span","estimated share for “"+keyword+"”"),
+            node("p",forecast.model+" · "+forecast.error.toFixed(1)+" percentage points mean absolute error over the last 3 checks."));
+    }
+    term.onchange = () => plot(term.value);
+
     let word = "", focus = null, rows = [];
     function bar(name, value, maximum, selected, action) {
         const b = node("button","");
@@ -83,7 +170,9 @@ function dashboard() {
         return b;
     }
 
-    function render() {
+    function render(refreshTrend = true) {
+        jump.href = channel.value ? creatorsURL+"?"+new URLSearchParams({channel:channel.value}) : creatorsURL;
+        jump.textContent = channel.value ? "View channel charts ↗" : "Creator dashboard ↗";
         const q = query.value.trim().toLowerCase();
         const base = all.filter(r => (!channel.value || r.channel_name === channel.value)
             && (r.title+" "+r.channel_name).toLowerCase().includes(q));
@@ -103,12 +192,23 @@ function dashboard() {
             box.append(node("small",label),node("strong",value));
             return box;
         }));
-        const top = [...counts].sort((a,b) => b[1]-a[1]).slice(0,5);
-        el("pwords").replaceChildren(...top.map(([w,n]) => bar(w,n,top[0][1],w===word,()=>{
+        const keywords = [...counts].sort((a,b) => b[1]-a[1]);
+        const top = keywords.slice(0,5);
+        if (refreshTrend) {
+            el("pmomentum").hidden = !top.length || !history.length;
+            if (top.length && history.length) {
+                term.replaceChildren(...keywords.map(([w])=> new Option(w,w)));
+                term.value = word || top[0][0];
+                plot(term.value);
+            }
+        }
+        el("pwords").replaceChildren(...top.map(([w,n],idx) => bar(w,n,top[0][1],w===word,()=>{
             word = word===w ? "" : w;
             focus = null;
             render();
+            el("pwords").children[idx].focus({preventScroll:true});
         })));
+        if (!top.length) el("pwords").append(node("p","No keywords in this selection."));
         const ranks = el("pranks"), insight = el("pinsight"), matches = el("pmatches");
         ranks.replaceChildren();
         matches.replaceChildren();
@@ -118,11 +218,14 @@ function dashboard() {
             return;
         }
         const seed = rows.includes(focus) ? focus : rows[0];
-        const inspect = r => {focus=r; render();};
+        const inspect = r => {focus=r; render(false);};
         const leaders = rows.slice(0,5);
-        if (!leaders.includes(seed)) leaders[4] = seed;
         for (const r of leaders)
-            ranks.append(bar(r.title,r[key],rows[0][key],r===seed,()=>inspect(r)));
+            ranks.append(bar(r.title,r[key],rows[0][key],r===seed,()=>{
+                inspect(r);
+                ranks.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+                matches.scrollIntoView({block:"nearest"});
+            }));
         const total = sum(key);
         const label = metric.selectedOptions[0].text.toLowerCase();
         insight.replaceChildren(node("p",total ? rows[0].channel_name+"'s leading video accounts for "+
@@ -146,7 +249,7 @@ function dashboard() {
             card(Math.round(100*m.score)+"% match · "+m.common.slice(0,2).join(", "),m.row);
         if (!suggestions.length) matches.append(node("small","No other titles share keywords. Try a wider selection."));
     }
-    metric.onchange = () => {focus=null; render();};
+    metric.onchange = () => {focus=null; render(false);};
     query.oninput = channel.onchange = () => {word=""; focus=null; render();};
     el("preset").onclick = () => {
         query.value = channel.value = word = "";
@@ -167,5 +270,5 @@ function dashboard() {
     el("pboard").hidden = false;
 }
 
-if (typeof module !== "undefined") module.exports = {prepare,frequencies,related,anomaly,csvCell};
+if (typeof module !== "undefined") module.exports = {frequencies,related,anomaly,csvCell,topicSeries,estimate};
 else dashboard();

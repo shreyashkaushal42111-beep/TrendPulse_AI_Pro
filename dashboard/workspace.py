@@ -16,6 +16,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from accounts.models import Workspace, ResearchBrief
 from api.models import CollectionSnapshot, Trend, YouTubePost
+from api.collection_signals import title_terms
+from dashboard.pulse import keyword_history
 from api.trend_service import determine_lifecycle, update_trends_and_history
 from dashboard.compare_brief import ComparisonForm
 from dashboard.growth import GrowthInputError, brief_inputs
@@ -55,8 +57,10 @@ def page(request,section="overview"):
         )[:300])
         for row in archive:
             row["url"] = reverse("video-detail", args=[row["pk"]])
+            row["words"] = sorted(title_terms(row["title"]))
         return render(request, "studio/home.html", {"section": section, "summary": summary, "brief": brief,
             "archive": archive,
+            "pulse_history": keyword_history(archive),
             "workspace": workspace, "signal": personal_signal(workspace) if workspace else None})
     workspace = profile(request)
     saved = set(workspace.watchlist.values_list("pk",flat=True)) if workspace else set()

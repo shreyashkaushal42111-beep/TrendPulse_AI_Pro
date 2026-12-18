@@ -4,6 +4,34 @@ A Django workspace for researching YouTube India trends. Explore keyword histori
 
 The [product requirements](PRODUCT_REQUIREMENTS.md) map the six user roles, feature scope, evidence definitions and outstanding release work.
 
+## Creator analytics
+
+[Open the creator dashboard](https://trendpulseaipro-production.up.railway.app/creators/) and choose a source.
+
+| Source | What you can inspect |
+| --- | --- |
+| Recorded creator | Search the channel picker for a YouTube India sample. Select a video to see its recorded history or a comparison with the median from the same collection when only one capture is available. Channel names can overlap. |
+| Public YouTube handle | Enter an @handle, channel ID or channel link. Inspect public channel totals and up to 20 recent uploads, then select an upload for its views, likes and comments. |
+| Private Studio CSV | Open a video table or daily totals file. The browser processes the file locally and clears it on reload. [Try the fictional example](dashboard/static/studio/example-channel.csv). |
+
+Choose a metric card to reorder the bars. Select a video to update the charts and inspect its details. In the archive and CSV modes, compare videos with similar reach, look for recurring title terms and export the selected rows.
+
+For a CSV, use English headers with **Views** and either **Video title** or **Date**. You can also include **Video publish time**, **Likes**, **Comments**, **Watch time (hours)**, **Subscribers** and **Impressions**. Use one channel per file, up to 8 MB and 20,000 data rows. The date filter ends at the newest date in the source.
+
+Public lookup uses the configured server-side `YOUTUBE_API_KEY` and the YouTube Data API for [channels](https://developers.google.com/youtube/v3/docs/channels/list), [uploads](https://developers.google.com/youtube/v3/docs/playlistItems/list) and [video statistics](https://developers.google.com/youtube/v3/docs/videos/list). It never adds lookup results to the India archive. Results are cached for 15 minutes. The lookup budget is 12 cache misses per UTC hour per cache backend, per worker with local memory. The dashboard works with archive records and CSV files even without a key.
+
+## Interactive overview
+
+Filter by title or channel, then click a keyword to narrow the selection. Switch between views, likes and comments to rank the same selection. Select a video bar to find up to three related titles or export the filtered rows as CSV.
+
+The browser analyzes up to 300 recently collected public videos. The full archive totals below the workspace stay unfiltered. Recorded counts are cumulative, so use the growth report to compare observations over time.
+
+- **Keyword momentum** plots the keyword's share of the entire India list at each capture. Select a point to inspect its count, timestamp and linked collection comparison. The forecast compares one-lag ridge regression with carrying forward the latest share using three rolling checks. It requires at least eight captures and three appearances. Treat it as an exploratory next-list estimate.
+- **Pattern finder** standardizes log-transformed views, likes and comments. With at least ten videos, it highlights the largest mean distance to five nearest neighbors when scores differ. An isolated video may be unusually small or large.
+- **Related titles** ranks shared words by TF-IDF cosine similarity within the selection. It can miss paraphrases or translations. This runs locally in the browser without model downloads or API keys.
+
+Run `node dashboard/pulse.test.cjs` and `node dashboard/creator.test.cjs` for the analysis checks and `python manage.py test dashboard` for the Django suite.
+
 ## Discovery and reporting changes in the development checkout
 
 Apply the Django migrations before starting this version. Future successful refreshes capture the list of video IDs and titles together. The first list establishes a baseline. The second enables comparison. Pre-existing archive counts cannot reconstruct historical lists and are not backfilled.
