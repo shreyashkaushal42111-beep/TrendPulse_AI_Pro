@@ -10,9 +10,19 @@
 
 # TrendPulse AI Pro
 
-**Which videos are driving a rising topic on YouTube India?** TrendPulse connects changes in title keywords to the videos behind them. Explore dated observations, compare engagement and build research briefs with links to the original videos.
+**Which uploads attract views, and which get people to respond?** TrendPulse helps creators compare videos, explore changes in YouTube India lists and build research briefs with links to the original evidence.
 
-**[Open the live app](https://trendpulseaipro-production.up.railway.app/)** · [Explore topics](https://trendpulseaipro-production.up.railway.app/discover/) · [Django source](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) · [Local setup](#run-the-application-locally)
+**[Creator dashboard](https://trendpulseaipro-production.up.railway.app/creators/)** · [Trend overview](https://trendpulseaipro-production.up.railway.app/) · [Django source](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) · [Local setup](#run-the-application-locally)
+
+## Try the creator dashboard
+
+| Start with | What to do |
+| --- | --- |
+| A public channel | Enter its YouTube `@handle` or channel link. Select a bar to inspect an upload’s views, likes and comments alongside channel totals. Lookup covers up to 20 recent public uploads. |
+| A recorded creator | Pick a channel from the YouTube India sample. Switch the metric cards, compare uploads and inspect dated observations. |
+| Your own videos | Open a YouTube Studio CSV or [download a fictional sample](https://raw.githubusercontent.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/render-deploy/dashboard/static/studio/example-channel.csv). The file stays in the browser. |
+
+For a quick comparison, open the sample and switch from **Views** to **Interaction rate**. Inspect the top upload and its peers, then export the selection or choose **Print / PDF** to save the report. Read the [data and model notes](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/README.md#creator-analytics) for coverage and limitations.
 
 ## Watch a topic investigation
 
@@ -24,7 +34,8 @@ In the recording, **song** rose from 18 to 23 mentions between captures. To repe
 
 ## What you can explore
 
-- **Topic history** tracks a keyword’s share of each captured list and shows the titles behind a change.
+- **Keyword momentum** charts a keyword’s share of up to 24 captured lists. The next-list estimate compares ridge regression with repeating the last share on three rolling checks.
+- **Pattern finder** highlights unusual engagement counts and recommends related titles using TF-IDF cosine similarity.
 - **24-hour video growth** compares observed view counts across captures and flags videos without enough follow-up data.
 - **Research briefs** combine topic history and related videos. Sign in to open Research, save briefs privately, ask follow-up questions, and download the evidence and source links.
 - **Forecast track record** compares six- and 24-hour estimates against carrying the latest observed value forward.
@@ -34,7 +45,11 @@ In the recording, **song** rose from 18 to 23 mentions between captures. To repe
 ```mermaid
 flowchart LR
     Y[YouTube Data API] --> C[Scheduled collection]
+    Y --> U[Public channel lookup]
+    U --> D[Creator charts]
+    F[Local Studio CSV] --> D
     C --> S[Dated video and topic snapshots]
+    S --> D
     S --> E[Explore and growth comparisons]
     S --> R[Research and source retrieval]
     R --> B[Private evidence-linked briefs]
