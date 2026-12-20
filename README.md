@@ -14,9 +14,17 @@
 
 **[Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/)** · [Trend overview](https://trendpulseaipro-production.up.railway.app/) · [Django source](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) · [Local setup](#run-the-application-locally)
 
+## Compare YouTube channels
+
+**[Open Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/)** and enter two to five handles, such as `@GoogleDevelopers, @AndroidDevelopers, @Google`. You can also explore the India archive or open separate Studio video-table CSVs. Each source keeps its own selection.
+
+- Compare reported channel totals alongside average views, likes, comments and interaction rates on recent uploads.
+- Apply a common date window, search titles or compare the latest 5, 10 or 20 videos per channel. Select a chart point to inspect its upload. The lines follow upload order and do not measure growth over time.
+- Ask “Compare average views for A vs B in the last 7 days” and follow with “And likes?”. You can also ask for the top videos from each channel or refer to a channel by @handle.
+
 ## Ask TrendPulse
 
-Select **Ask AI** on the overview or a channel page. Type a question in English, Hindi or Hinglish. Replies are in English. The channel name, sample size and filters tell you which data the assistant can use.
+Select **Ask AI** on Overview, Channels or Compare. Type a question in English, Hindi or Hinglish. Replies are in English. The channel names, sample sizes and filters tell you which data the assistant can use.
 
 | Goal | Start with | Follow up |
 | --- | --- | --- |
@@ -60,6 +68,8 @@ flowchart LR
     Y[YouTube Data API] --> C[Scheduled collection]
     Y --> U[Public channel lookup]
     U --> D[Channel charts]
+    U --> M[Channel comparison]
+    M --> A
     F[Local Studio CSV] --> D
     C --> S[Dated video and topic snapshots]
     S --> D
