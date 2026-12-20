@@ -26,7 +26,7 @@ const ChannelReport=((data,insights,analysis)=>{
                 const font=strong?bold:regular;
                 const raster=/[^\x20-\x7e\u00a0-\u00ff…‘’“”]/u.test(s);
                 const canvas=raster?canvasFactory():null;
-                const style=(strong?"bold ":"")+size+'px "Segoe UI", "Nirmala UI", sans-serif';
+                const style=(strong?"bold ":"")+size+'px "Segoe UI", "Nirmala UI", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
                 const ctx=canvas?.getContext("2d");
                 if (ctx) ctx.font=style;
                 const width=t=>ctx?ctx.measureText(t).width:font.widthOfTextAtSize(t,size);
