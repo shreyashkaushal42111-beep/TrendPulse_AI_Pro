@@ -13,7 +13,7 @@
 
 **Which YouTube channel gets the most interaction per view?** Compare up to five channels, see when one popular video skews the average, and ask questions about the uploads behind each chart. You can also explore changing topics in YouTube India or analyze a private YouTube Studio export.
 
-**[Open the live demo](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Application source](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy)
+**[Open the live demo](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Download app ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/render-deploy.zip) · [Run locally](#run-locally)
 
 ## Watch the demo
 
@@ -119,11 +119,18 @@ flowchart TD
 
 ## Run locally
 
-The public README, demo assets and refresh workflow live on `main`. Clone [`render-deploy`](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) for the complete Django application. Use Python 3.12 or 3.13.
+Use Python 3.12 or 3.13. The complete Django application lives on [`render-deploy`](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy). The default `main` branch hosts this guide, demo assets and the scheduled refresh workflow.
+
+**Without Git**, [download the application ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/render-deploy.zip), extract it and open a terminal in `TrendPulse_AI_Pro-render-deploy`. **With Git**, run the following commands.
 
 ```sh
 git clone --branch render-deploy https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro.git
 cd TrendPulse_AI_Pro
+```
+
+From the application folder, create a virtual environment.
+
+```sh
 python -m venv .venv
 ```
 
