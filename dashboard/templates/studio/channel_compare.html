@@ -53,6 +53,19 @@
       <button id="cx-reset" type="button">Reset filters</button>
     </div>
     <p id="cx-scope" role="status"></p>
+    <section id="cx-insights" class="cx-panel" aria-labelledby="cx-insights-title">
+      <div class="cx-head">
+        <div><h2 id="cx-insights-title">AI comparison insights</h2>
+          <p>Highest averages in your selection. Select a metric to explore the videos.</p></div>
+        <button type="button" id="cx-pdf" data-library="{% static 'studio/vendor/pdf-lib.min.js' %}"
+          data-sheet="{% static 'studio/comparison-sheet.pdf' %}">Download PDF</button>
+      </div>
+      <p id="cx-export-status" role="status"></p>
+      <div id="cx-highlights"></div>
+      <ul id="cx-findings" aria-live="polite"></ul>
+      <div id="cx-profiles"></div>
+      <p class="cx-footnote">Gaps are relative to the next channel. Rate gaps use percentage points (pp). A tie uses the displayed precision.</p>
+    </section>
     {% include "studio/assistant.html" %}
     <div id="cx-totals" class="cx-totals" hidden></div>
     <div class="cx-head cx-heading">
@@ -74,11 +87,15 @@
       <p>Profile figures are channel-wide and stay fixed when you filter videos. Each average uses measured values from one channel. A dash means the count was unavailable. An interaction rate uses likes plus comments per 100 views on complete rows with positive views.</p>
       <p>The publication window ends on the newest upload in the current set. Filters run before the per-channel limit. The lines align uploads by position, using at most the latest 20 each. Each point shows the recorded total for one upload. Upload ages can differ, so the slopes cannot establish audience growth.</p>
       <p>Chat uses these same filters. Name a channel, use an @handle or refer to A, B and C. Changing the selection clears the conversation. Each data source keeps its own list in this tab.</p>
+      <p>The insights compare measured averages and flag incomplete coverage. When possible, the local nearest-neighbor model checks a high-interaction video against three to five other selected uploads on the same channel with similar view counts. These observations describe the sample and cannot explain what caused the differences.</p>
+      <p>The two-page PDF includes the active filters, reported metrics, insights, charts and the highest upload per channel for the selected metric. It is generated in this tab. Check file names and video titles before sharing a private report.</p>
     </details>
   </div>
   <noscript>Enable JavaScript to load the comparison charts and chat.</noscript>
 </section>
 {{ sample|json_script:"cx-sample" }}
 <script defer src="{% static 'studio/channel-data.js' %}"></script>
+<script defer src="{% static 'studio/channel-insights.js' %}"></script>
+<script defer src="{% static 'studio/channel-report.js' %}"></script>
 <script defer src="{% static 'studio/channel-compare.js' %}"></script>
 {% endblock %}

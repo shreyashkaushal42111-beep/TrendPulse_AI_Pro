@@ -26,7 +26,7 @@
     const sets={public:[],archive:archive.slice(0,2),csv:[]};
     const modes={public:"YouTube public uploads",archive:"India archive",csv:"Private Studio files"};
     let mode=params.has("handle")||!samples.length?"public":"archive";
-    let groups=[],busy=false;
+    let groups=[],busy=false,report=null,exporting=false;
     const query=get("filter"),size=get("size"),period=get("period"),metric=get("metric"),input=get("input");
     const lookup=get("lookup");
     if (params.get("handle")) input.value=params.get("handle").slice(0,300)+", ";
@@ -206,6 +206,60 @@
         }
     }
 
+    function syncExport() {
+        get("pdf").disabled=busy || exporting || !report?.canExport;
+        get("pdf").textContent=exporting?"Preparing PDF…":"Download PDF";
+    }
+    get("pdf").onclick=async()=>{
+        if (busy || exporting || !report?.canExport) return;
+        const selection=report;
+        exporting=true;
+        syncExport();
+        get("export-status").textContent="";
+        try {
+            const bytes=await ChannelReport.create(selection,get("pdf").dataset);
+            if (selection===report) ChannelReport.download(bytes);
+            else get("export-status").textContent="The selection changed. Download again to use your latest filters.";
+        } catch (error) {
+            console.error("PDF export failed",error);
+            get("export-status").textContent="The PDF could not be created. Check your connection and try again.";
+        } finally {
+            exporting=false;
+            syncExport();
+        }
+    };
+    function drawInsights() {
+        const cards=get("highlights");
+        cards.replaceChildren();
+        cards.hidden=!report.canExport;
+        for (const m of report.metrics) {
+            const card=node("button","","cx-highlight");
+            card.type="button";
+            card.setAttribute("aria-pressed",String(metric.value===m.key));
+            card.title="Measured uploads · "+m.coverage;
+            if (m.leaders.length===1) card.style.setProperty("--channel",m.leaders[0].c.color);
+            card.append(node("small",m.title),node("strong",m.result),node("b",m.leader),node("small",m.gap));
+            if (m.entries.some(x=>x.count<x.c.rows.length || !x.count)) {
+                card.append(node("small","Measured · "+m.coverage,"cx-coverage"));
+            }
+            card.onclick=()=>{
+                metric.value=m.key;
+                render();
+                metric.focus({preventScroll:true});
+                metric.scrollIntoView({block:"center"});
+            };
+            cards.append(card);
+        }
+        get("findings").replaceChildren(...report.notes.map(note=>node("li",note)));
+        const totals=get("profiles");
+        totals.replaceChildren();
+        if (report.profiles.length) totals.append(node("b","Channel totals"));
+        for (const m of report.profiles) {
+            const entry=node("span",m.title+" · "+m.leader+(m.leaders.length?" ("+m.result+")":"")+(m.partial?" · "+m.coverage:""));
+            entry.title=m.gap;
+            totals.append(entry);
+        }
+    }
     function render() {
         const list=sets[mode],valid=list.length>=2;
         get("results").hidden=!valid;
@@ -219,10 +273,15 @@
         get("scope").textContent=[windowText,...groups.map(c=>c.letter+" · "+c.rows.length+" of "+c.matched+" uploads")].join("   /   ");
         window.TrendChat?.update({source:list,channels:groups,rows:[],metric:metric.value,mode,latest:view.latest,
             filters:[mode,query.value,period.value,size.value,metric.value],name:groups.map(c=>c.name).join(" · "),dataset:modes[mode]});
-        if (valid) {drawTotals();drawPlots();}
+        get("export-status").textContent="";
+        report=valid?ChannelInsights.snapshot(groups,{source:modes[mode],mode,query:query.value,
+            period:windowText,size:Number(size.value),metric:metric.value}):null;
+        syncExport();
+        if (valid) {drawInsights();drawTotals();drawPlots();}
     }
     function lock(state) {
         busy=state;
+        syncExport();
         for (const el of document.querySelectorAll("#cx .cx-start input:not([type=hidden]), #cx .cx-start select, #cx .cx-start button")) {
             if (state) {
                 el.dataset.wasDisabled=String(el.disabled);

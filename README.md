@@ -22,6 +22,10 @@ Public lookup uses the configured server-side `YOUTUBE_API_KEY` and the YouTube 
 
 ## Compare channels
 
+**AI comparison insights** update whenever the selection or filters change. The cards show the highest reported averages, the gap to the next channel, ties and missing coverage. Select a card to inspect the corresponding videos. The summary checks how much a single video contributes to the leading channel’s views and whether another channel has a higher median. When enough comparable videos exist, it checks the strongest interaction rate against the median of three to five nearby uploads from the same channel by log view count.
+
+**Download PDF** saves a two-page report with the active filters, sample sizes, metric leaders, insights, average charts and top videos. The selected metric drives the per-channel lines. Each line uses a separate scale so an unusually popular upload on one channel cannot obscure another channel’s data. Use the bars for direct comparisons. Private Studio exports are processed in the browser. Review video titles and file names before sharing.
+
 [Open the comparison dashboard](https://trendpulseaipro-production.up.railway.app/channels/compare/). Enter two to five public @handles or channel links, separated by commas. You can add more channels or remove one using its chip. The comparison keeps successful lookups when another fails, rejects duplicates by channel ID, and uses the same 15-minute cache and lookup budget as the single-channel page.
 
 Use one source at a time. The archive starts with two recorded names from the latest 1,500 uploads, up to 20 per channel. Studio mode accepts separate video-table CSVs named for their channels. Your files and chat stay in this tab.
@@ -54,7 +58,9 @@ The browser analyzes up to 300 recently collected public videos. The full archiv
 - **Pattern finder** standardizes log-transformed views, likes and comments. With at least ten videos, it highlights the largest mean distance to five nearest neighbors when scores differ. An isolated video may be unusually small or large.
 - **Related titles** ranks shared words by TF-IDF cosine similarity within the selection. It can miss paraphrases or translations. This runs locally in the browser without model downloads or API keys.
 
-Run `node dashboard/pulse.test.cjs`, `node dashboard/creator.test.cjs` and `node --test dashboard/assistant.test.cjs dashboard/channel-compare.test.cjs` for the analysis checks and `python manage.py test dashboard` for the Django suite.
+Run `node dashboard/pulse.test.cjs`, `node dashboard/creator.test.cjs` and `node --test dashboard/assistant.test.cjs dashboard/channel-compare.test.cjs dashboard/channel-report.test.cjs` for the analysis checks and `python manage.py test dashboard` for the Django suite.
+
+PDF export loads the bundled [pdf-lib 1.17.1](https://github.com/Hopding/pdf-lib) browser build on demand. Its MIT license is in `dashboard/static/studio/vendor/pdf-lib-LICENSE.md`. The checked-in PDF background can be regenerated with `python ops/build_comparison_sheet.py` using ReportLab 4.4.9. The web service does not need ReportLab at runtime.
 
 ## Discovery and reporting changes in the development checkout
 
