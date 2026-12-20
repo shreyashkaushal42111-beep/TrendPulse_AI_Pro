@@ -21,7 +21,8 @@
 - Compare reported channel totals alongside average views, likes, comments and interaction rates on recent uploads.
 - **AI comparison insights** show who leads on each metric, the gap to the next channel, ties and missing data. See when one upload accounts for most of a channel’s views or a different channel leads on median views. Select an insight card to explore its chart.
 - **Download PDF** saves two pages with your filters, channel samples, insights, bar charts, per-channel trends and top videos. The report is built in your browser, including when you use private Studio files.
-- Apply a common date window, search titles or compare the latest 5, 10 or 20 videos per channel. Select a chart point to inspect its upload. The lines follow upload order and do not measure growth over time.
+- **Filter from any chart.** Select a bar or line for a channel, a point for one video, or a weekday to compare uploads across channels. Use the letter buttons to include several channels. KPIs, other charts, AI insights, chat and the PDF follow your selection.
+- Choose **Clear selection** to keep the title search, date range and latest 5, 10 or 20 uploads per channel. **Reset filters** restores the starting view. The lines follow upload order and do not measure growth over time.
 - Ask “Compare average views for A vs B in the last 7 days” and follow with “And likes?”. You can also ask for the top videos from each channel or refer to a channel by @handle.
 
 ## Ask TrendPulse
