@@ -10,19 +10,32 @@
 
 # TrendPulse AI Pro
 
-**Which uploads attract views, and which get people to respond?** TrendPulse helps creators compare videos, explore changes in YouTube India lists and build research briefs with links to the original evidence.
+**Which videos are people watching and discussing?** Use TrendPulse to find a video to watch, compare the response to a campaign, explore YouTube India trends or plan a new upload. Every dashboard starts with public data. No sign-in or channel ownership is required to ask questions.
 
-**[Creator dashboard](https://trendpulseaipro-production.up.railway.app/creators/)** · [Trend overview](https://trendpulseaipro-production.up.railway.app/) · [Django source](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) · [Local setup](#run-the-application-locally)
+**[Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/)** · [Trend overview](https://trendpulseaipro-production.up.railway.app/) · [Django source](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) · [Local setup](#run-the-application-locally)
 
-## Try the creator dashboard
+## Ask TrendPulse
+
+Select **Ask AI** on the overview or a channel page. Type a question in English, Hindi or Hinglish. Replies are in English. The channel name, sample size and filters tell you which data the assistant can use.
+
+| Goal | Start with | Follow up |
+| --- | --- | --- |
+| Find something to watch | “Show the top 3 videos by views” | “Show similar videos” |
+| Compare audience response | “Most viewed videos with over 500 likes” | “Compare their comments” |
+| Research trends | “Which words recur in titles?” | “Which topics average the most views?” |
+| Plan content | “Which videos have the best interaction rate?” | “What should I test next?” |
+
+Select a bar in an answer to focus the dashboard on one result. Use the points on a line chart to read exact values. Changing the channel, filters or selected video clears the conversation. Questions and uploaded files stay in the browser.
+
+## Try channel analytics
 
 | Start with | What to do |
 | --- | --- |
 | A public channel | Enter its YouTube `@handle` or channel link. Select a bar to inspect an upload’s views, likes and comments alongside channel totals. Lookup covers up to 20 recent public uploads. |
-| A recorded creator | Pick a channel from the YouTube India sample. Switch the metric cards, compare uploads and inspect dated observations. |
+| An archived channel | Pick a channel from the YouTube India sample. Switch the metric cards, compare uploads and inspect dated observations. |
 | Your own videos | Open a YouTube Studio CSV or [download a fictional sample](https://raw.githubusercontent.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/render-deploy/dashboard/static/studio/example-channel.csv). The file stays in the browser. |
 
-For a quick comparison, open the sample and switch from **Views** to **Interaction rate**. Inspect the top upload and its peers, then export the selection or choose **Print / PDF** to save the report. Read the [data and model notes](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/README.md#creator-analytics) for coverage and limitations.
+For a reproducible example, open the sample and ask “Compare Jaipur vs Mumbai by views”. The two Jaipur videos have **26,000 views** in total and the two Mumbai videos have **23,800**. Switch to **Interaction rate** for a different comparison. Use **Print / PDF** to save the dashboard or export the selected rows. Read the [data and model notes](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/README.md#channel-analytics) for coverage and limitations.
 
 ## Watch a topic investigation
 
@@ -46,10 +59,14 @@ In the recording, **song** rose from 18 to 23 mentions between captures. To repe
 flowchart LR
     Y[YouTube Data API] --> C[Scheduled collection]
     Y --> U[Public channel lookup]
-    U --> D[Creator charts]
+    U --> D[Channel charts]
     F[Local Studio CSV] --> D
     C --> S[Dated video and topic snapshots]
     S --> D
+    S --> O[Trend overview]
+    O --> A[Ask TrendPulse in the browser]
+    D --> A
+    A --> G[Answers and interactive graphs]
     S --> E[Explore and growth comparisons]
     S --> R[Research and source retrieval]
     R --> B[Private evidence-linked briefs]
