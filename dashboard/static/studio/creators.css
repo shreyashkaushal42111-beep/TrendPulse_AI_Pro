@@ -24,6 +24,7 @@
 #creator button:disabled {cursor:default;opacity:.5}
 #creator button.cr-quiet {background:var(--wash);color:#eeeaff}
 #creator button.cr-link {color:var(--aqua);padding:4px 0;background:none;border:none}
+#creator #cr-compare{display:inline-flex;justify-content:center;align-items:center;padding:10px 14px;background:#233c41;color:var(--aqua);border:1px solid #406264;border-radius:10px;font-weight:600}
 #creator button:not(:disabled):hover {border-color:var(--accent)}
 #creator .cr-head,.cr-actions,.cr-strip,.cr-context,.cr-inspector,.cr-pages {
     display:flex;
@@ -173,6 +174,7 @@
     #creator #cr-picker,#creator #cr-filter {grid-column:1/-1}
 }
 @media (max-width:520px) {
+    #creator #cr-compare{width:100%}
     #creator #cr-lookup {flex-wrap:wrap}
     #creator #cr-lookup input {flex:1 1 210px}
     #creator #cr-fetch {flex-grow:1}

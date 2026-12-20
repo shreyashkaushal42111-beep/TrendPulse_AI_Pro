@@ -20,6 +20,16 @@ For a CSV, use English headers with **Views** and either **Video title** or **Da
 
 Public lookup uses the configured server-side `YOUTUBE_API_KEY` and the YouTube Data API for [channels](https://developers.google.com/youtube/v3/docs/channels/list), [uploads](https://developers.google.com/youtube/v3/docs/playlistItems/list) and [video statistics](https://developers.google.com/youtube/v3/docs/videos/list). It never adds lookup results to the India archive. Results are cached for 15 minutes. The lookup budget is 12 cache misses per UTC hour per cache backend, per worker with local memory. The dashboard works with archive records and CSV files even without a key.
 
+## Compare channels
+
+[Open the comparison dashboard](https://trendpulseaipro-production.up.railway.app/channels/compare/). Enter two to five public @handles or channel links, separated by commas. You can add more channels or remove one using its chip. The comparison keeps successful lookups when another fails, rejects duplicates by channel ID, and uses the same 15-minute cache and lookup budget as the single-channel page.
+
+Use one source at a time. The archive starts with two recorded names from the latest 1,500 uploads, up to 20 per channel. Studio mode accepts separate video-table CSVs named for their channels. Your files and chat stay in this tab.
+
+Profile totals remain channel-wide. The publication window ends on the newest upload in the selected set, followed by a common per-channel limit. The lines align each channel’s latest uploads on the right, so a slope describes different uploads. Measuring growth requires repeated observations. Missing counts stay missing.
+
+Open **Ask AI** and try “Compare average views for A vs B in the last 7 days” followed by “And likes?”. For video-level detail, try “Top 3 by comments per channel”. You can also refer to channels by display name or @handle. Unavailable metrics are marked and each channel keeps its own sample.
+
 ## Ask TrendPulse
 
 On the [overview](https://trendpulseaipro-production.up.railway.app/) or [channel page](https://trendpulseaipro-production.up.railway.app/channels/), open **Ask AI**. The assistant uses the selected source, dashboard filters and focused video or day. Only the last 12 turns are displayed. Changing scope or reloading the tab clears the chat. Public channel totals are labeled separately from video counts.
@@ -44,7 +54,7 @@ The browser analyzes up to 300 recently collected public videos. The full archiv
 - **Pattern finder** standardizes log-transformed views, likes and comments. With at least ten videos, it highlights the largest mean distance to five nearest neighbors when scores differ. An isolated video may be unusually small or large.
 - **Related titles** ranks shared words by TF-IDF cosine similarity within the selection. It can miss paraphrases or translations. This runs locally in the browser without model downloads or API keys.
 
-Run `node dashboard/pulse.test.cjs`, `node dashboard/creator.test.cjs` and `node --test dashboard/assistant.test.cjs` for the analysis checks and `python manage.py test dashboard` for the Django suite.
+Run `node dashboard/pulse.test.cjs`, `node dashboard/creator.test.cjs` and `node --test dashboard/assistant.test.cjs dashboard/channel-compare.test.cjs` for the analysis checks and `python manage.py test dashboard` for the Django suite.
 
 ## Discovery and reporting changes in the development checkout
 

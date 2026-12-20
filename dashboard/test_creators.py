@@ -10,6 +10,30 @@ from .channel_lookup import channel_selector
 
 
 class CreatorAnalyticsTests(TestCase):
+    def test_comparison_with_empty_archive_still_supports_public_lookup(self):
+        response=self.client.get("/channels/compare/")
+        self.assertContains(response,"Compare channels")
+        self.assertContains(response,"Ask TrendPulse")
+        self.assertContains(response,"channel-data.js")
+        self.assertContains(response,'action="/channels/lookup/"')
+        self.assertEqual(response.context["sample"],[])
+        self.assertContains(self.client.get("/channels/"),'href="/channels/compare/"')
+        self.assertEqual(self.client.post("/channels/compare/",{}).status_code,405)
+
+    def test_comparison_uses_bounded_samples_and_safe_upload_labels(self):
+        now=timezone.now()
+        YouTubePost.objects.bulk_create([
+            YouTubePost(video_id=str(i),channel_name="Demo" if i<24 else "Other",
+                        title="Safe </script> title",views=i,upload_date=now-timedelta(days=i))
+            for i in range(27)])
+        response=self.client.get("/channels/compare/?handle=demo")
+        self.assertNotContains(response,"Safe </script>")
+        one,two=response.context["sample"]
+        self.assertEqual([one["name"],two["name"]],["Demo","Other"])
+        self.assertEqual([len(one["rows"]),len(two["rows"])],[20,3])
+        self.assertEqual([row["views"] for row in one["rows"]],list(range(20)))
+        self.assertTrue(all(row["url"].startswith("/videos/") for row in one["rows"]))
+
     def test_channel_paths_and_private_chat(self):
         page = self.client.get("/channels/")
         self.assertContains(page, "Channel analytics")

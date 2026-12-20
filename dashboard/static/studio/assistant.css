@@ -44,6 +44,7 @@
 #ask .ask-question{margin-left:auto;border-radius:14px 14px 3px 14px;background:#4d3c79;padding:8px 14px;width:fit-content;max-width:92%}
 #ask .ask-reply{margin:12px 0 0;max-width:980px}
 #ask .ask-reply>b{color:var(--ask-mint);font-size:13px}
+#ask .ask-reply p{white-space:pre-line}
 #ask .ask-reply p{font-size:15px;line-height:1.55;margin:5px 0 10px;color:var(--ask-text);max-width:90ch}
 #ask .ask-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(365px,100%),1fr));gap:10px}
 #ask figure{min-width:0;margin:0 0 8px;padding:14px 16px;border-radius:12px;border:1px solid #3e3c5b;background:#171928;font-variant-numeric:tabular-nums}

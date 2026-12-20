@@ -6,11 +6,12 @@ from .views import analytics
 from .collection_views import shifts, shifts_api, video_themes
 from .growth import outcomes, outcomes_api
 from .report_download import download_brief
-from .creators import creators
+from .creators import creators, compare_channels
 from .channel_lookup import lookup
 
 urlpatterns = [
     path("channels/", creators, name="creators"),
+    path("channels/compare/", compare_channels, name="channel-compare"),
     path("channels/lookup/", lookup, name="creator-lookup"),
     # Existing bookmarks and clients can still use the original paths.
     path("creators/", creators),

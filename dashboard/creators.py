@@ -11,6 +11,30 @@ from django.views.decorators.http import require_GET
 from api.models import CollectionSnapshot, YouTubePost
 
 
+@require_GET
+def compare_channels(request):
+    """A bounded public example. Handle lookups are initiated by the visitor."""
+    archive = {}
+    recent = YouTubePost.objects.exclude(channel_name="").order_by(
+        "-upload_date", "-pk"
+    ).values("pk", "title", "channel_name", "upload_date", "views", "likes", "comments_count")[:1500]
+    for video in recent:
+        name = video["channel_name"]
+        rows = archive.setdefault(name, [])
+        if len(rows) >= 20:
+            continue
+        rows.append({
+            "date": timezone.localtime(video["upload_date"]).date().isoformat() if video["upload_date"] else "",
+            "title": video["title"], "views": video["views"], "likes": video["likes"],
+            "comments": video["comments_count"], "url": reverse("video-detail", args=[video["pk"]]),
+        })
+    ordered = sorted(archive.items(), key=lambda pair: (-len(pair[1]), pair[0].casefold()))
+    return render(request, "studio/channel_compare.html", {
+        "section": "channel-compare",
+        "sample": [{"name": name, "rows": rows} for name, rows in ordered],
+    })
+
+
 def _sample_medians(videos):
     """Describe one list only, without treating a withheld counter as zero."""
     columns = defaultdict(list)

@@ -35,6 +35,14 @@
         get("feedback").textContent="";
         source=next;
         const archive = source===original;
+        const jump=get("compare");
+        if (jump) {
+            const compare=new URL(jump.href);
+            compare.search="";
+            if (source.publicChannel) compare.searchParams.set("handle",source.publicChannel.handle || source.publicChannel.url);
+            else if (archive && source.name) compare.searchParams.set("archive",source.name);
+            jump.href=compare.href;
+        }
         get("name").textContent=source.name || "Choose a channel";
         picker.querySelector(".cr-avatar").textContent=Array.from(source.name)[0]?.toUpperCase() || "▶";
         get("back").hidden=archive;

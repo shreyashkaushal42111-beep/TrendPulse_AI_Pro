@@ -44,6 +44,10 @@ window.TrendChat=(()=>{
             prompts=[previous.targets.length>1?"Compare their "+second:"Show its "+second,
                 daily?"Average views":"Show similar videos",series];
         }
+        if (current.channels) {
+            goal.disabled=false;
+            prompts=ChannelData.tips(current,goal.value);
+        }
         tips.replaceChildren(...[...new Set(prompts)].map(q=>{
             const btn=node("button",q);
             btn.type="button";
@@ -61,18 +65,19 @@ window.TrendChat=(()=>{
     }
     function update(ctx) {
         const id=JSON.stringify([ctx.name,...ctx.filters]);
-        const changed=current?.source!==ctx.source || current?.focus!==ctx.focus || id!==signature;
+        const changed=current?.source!==ctx.source || current?.focus!==ctx.focus || id!==signature ||
+            (ctx.channels && ctx.channels!==current?.channels);
         current=ctx;
         signature=id;
         const {name,rows,daily,focus,dataset}=ctx;
-        const scope=[name||"No channel",rows.length+" "+(daily?(rows.length===1?"day":"days"):(rows.length===1?"video":"videos")),
+        const scope=ctx.channels?name+" · "+dataset:[name||"No channel",rows.length+" "+(daily?(rows.length===1?"day":"days"):(rows.length===1?"video":"videos")),
             focus?focus.title:dataset].join(" · ");
         get("scope").textContent=scope;
         get("scope").title=scope;
         get("all").hidden=!focus;
         get("all").textContent=daily?"All days ×":"All videos ×";
-        input.disabled=get("send").disabled=!rows.length;
-        input.placeholder=!rows.length?"No matching data. Reset the filters to chat.":
+        input.disabled=get("send").disabled=ctx.channels?ctx.channels.length<2:!rows.length;
+        input.placeholder=ctx.channels?"Compare all channels or ask about A vs B…":!rows.length?"No matching data. Reset the filters to chat.":
             daily?"Ask about a daily trend or compare periods…":"Ask about views, titles or engagement…";
         if (changed) clear();
         else suggestions();
@@ -106,6 +111,7 @@ window.TrendChat=(()=>{
                 track.onclick=()=>focusRow(p.row,key);
             }
             const fill=node("i");
+            if (p.color) fill.style.background=p.color;
             fill.style.left=Math.min(zero,100*(p.amount-min)/span)+"%";
             fill.style.width=100*Math.abs(p.amount)/span+"%";
             if (p.amount<0) fill.className="ask-negative";
@@ -163,11 +169,11 @@ window.TrendChat=(()=>{
 
     function send(question) {
         question=question.trim();
-        if (!question || !current.rows.length) return;
+        if (!question || input.disabled) return;
         pending?.abort();
         const turn=node("div","","ask-turn");
         turn.append(node("div",question,"ask-question"));
-        const result=AskAnalysis.answer(current,question,previous);
+        const result=current.channels?ChannelData.answer(current,question,previous):AskAnalysis.answer(current,question,previous);
         if (!result.error) previous=result;
         const answer=node("div","","ask-reply");
         answer.append(node("b","TrendPulse · "+current.name),node("p",result.text));

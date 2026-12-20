@@ -1,0 +1,84 @@
+{% extends "studio/base.html" %}
+{% load static %}
+{% block title %}Compare YouTube channels · TrendPulse AI Pro{% endblock %}
+{% block content %}
+<link rel="stylesheet" href="{% static 'studio/channel-compare.css' %}">
+<section id="cx">
+  <div class="cx-head">
+    <div><small class="cx-tag">TrendPulse &nbsp; / &nbsp; YouTube</small>
+      <h1>Compare channels</h1></div>
+    <a href="{% url 'creators' %}">Single channel ↗</a>
+  </div>
+  <div class="cx-panel cx-start">
+    <form id="cx-lookup" method="post" action="{% url 'creator-lookup' %}">
+      {% csrf_token %}
+      <label for="cx-input">Enter up to five YouTube @handles or channel links, separated by commas.</label>
+      <div class="cx-search">
+        <input id="cx-input" type="text" placeholder="@channel1, @channel2, @channel3" required maxlength="1510" autocomplete="off">
+        <button id="cx-add" type="submit">Compare</button>
+      </div>
+    </form>
+    <div id="cx-message" role="status" aria-live="polite"></div>
+    <div class="cx-actions">
+      <div class="cx-modes" aria-label="Data source">
+        <button id="cx-public" type="button">YouTube</button>
+        <button id="cx-archive" type="button">India archive</button>
+        <button id="cx-csv" type="button">Studio CSVs</button>
+      </div>
+      <div id="cx-picker" hidden>
+        <select id="cx-select" aria-label="Recorded channel"></select>
+        <button id="cx-pick" type="button">Add channel</button>
+      </div>
+      <div id="cx-upload" hidden>
+        <input id="cx-file" type="file" accept=".csv,text/csv" multiple hidden>
+        <button id="cx-open" type="button">Open CSV files</button>
+      </div>
+      <button id="cx-clear" type="button">Clear list</button>
+    </div>
+    <p id="cx-source"></p>
+    <div id="cx-chips" aria-label="Channels in comparison"></div>
+  </div>
+  <p id="cx-empty" class="cx-panel" hidden></p>
+  <div id="cx-results" hidden>
+    <div class="cx-controls">
+      <input type="search" aria-label="Filter titles across channels" id="cx-filter" placeholder="Filter video titles">
+      <select aria-label="Publication window" id="cx-period">
+        <option value="0">All dates</option><option value="7">Last 7 days</option>
+        <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+      </select>
+      <select aria-label="Videos per channel" id="cx-size">
+        <option value="5">Latest 5 each</option><option value="10">Latest 10 each</option>
+        <option value="20" selected>Latest 20 each</option><option value="0" id="cx-full">All CSV rows</option>
+      </select>
+      <button id="cx-reset" type="button">Reset filters</button>
+    </div>
+    <p id="cx-scope" role="status"></p>
+    {% include "studio/assistant.html" %}
+    <div id="cx-totals" class="cx-totals" hidden></div>
+    <div class="cx-head cx-heading">
+      <div><h2>Recent uploads</h2><p>Select a metric to update the chart and video lists.</p></div>
+      <select aria-label="Compare metric" id="cx-metric"></select>
+    </div>
+    <div class="cx-grid">
+      <article class="cx-panel"><h2 id="cx-bar-title"></h2><p id="cx-bar-note"></p><div id="cx-bars"></div></article>
+      <article class="cx-panel"><h2 id="cx-line-title"></h2>
+        <p>Latest upload on the right. Select a point to inspect a video.</p>
+        <div id="cx-lines"></div><div id="cx-read" aria-live="polite"></div>
+      </article>
+    </div>
+    <div class="cx-head cx-heading"><h2>Video details</h2>
+      <select id="cx-order" aria-label="Order videos"><option value="top">Highest by metric</option><option value="recent">Most recent</option></select>
+    </div>
+    <div id="cx-lists"></div>
+    <details><summary>How to read the comparison</summary>
+      <p>Profile figures are channel-wide and stay fixed when you filter videos. Each average uses measured values from one channel. A dash means the count was unavailable. An interaction rate uses likes plus comments per 100 views on complete rows with positive views.</p>
+      <p>The publication window ends on the newest upload in the current set. Filters run before the per-channel limit. The lines align uploads by position, using at most the latest 20 each. Each point shows the recorded total for one upload. Upload ages can differ, so the slopes cannot establish audience growth.</p>
+      <p>Chat uses these same filters. Name a channel, use an @handle or refer to A, B and C. Changing the selection clears the conversation. Each data source keeps its own list in this tab.</p>
+    </details>
+  </div>
+  <noscript>Enable JavaScript to load the comparison charts and chat.</noscript>
+</section>
+{{ sample|json_script:"cx-sample" }}
+<script defer src="{% static 'studio/channel-data.js' %}"></script>
+<script defer src="{% static 'studio/channel-compare.js' %}"></script>
+{% endblock %}
