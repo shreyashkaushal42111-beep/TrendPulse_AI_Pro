@@ -16,6 +16,23 @@ const sources=[
 const make=(input=sources,opts={})=>snapshot(filter(input,opts).groups,{source:"YouTube public uploads",mode:"public",...opts});
 const by=(s,k)=>s.metrics.find(m=>m.key===k);
 
+test("a selected channel or video has measured KPIs and a within-channel benchmark",()=>{
+    const parent=make().groups[1];
+    const single=snapshot([parent],{mode:"public"});
+    assert.equal(by(single,"views").result,"200");
+    assert.equal(by(single,"views").leader,"Selected average");
+    assert.equal(single.profiles[0].result,"-");
+    const row=parent.rows[0];
+    const focused=snapshot([{...parent,rows:[row]}],{mode:"public",parent,focus:"Upload · "+row.title});
+    assert.equal(by(focused,"likes").result,"45");
+    assert.equal(by(focused,"likes").title,"Likes");
+    assert.equal(focused.profiles[1].result,"12,000");
+    assert.match(focused.notes.join(" "),/Track 4.*median.*other 4 filtered uploads/);
+    assert.doesNotMatch(focused.notes.join(" "),/First|leads/);
+    assert.equal(focused.focus,"Upload · Track 4");
+    assert.equal(parent.rows.length,5);
+});
+
 test("separates reach from typical views and compares rates against same-channel neighbors",()=>{
     const s=make();
     assert.equal(by(s,"views").result,"2,000");

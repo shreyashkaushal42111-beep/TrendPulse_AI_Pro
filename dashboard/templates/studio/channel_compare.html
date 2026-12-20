@@ -52,11 +52,24 @@
       </select>
       <button id="cx-reset" type="button">Reset filters</button>
     </div>
+    <div class="cx-focusbar" id="cx-focusbar" aria-label="Chart filters" role="group">
+      <div class="cx-focus-tools">
+        <strong>Focus</strong>
+        <div id="cx-switches" role="group" aria-label="Include channels"></div>
+        <button id="cx-unfocus" type="button" hidden>Clear selection ×</button>
+        <a href="#cx-insights" id="cx-jump" hidden>Insights ↑</a>
+      </div>
+      <div class="cx-focus-summary">
+        <button type="button" id="cx-weekday" hidden></button>
+        <button type="button" id="cx-release" hidden></button>
+        <span id="cx-focus-label" role="status"></span>
+      </div>
+    </div>
     <p id="cx-scope" role="status"></p>
     <section id="cx-insights" class="cx-panel" aria-labelledby="cx-insights-title">
       <div class="cx-head">
-        <div><h2 id="cx-insights-title">AI comparison insights</h2>
-          <p>Highest averages in your selection. Select a metric to explore the videos.</p></div>
+        <div><h2 id="cx-insights-title" tabindex="-1">AI comparison insights</h2>
+          <p id="cx-summary"></p></div>
         <button type="button" id="cx-pdf" data-library="{% static 'studio/vendor/pdf-lib.min.js' %}"
           data-sheet="{% static 'studio/comparison-sheet.pdf' %}">Download PDF</button>
       </div>
@@ -64,26 +77,37 @@
       <div id="cx-highlights"></div>
       <ul id="cx-findings" aria-live="polite"></ul>
       <div id="cx-profiles"></div>
-      <p class="cx-footnote">Gaps are relative to the next channel. Rate gaps use percentage points (pp). A tie uses the displayed precision.</p>
+      <p class="cx-footnote" id="cx-method">Gaps are relative to the next channel. Rate gaps use percentage points (pp). A tie uses the displayed precision.</p>
     </section>
     {% include "studio/assistant.html" %}
     <div id="cx-totals" class="cx-totals" hidden></div>
     <div class="cx-head cx-heading">
-      <div><h2>Recent uploads</h2><p>Select a metric to update the chart and video lists.</p></div>
+      <div><h2>Recent uploads</h2><p>Select a bar or line to filter by channel. Select a point to focus on one upload.</p></div>
       <select aria-label="Compare metric" id="cx-metric"></select>
     </div>
     <div class="cx-grid">
       <article class="cx-panel"><h2 id="cx-bar-title"></h2><p id="cx-bar-note"></p><div id="cx-bars"></div></article>
       <article class="cx-panel"><h2 id="cx-line-title"></h2>
-        <p>Latest upload on the right. Select a point to inspect a video.</p>
+        <p>Latest upload on the right. Hover or use arrow keys to preview. Select again to undo.</p>
         <div id="cx-lines"></div><div id="cx-read" aria-live="polite"></div>
       </article>
     </div>
+    <article id="cx-calendar" class="cx-panel" hidden>
+      <div class="cx-head">
+        <div><h2>Uploads by weekday</h2>
+          <p>Choose a day to compare it across channels. Brighter cells mean more uploads. Undated videos are excluded.</p></div>
+        <span id="cx-calendar-scale"></span>
+      </div>
+      <div id="cx-week" role="group" aria-label="Filter by publication weekday"></div>
+    </article>
     <div class="cx-head cx-heading"><h2>Video details</h2>
       <select id="cx-order" aria-label="Order videos"><option value="top">Highest by metric</option><option value="recent">Most recent</option></select>
     </div>
     <div id="cx-lists"></div>
     <details><summary>How to read the comparison</summary>
+      <p>Click any bar, line or point to filter the dashboard. The chart you clicked keeps the other results dimmed for context. Use the letter buttons to add or remove channels. You can also hold Ctrl or Command while selecting bars. A second click on the selected point returns to the previous channel selection.</p>
+      <p>Clear selection restores all channels and keeps your title, date and upload limits. Reset filters restores the starting view. Changing the title, date or limit releases an upload selection. Switching the metric keeps it.</p>
+      <p>Weekdays are based on the recorded publication date. Choose a day to narrow the current sample after the per-channel limit. Choose the same day again to restore the sample.</p>
       <p>Profile figures are channel-wide and stay fixed when you filter videos. Each average uses measured values from one channel. A dash means the count was unavailable. An interaction rate uses likes plus comments per 100 views on complete rows with positive views.</p>
       <p>The publication window ends on the newest upload in the current set. Filters run before the per-channel limit. The lines align uploads by position, using at most the latest 20 each. Each point shows the recorded total for one upload. Upload ages can differ, so the slopes cannot establish audience growth.</p>
       <p>Chat uses these same filters. Name a channel, use an @handle or refer to A, B and C. Changing the selection clears the conversation. Each data source keeps its own list in this tab.</p>

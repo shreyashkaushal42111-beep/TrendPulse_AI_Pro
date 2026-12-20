@@ -48,7 +48,8 @@ const AskAnalysis = ((data,language) => {
             return {row,common,score:dot?dot/(size*norm(other)):0};
         }).filter(m=>m.score>0).sort((a,b)=>b.score-a.score);
     }
-    const point=(label,amount,row)=>({label,amount,url:row?.url||"",date:row?.date||"",row:row?.title?row:null});
+    const point=(label,amount,row)=>({label,amount,url:row?.url||"",date:row?.date||"",
+        row:row?.title?row:null,rows:Array.isArray(row)?row:null});
     const series=(title,key,points,type="bar")=>({title,key,points,type});
     function groupDate(d,group) {
         if (group==="month") return d.slice(0,7);
@@ -78,7 +79,7 @@ const AskAnalysis = ((data,language) => {
                 const n=aggregate(batch,k,plan.stats);
                 const caption=captures?prettyDate(key.slice(0,10))+" · "+key.slice(11,16)+" IST":
                     group==="month"?key:(group==="week"?"Week of ":"")+prettyDate(key);
-                if (Number.isFinite(n)) points.push(point(caption,n));
+                if (Number.isFinite(n)) points.push(point(caption,n,captures?rows:batch));
             }
             if (points.length<2) return problem("I need at least two distinct dates with measured "+metric(k)+". Try a wider selection.");
             const start=points[0],end=points.at(-1);
@@ -207,7 +208,7 @@ const AskAnalysis = ((data,language) => {
                 if (plan.rules.length) return problem("Narrow the dashboard selection before comparing months.");
                 const totals=[];
                 for (const key of keys) {
-                    const points=groups.map(g=>point(g.label,aggregate(g.selected,key,plan.stats)));
+                    const points=groups.map(g=>point(g.label,aggregate(g.selected,key,plan.stats),g.selected));
                     if (points.some(p=>p.amount===null)) return unavailable(key);
                     const stat=plan.stats||"total";
                     charts.push(series(stat+" "+metric(key),key,points));
@@ -237,7 +238,7 @@ const AskAnalysis = ((data,language) => {
                 if (plan.rules.length) return problem("Compare the two time windows first, or narrow the dashboard selection before comparing.");
                 const a=aggregate(prior,k,plan.stats),b=aggregate(rows,k,plan.stats);
                 if (a===null || b===null) return unavailable(k);
-                charts.push(series(labels[k]+" · "+plan.days+"-day periods",k,[point("Previous",a),point("Latest",b)]));
+                charts.push(series(labels[k]+" · "+plan.days+"-day periods",k,[point("Previous",a,prior),point("Latest",b,rows)]));
                 if (!daily) notes.push("Grouped by upload date using cumulative counts.");
                 return finish("Previous "+plan.days+" days ("+prior.length+" "+unit(prior.length)+") · "+format(a,k)+
                     " "+metric(k)+". Latest "+plan.days+" days ("+rows.length+" "+unit(rows.length)+") · "+format(b,k)+" "+metric(k)+".",rows);
@@ -258,7 +259,7 @@ const AskAnalysis = ((data,language) => {
             const stat=plan.stats||"total";
             const comparisons=[];
             for (const key of keys) {
-                const points=groups.map((group,i)=>point(terms[i]+" ("+measured(group,key).length+")",aggregate(group,key,stat)));
+                const points=groups.map((group,i)=>point(terms[i]+" ("+measured(group,key).length+")",aggregate(group,key,stat),group));
                 if (points.some(p=>p.amount===null)) return unavailable(key);
                 charts.push(series(stat+" "+metric(key)+" by matched term",key,points));
                 comparisons.push(stat+" "+metric(key)+" · "+points.map(p=>p.label+" "+format(p.amount,key)).join(" vs "));
@@ -279,7 +280,7 @@ const AskAnalysis = ((data,language) => {
             const buckets=names.map(()=>[]);
             for (const r of measured(rows,k)) if (r.date) buckets[(new Date(r.date).getUTCDay()+6)%7].push(r);
             const stat=plan.stats||"average";
-            const points=buckets.map((batch,i)=>point(names[i]+" ("+batch.length+")",aggregate(batch,k,stat)))
+            const points=buckets.map((batch,i)=>point(names[i]+" ("+batch.length+")",aggregate(batch,k,stat),batch))
                 .filter(p=>p.amount!==null).sort((a,b)=>plan.low?a.amount-b.amount:b.amount-a.amount);
             if (points.length<2) return problem("I need measured data on at least two weekdays to compare them.");
             charts.push(series(stat+" "+metric(k)+" by weekday",k,points));
@@ -295,10 +296,11 @@ const AskAnalysis = ((data,language) => {
             const byWeek=new Map();
             for (const r of dated) {
                 const key=groupDate(r.date,"week");
-                byWeek.set(key,(byWeek.get(key)||0)+1);
+                if (!byWeek.has(key)) byWeek.set(key,[]);
+                byWeek.get(key).push(r);
             }
             charts.push(series("Uploads by week · latest 12 active weeks","videos",
-                [...byWeek].slice(-12).map(([d,n])=>point("Week of "+prettyDate(d),n))));
+                [...byWeek].slice(-12).map(([d,batch])=>point("Week of "+prettyDate(d),batch.length,batch))));
             notes.push("Uses dated uploads in the selection. Missing uploads can make the gaps look longer.");
             return finish(dated.length+" uploads from "+prettyDate(dated[0].date)+" to "+prettyDate(dated.at(-1).date)+
                 ". The average gap between uploads was "+number.format(elapsed/(dated.length-1))+" days.",dated);
@@ -329,14 +331,16 @@ const AskAnalysis = ((data,language) => {
                     if (!sorted.length) return problem("I need at least two titles sharing a keyword with measured "+metric(k)+". Try a wider selection.");
                     const first=sorted[0];
                     charts.push(series(stat+" "+metric(k)+" by repeated title word",k,sorted.slice(0,limit).map(
-                        g=>point(g.term+" ("+g.items.length+")",g.amount))));
+                        g=>point(g.term+" ("+g.items.length+")",g.amount,g.items))));
                     notes.push("Each word appears in at least two measured uploads. Titles can appear under several words. These matches cannot establish audience interests.");
                     return finish("“"+clip(first.term)+"” has the "+(plan.low?"lowest":"highest")+" "+stat+" "+metric(k)+
                         " at "+format(first.amount,k)+" across "+first.items.length+" matching uploads.",first.items);
                 }
                 const top=[...vocabulary(rows)].sort((a,b)=>b[1]-a[1]).slice(0,limit);
                 if (!top.length) return problem("There aren’t enough distinctive title words in this selection.");
-                charts.push(series("Titles containing each word","videos",top.map(([word,n])=>point(word,n))));
+                const batches=new Map(top.map(([word])=>[word,[]]));
+                for (const row of rows) for (const term of words(row)) batches.get(term)?.push(row);
+                charts.push(series("Titles containing each word","videos",top.map(([word,n])=>point(word,n,batches.get(word)))));
                 notes.push("Title mentions only. A repeated word counts once per upload.");
                 return finish("“"+top[0][0]+"” appears in "+top[0][1]+" of "+rows.length+" titles. "+
                     "Try asking for top videos mentioning “"+top[0][0]+"”.");
@@ -405,7 +409,13 @@ const AskAnalysis = ((data,language) => {
                 if (signal) {
                     text+=" Test another upload around “"+signal.term+"”. The "+signal.count+" matching videos averaged "+
                         format(signal.avg,"rate")+" interaction versus "+format(signal.other,"rate")+" across "+signal.rest+" other videos.";
-                    charts.push(series("Average interaction rate","rate",[point(signal.term,signal.avg),point("Other titles",signal.other)]));
+                    const match=[],other=[];
+                    for (const row of rows) {
+                        if (row.views<100 || !Number.isFinite(value(row,"rate"))) continue;
+                        const tokens=row.title.normalize("NFKC").toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)||[];
+                        (tokens.includes(signal.term)?match:other).push(row);
+                    }
+                    charts.push(series("Average interaction rate","rate",[point(signal.term,signal.avg,match),point("Other titles",signal.other,other)]));
                 } else if (daily) text+=" Check the publishing calendar for "+caption(leader)+" before attributing the peak to any video.";
                 else if (mostComments && mostComments!==leader && mostComments.comments>0) {
                     text+=" For discussion, review “"+clip(mostComments.title)+"” ("+format(mostComments.comments,"comments")+

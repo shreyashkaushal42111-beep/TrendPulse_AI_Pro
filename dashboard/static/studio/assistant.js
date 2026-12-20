@@ -76,8 +76,9 @@ window.TrendChat=(()=>{
         get("scope").title=scope;
         get("all").hidden=!focus;
         get("all").textContent=daily?"All days ×":"All videos ×";
-        input.disabled=get("send").disabled=ctx.channels?ctx.channels.length<2:!rows.length;
-        input.placeholder=ctx.channels?"Compare all channels or ask about A vs B…":!rows.length?"No matching data. Reset the filters to chat.":
+        input.disabled=get("send").disabled=ctx.channels?!ctx.channels.length:!rows.length;
+        input.placeholder=ctx.channels?(ctx.channels.length===1?"Ask about the current selection…":
+            "Compare all channels or ask about "+ctx.channels.slice(0,2).map(c=>c.letter).join(" vs ")+"…"):!rows.length?"No matching data. Reset the filters to chat.":
             daily?"Ask about a daily trend or compare periods…":"Ask about views, titles or engagement…";
         if (changed) clear();
         else suggestions();
@@ -102,13 +103,14 @@ window.TrendChat=(()=>{
                 label.rel="noopener noreferrer";
             }
             label.title=p.label;
-            const interactive=p.row && current.rows.length>1;
+            const cross=p.letter && current.selectPoint;
+            const interactive=cross || (p.row && current.rows.length>1);
             const track=node(interactive?"button":"div","","ask-track");
             if (interactive) {
                 track.type="button";
-                track.title="Focus on "+p.label;
+                track.title=(cross?"Filter the dashboard by ":"Focus on ")+p.label;
                 track.setAttribute("aria-label",track.title);
-                track.onclick=()=>focusRow(p.row,key);
+                track.onclick=()=>cross?cross(p):focusRow(p.row,key);
             }
             const fill=node("i");
             if (p.color) fill.style.background=p.color;
@@ -143,7 +145,8 @@ window.TrendChat=(()=>{
             dot.style.top=coords[i][1]+"%";
             dot.title=p.label+" · "+AskAnalysis.format(p.amount,key);
             dot.setAttribute("aria-label",dot.title);
-            dot.onclick=dot.onfocus=()=>select(i);
+            dot.onfocus=()=>select(i);
+            dot.onclick=p.letter && current.selectPoint?()=>current.selectPoint(p):dot.onfocus;
             dot.onkeydown=e=>{
                 if (["ArrowLeft","ArrowRight"].includes(e.key)) {
                     e.preventDefault();
@@ -186,6 +189,8 @@ window.TrendChat=(()=>{
             plots.append(figure);
         }
         if (plots.childElementCount) answer.append(plots);
+        if (current.selectPoint && plots.childElementCount)
+            answer.append(node("small","Select a bar or point to filter the dashboard and start a new chat for that selection. "));
         if (current.rows.length>1 && result.charts.some(c=>c.points.some(p=>p.row)))
             answer.append(node("small","Select a bar to start a new conversation about that "+(current.daily?"day":"video")+". "));
         if (result.note) answer.append(node("small",result.note));

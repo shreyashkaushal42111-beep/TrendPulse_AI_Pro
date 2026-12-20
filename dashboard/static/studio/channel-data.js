@@ -23,6 +23,32 @@ const ChannelData=((data,language,analysis)=>{
         return {start,latest,groups};
     }
 
+    // Letters are assigned before narrowing so a selection of B and D stays B and D.
+    // Keep the row objects themselves. Duplicate titles and dates are valid in Studio.
+    function selectChannel(selection,letter,origin,additive=false) {
+        const current=selection.letters;
+        const letters=additive
+            ? current.includes(letter)?current.filter(l=>l!==letter):current.concat(letter)
+            : !selection.detail && current.length===1 && current[0]===letter?[]:[letter];
+        return {letters,origin:letters.length?origin:null,weekday:selection.weekday};
+    }
+    const weekdays=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const dayOf=r=>r.date?(new Date(r.date).getUTCDay()+6)%7:-1;
+    function byWeekday(base,weekday) {
+        return weekday==null?base:base.map(c=>({...c,rows:c.rows.filter(r=>dayOf(r)===weekday)}));
+    }
+    function crossFilter(base,selection) {
+        const {letters,detail}=selection;
+        const channels=letters.length?base.filter(c=>letters.includes(c.letter)):base;
+        if (!detail) return {channels,groups:channels};
+        const context=detail.origin==="lines" && selection.origin==="lines"?base:channels;
+        const parent=context.find(c=>c.letter===detail.letter);
+        const selected=new Set(detail.rows);
+        const rows=parent?.rows.filter(r=>selected.has(r));
+        if (!rows?.length) return {channels,groups:channels};
+        return {channels:context,groups:[{...parent,rows}],parent};
+    }
+
     function measure(rows,key,stat="average") {
         const {count,amount}=summary(rows,key);
         if (!count) return {count,amount:null};
@@ -75,9 +101,15 @@ const ChannelData=((data,language,analysis)=>{
     }
     function tips(ctx,category) {
         const isPublic=ctx.mode==="public";
+        if (ctx.channels.length===1) {
+            const count=ctx.channels[0].rows.length;
+            if (count===1) return ["Views and likes","Interaction rate","When was it published?"];
+            return ["Average views","Top 3 by views",isPublic?"How many subscribers?":"Which topics recur?"];
+        }
+        const pair=ctx.channels.slice(0,2).map(c=>c.letter).join(" vs ");
         return {
             explore:["Compare average views",isPublic?"Compare subscribers":"Compare likes","Top video from each channel"],
-            compare:["Compare views and comments","Compare engagement rates","Median views for A vs B"],
+            compare:["Compare views and comments","Compare engagement rates","Median views for "+pair],
             research:["Show views by date","Which topics recur?","How often does each channel post?"],
             plan:["Compare latest videos","What should I test next?","Top 3 by comments per channel"]
         }[category];
@@ -149,7 +181,8 @@ const ChannelData=((data,language,analysis)=>{
                 if (a.note) notes.add(a.note);
                 for (const chart of a.charts.slice(0,2)) {
                     result.charts.push({...chart,title:nameOf(c)+" · "+chart.title,
-                        points:chart.points.map(p=>({...p,row:null,color:c.color}))});
+                        points:chart.points.map(p=>({...p,letter:c.letter,color:c.color,
+                            rows:p.row?[p.row]:p.rows||null}))});
                 }
             }
             result.text=messages.join("\n\n");
@@ -183,7 +216,8 @@ const ChannelData=((data,language,analysis)=>{
                 const amount=row.amount;
                 const n=profile||count?"":" ("+row.count+" of "+c.rows.length+")";
                 readings.push(nameOf(c)+" · "+format(amount,key)+n);
-                if (Number.isFinite(amount)) points.push({label:nameOf(c)+n,amount,color:c.color,url:profile?c.publicChannel.url:""});
+                if (Number.isFinite(amount)) points.push({label:nameOf(c)+n,amount,color:c.color,url:profile?c.publicChannel.url:"",
+                    letter:c.letter,rows:!profile && (recent || periodDays || again)?c.rows:null});
             }
             let line=title+" — "+readings.join(" / ")+".";
             if ((high||low) && points.length>1 && points.length===within.length) {
@@ -209,7 +243,7 @@ const ChannelData=((data,language,analysis)=>{
         result.note=[...notes].join(" ");
         return result;
     }
-    return {id,limit,filter,measure,answer,tips,resolve,label};
+    return {id,limit,filter,selectChannel,crossFilter,weekdays,dayOf,byWeekday,measure,answer,tips,resolve,label};
 })(typeof module!=="undefined"?require("./creator-data.js"):CreatorData,
    typeof module!=="undefined"?require("./ask-language.js"):AskLanguage,
    typeof module!=="undefined"?require("./ask-analysis.js"):AskAnalysis);

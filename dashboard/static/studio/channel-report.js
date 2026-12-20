@@ -79,7 +79,12 @@ const ChannelReport=((data,insights,analysis)=>{
         const {groups,metrics,profiles,notes,period,query,size,source}=s;
         const rows=metrics.concat(profiles);
         text(source+"    /    "+period+"    /    "+(size?"Latest "+size+" per channel":"All matching rows"),34,114,11,purple,true,526);
-        text(query?"Title filter   ·   "+query:"All video titles",34,131,10,muted,false,526);
+        const single=groups.length===1;
+        const filter=query?"Title filter · "+query:"All video titles";
+        if (s.focus) {
+            text(s.focus,34,131,10,muted,false,322);
+            text(filter,561,131,9,muted,false,193,true);
+        } else text(filter,34,131,10,muted,false,526);
         text("Channel sample",34,157,14,ink,true);
         text("Uploads shown / matched",561,157,9,muted,false,200,true);
         const columns=profiles.length?["Subscribers","Channel views"]:["Earliest upload","Latest upload"];
@@ -99,10 +104,10 @@ const ChannelReport=((data,insights,analysis)=>{
             line(34,y+8,561,y+8);
         });
         const top=223+groups.length*22;
-        text("Who leads each metric",34,top,14,ink,true);
-        text(profiles.length?"Averages use the filtered uploads. Channel totals stay fixed.":"Averages use the filtered uploads.",561,top,9,muted,false,300,true);
+        text(single?"Selected metrics":"Who leads each metric",34,top,14,ink,true);
+        text(single?"Values reflect the chart selection.":profiles.length?"Averages use the filtered uploads. Channel totals stay fixed.":"Averages use the filtered uploads.",561,top,9,muted,false,300,true);
         box(34,top+12,527,22,"#EDE9FA");
-        ["METRIC","HIGHEST REPORTED","VALUE","GAP TO NEXT"].forEach((v,i)=>
+        (single?["METRIC","SCOPE","VALUE","COVERAGE"]:["METRIC","HIGHEST REPORTED","VALUE","GAP TO NEXT"]).forEach((v,i)=>
             text(v,[43,167,412,427][i],top+26,8,purple,true,134,i===2));
         rows.forEach((m,i)=>{
             const y=top+51+i*25;
@@ -126,9 +131,11 @@ const ChannelReport=((data,insights,analysis)=>{
         });
         line(34,755,561,755);
         const incomplete=rows.some(m=>m.partial);
-        text(incomplete?"* Only channels reporting this metric are compared. A dash indicates missing data or too few channels.":
+        text(single?"Channel totals are channel-wide. A dash indicates unavailable data. Benchmarks use other uploads in the filtered sample.":
+            incomplete?"* Only channels reporting this metric are compared. A dash indicates missing data or too few channels.":
             "The median is the middle view count. It is less sensitive to a single unusually popular upload than the average.",34,770,9,muted,false,527);
-        text("Ties use displayed precision. Rate gaps are in percentage points (pp). Different upload ages can affect results.",34,785,9,muted,false,527);
+        text(single?"Interaction rate uses likes plus comments per 100 views. Different upload ages can affect results.":
+            "Ties use displayed precision. Rate gaps are in percentage points (pp). Different upload ages can affect results.",34,785,9,muted,false,527);
     }
 
     function bars(draw,m,x,y,w,h) {
@@ -181,7 +188,7 @@ const ChannelReport=((data,insights,analysis)=>{
     function charts(draw,s) {
         const {text,tag,line}=draw;
         const {groups,metrics,metric}=s;
-        text("Average per measured upload",34,118,14,ink,true);
+        text(groups.length===1 && groups[0].rows.length===1?"Selected upload":"Average per measured upload",34,118,14,ink,true);
         text("Each chart has its own scale",561,118,9,muted,false,210,true);
         const span=527/groups.length;
         groups.forEach((c,i)=>{

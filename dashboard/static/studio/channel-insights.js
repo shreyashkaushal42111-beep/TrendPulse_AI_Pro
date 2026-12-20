@@ -25,6 +25,13 @@ const ChannelInsights=((data,channels,analysis)=>{
         const partial=available.length<groups.length;
         const measured=entries.map(x=>x.c.letter+" "+x.count+"/"+x.c.rows.length).join("   ");
         const coverage=profile?available.length+" of "+groups.length+" channels reporting":measured;
+        if (groups.length===1) {
+            const c=groups[0],individual=c.rows.length===1;
+            const shown=profile?"Channel total":individual?"Selected upload":"Selected average";
+            return {key,title:individual && !profile?labels[key]:title,entries,profile,leaders:[],partial,coverage,
+                leader:first?shown:"Unavailable",result:first?.display||"-",
+                gap:profile?"Channel-wide":entries[0].count+" of "+c.rows.length+" measured"};
+        }
         const second=available[1];
         let gap="";
         if (leaders.length===1) {
@@ -85,14 +92,53 @@ const ChannelInsights=((data,channels,analysis)=>{
         if (!notes.length) notes.push("Compare the channel medians alongside the averages. A large gap can point to a small number of unusually popular videos.");
         return notes.slice(0,3);
     }
-    function snapshot(groups,{source,mode,query="",period="All dates",size=20,metric="views"}) {
+    function focusedFindings(c,parent,metrics,medians) {
+        const {rows}=c;
+        if (!rows.length) return ["No matching uploads for "+name(c)+". Change the filters or clear the chart selection."];
+        const notes=[];
+        const top=best(rows,"views");
+        if (rows.length===1) {
+            const r=rows[0];
+            notes.push("“"+short(r.title,70)+"”"+(r.date?" was published on "+r.date+" and":"")+
+                " has "+format(r.views,"views")+" views."+(Number.isFinite(value(r,"rate"))?
+                    " Its interaction rate is "+format(value(r,"rate"),"rate")+".":""));
+            if (parent && parent.rows.length>1) {
+                const rest=parent.rows.filter(row=>row!==r);
+                const median=measure(rest,"views","median");
+                if (median.count) {
+                    const gap=r.views-median.amount;
+                    const delta=gap===0?"matches":"is "+format(Math.abs(gap),"views")+" views "+(gap>0?"above":"below");
+                    notes.push("This upload "+delta+" the median of "+format(median.amount,"views")+
+                        " views for the other "+median.count+" filtered "+(median.count===1?"upload":"uploads")+" on this channel.");
+                }
+                const similar=peers(parent.rows,r);
+                if (similar && Math.abs(similar.gap)>=0.01)
+                    notes.push("Its interaction rate is "+format(Math.abs(similar.gap),"views")+" percentage points "+
+                        (similar.gap>0?"above":"below")+" the median for "+similar.count+" other uploads with similar views.");
+            }
+        } else {
+            const views=metrics.find(m=>m.key==="views");
+            const sum=views.entries[0].amount*views.entries[0].count;
+            notes.push(name(c)+" averages "+views.result+" views across "+rows.length+
+                " uploads. The median is "+medians.result+" views.");
+            if (sum>0) notes.push("“"+short(top.title,60)+"” accounts for "+format(100*top.views/sum,"rate")+" of the selected views.");
+            const interaction=best(rows,"rate");
+            if (interaction) {
+                const measured=metrics.find(m=>m.key==="rate").entries[0].count;
+                notes.push("“"+short(interaction.title,60)+"” "+(measured>1?"has the highest measured interaction rate":"is the only upload with a measured interaction rate")+
+                    " ("+format(value(interaction,"rate"),"rate")+").");
+            }
+        }
+        return notes;
+    }
+    function snapshot(groups,{source,mode,query="",period="All dates",size=20,metric="views",focus="",parent}) {
         const keys=Object.keys(labels).filter(k=>k==="views" || k===metric ||
             groups.some(c=>c.rows.some(r=>Number.isFinite(value(r,k)))));
         const metrics=keys.map(k=>describe(groups,k));
         const profiles=mode==="public"?Object.keys(totals).map(k=>describe(groups,k,true)):[];
         const medians=describe(groups,"views",false,"median");
-        const notes=findings(groups,metrics,medians);
-        return {groups,metrics,profiles,medians,notes,source,mode,query:query.trim(),period,size,metric,
+        const notes=groups.length===1?focusedFindings(groups[0],parent,metrics,medians):findings(groups,metrics,medians);
+        return {groups,metrics,profiles,medians,notes,source,mode,query:query.trim(),period,size,metric,focus,
             canExport:groups.some(c=>c.rows.length>0)};
     }
     return {snapshot,best};

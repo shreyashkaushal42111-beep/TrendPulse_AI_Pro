@@ -22,6 +22,12 @@ Public lookup uses the configured server-side `YOUTUBE_API_KEY` and the YouTube 
 
 ## Compare channels
 
+**Filter from a chart.** Select a bar or line to focus on its channel, a point to inspect one video, or a weekday to compare that day across the current samples. Select the same mark again to undo it. Use the letter buttons to choose several channels. Ctrl-click or Command-click also works on bars. The original channel letters stay the same while the dashboard is filtered.
+
+KPIs, charts, video lists, AI insights, chat and PDF export use the same selection. The chart you clicked keeps context so you can change your choice. Click a chat bar or date point to focus the dashboard on its underlying uploads. Changing the selection clears the old conversation. For one video, insights can compare its views with the other filtered uploads from that channel. Public profile totals remain channel-wide.
+
+**Clear selection** removes chart filters while keeping the date range, title search and per-channel limit. **Reset filters** restores the initial view. Weekday filters apply after the upload limit and exclude undated rows.
+
 **AI comparison insights** update whenever the selection or filters change. The cards show the highest reported averages, the gap to the next channel, ties and missing coverage. Select a card to inspect the corresponding videos. The summary checks how much a single video contributes to the leading channel’s views and whether another channel has a higher median. When enough comparable videos exist, it checks the strongest interaction rate against the median of three to five nearby uploads from the same channel by log view count.
 
 **Download PDF** saves a two-page report with the active filters, sample sizes, metric leaders, insights, average charts and top videos. The selected metric drives the per-channel lines. Each line uses a separate scale so an unusually popular upload on one channel cannot obscure another channel’s data. Use the bars for direct comparisons. Private Studio exports are processed in the browser. Review video titles and file names before sharing.

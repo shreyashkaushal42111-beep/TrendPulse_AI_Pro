@@ -1,6 +1,6 @@
 "use strict";
 (()=>{
-    const {filter,measure,limit,id,label}=ChannelData;
+    const {filter,measure,limit,id,label,crossFilter,selectChannel,weekdays,dayOf,byWeekday}=ChannelData;
     const {value,labels,ranking,importCSV}=CreatorData;
     const {format}=AskAnalysis;
     const get=key=>document.getElementById("cx-"+key);
@@ -27,6 +27,7 @@
     const modes={public:"YouTube public uploads",archive:"India archive",csv:"Private Studio files"};
     let mode=params.has("handle")||!samples.length?"public":"archive";
     let groups=[],busy=false,report=null,exporting=false;
+    let selection={letters:[]},base=[],scope,sample;
     const query=get("filter"),size=get("size"),period=get("period"),metric=get("metric"),input=get("input");
     const lookup=get("lookup");
     if (params.get("handle")) input.value=params.get("handle").slice(0,300)+", ";
@@ -76,6 +77,8 @@
         reset();
     }
     function reset() {
+        selection={letters:[]};
+        sample=null;
         period.value="0";
         query.value="";
         size.value=mode==="csv"?"0":"20";
@@ -83,23 +86,151 @@
         get("order").value="top";
         render();
     }
-    function drawBars(parent,items,key) {
+    // Redrawing a smaller sample can move the chart as the cards above it shrink.
+    // Anchor the interaction and return keyboard focus to the same chart mark.
+    function change(next,control) {
+        const key=control?.dataset.mark;
+        const before=control?.getBoundingClientRect().top;
+        const sticky=control?.closest(".cx-focusbar");
+        selection=next;
+        render();
+        const replacement=key && document.querySelector('#cx [data-mark="'+key+'"]');
+        if (replacement) {
+            const dy=replacement.getBoundingClientRect().top-before;
+            if (dy && !sticky) window.scrollBy(0,dy);
+            replacement.focus({preventScroll:true});
+        } else if (control) get("switches").firstElementChild?.focus({preventScroll:true});
+    }
+    function choose(c,origin,event,control) {
+        const additive=origin==="switches" || event.ctrlKey || event.metaKey || event.shiftKey;
+        const next=selectChannel(selection,c.letter,origin,additive);
+        change(next.letters.length===base.length?{letters:[],weekday:selection.weekday}:next,control);
+    }
+    function focusRows(letter,rows,caption,origin,control) {
+        const old=selection.detail;
+        const same=old?.letter===letter && old.rows.length===rows.length && old.rows.every((r,i)=>r===rows[i]);
+        change({...selection,detail:same?null:{letter,rows,caption,origin}},control);
+    }
+    function fromChat(point) {
+        if (point.rows?.length) focusRows(point.letter,point.rows,point.label,"chat");
+        else change({letters:[point.letter],origin:"chat",weekday:selection.weekday});
+        get("insights-title").focus({preventScroll:true});
+        get("insights").scrollIntoView({block:"start"});
+    }
+    get("release").onclick=e=>change({...selection,detail:null},e.currentTarget);
+    get("weekday").onclick=e=>change({letters:selection.letters},e.currentTarget);
+    get("unfocus").onclick=e=>change({letters:[]},e.currentTarget);
+    function drawSelection() {
+        const active=!!(selection.letters.length || selection.detail || selection.weekday!=null);
+        get("weekday").hidden=selection.weekday==null;
+        get("weekday").textContent=selection.weekday==null?"":"×  "+weekdays[selection.weekday];
+        const row=get("switches");
+        row.replaceChildren();
+        for (const c of base) {
+            const button=node("button",c.letter);
+            button.type="button";
+            button.style.setProperty("--channel",c.color);
+            button.title=label(c);
+            button.dataset.mark="switch-"+c.letter;
+            button.setAttribute("aria-label","Filter by "+label(c));
+            button.setAttribute("aria-pressed",String(groups.some(g=>g.letter===c.letter)));
+            button.onclick=e=>choose(c,"switches",e,button);
+            row.append(button);
+        }
+        get("focusbar").dataset.active=String(active);
+        get("unfocus").hidden=get("jump").hidden=!active;
+        const detail=selection.detail;
+        const release=get("release");
+        release.hidden=!detail;
+        release.textContent=detail?"×  "+detail.caption:"";
+        release.title=detail?"Clear upload filter · "+detail.caption:"";
+        const count=groups.reduce((n,c)=>n+c.rows.length,0);
+        const status=groups.length===1?label(groups[0]).slice(0,45):groups.length+" channels";
+        const amount=groups.length===1?measure(groups[0].rows,metric.value).amount:null;
+        const metricValue=amount===null?"":" · "+(count>1?"Avg. ":"")+labels[metric.value]+" "+format(amount,metric.value);
+        get("focus-label").textContent=active?status+" · "+count+(count===1?" upload":" uploads")+metricValue:
+            "Select a bar, line or point to filter this dashboard.";
+    }
+    function sourceGroups(origin) {
+        return !selection.detail && selection.origin===origin?base:groups;
+    }
+    function drawCalendar(unfiltered) {
+        const week=get("week");
+        week.replaceChildren();
+        const columns=weekdays.map(()=>[]);
+        const keys=node("div","","cx-day-key");
+        keys.append(node("span","Channel"));
+        week.append(keys);
+        for (const c of groups) {
+            const source=selection.detail?c:unfiltered.find(other=>other.letter===c.letter);
+            const counts=weekdays.map(()=>0);
+            for (const row of source.rows) {
+                const index=dayOf(row);
+                if (index>=0) counts[index]++;
+            }
+            counts.forEach((count,i)=>columns[i].push(count));
+            const key=node("b",label(c));
+            key.style.color=c.color;
+            key.title=label(c);
+            keys.append(key);
+        }
+        const max=Math.max(...columns.flat());
+        get("calendar").hidden=!max && selection.weekday==null;
+        if (get("calendar").hidden) return;
+        get("calendar-scale").textContent="0 to "+max+" uploads";
+        weekdays.forEach((day,i)=>{
+            const button=node("button");
+            button.type="button";
+            button.dataset.mark="weekday-"+i;
+            const selected=selection.weekday===i;
+            button.setAttribute("aria-pressed",String(selected));
+            button.disabled=!selected && !columns[i].some(Boolean);
+            button.append(node("span",day.slice(0,3)));
+            button.title=day+" · "+groups.map((c,j)=>label(c)+" ("+columns[i][j]+")").join(" / ");
+            button.setAttribute("aria-label",button.title);
+            columns[i].forEach(count=>{
+                const cell=node("b",String(count));
+                cell.style.setProperty("--weight",count?String(0.22+0.78*count/max):"0");
+                button.append(cell);
+            });
+            button.onclick=()=>change({letters:selection.letters,weekday:selected?undefined:i},button);
+            week.append(button);
+        });
+    }
+    function drawBars(parent,items,key,origin) {
         const max=Math.max(0,...items.map(p=>p.amount??0));
         const min=Math.min(0,...items.map(p=>p.amount??0));
         const span=max-min||1;
         for (const p of items) {
             const block=node("div","","cx-bar");
-            const caption=node("div","","cx-row");
-            caption.append(link(label(p.c),p.c.publicChannel?.url),node("strong",Number.isFinite(p.amount)?format(p.amount,key):"—"));
-            const track=node("div","","cx-track"),fill=node("div");
+            const caption=node("span","","cx-row");
+            const amount=Number.isFinite(p.amount)?format(p.amount,key):"—";
+            caption.append(node("span",label(p.c)),node("strong",amount));
+            const track=node("span","","cx-track"),fill=node("i");
             if (Number.isFinite(p.amount)) {
                 fill.style.left=100*(Math.min(0,p.amount)-min)/span+"%";
                 fill.style.width=100*Math.abs(p.amount)/span+"%";
                 fill.style.background=p.c.color;
                 track.append(fill);
             }
-            block.append(caption,track);
-            if (p.note) block.append(node("small",p.note));
+            const chosen=groups.some(c=>c.letter===p.c.letter);
+            block.dataset.muted=String(!chosen);
+            block.style.setProperty("--channel",p.c.color);
+            const button=node("button");
+            button.type="button";
+            button.dataset.mark=origin+"-"+p.c.letter;
+            button.setAttribute("aria-pressed",String(chosen && !!selection.letters.length && !selection.detail));
+            button.title="Filter by "+label(p.c)+" · "+amount;
+            button.setAttribute("aria-label",button.title);
+            button.onclick=e=>choose(p.c,origin,e,button);
+            if (p.c.publicChannel?.url && origin==="subscribers") {
+                const profile=link("↗",p.c.publicChannel.url);
+                profile.setAttribute("aria-label","Open "+p.c.name+" on YouTube");
+                block.append(profile);
+            }
+            button.append(caption,track);
+            if (p.note) button.append(node("small",p.note));
+            block.append(button);
             parent.append(block);
         }
     }
@@ -111,7 +242,7 @@
         for (const [key,title] of [["subscribers","Subscribers"],["views","Channel views"],["videos","Public videos"]]) {
             const panel=node("article","","cx-panel");
             panel.append(node("h2",title));
-            drawBars(panel,groups.map(c=>({c,amount:c.publicChannel[key]})),key);
+            drawBars(panel,sourceGroups(key).map(c=>({c,amount:c.publicChannel[key]})),key,key);
             totals.append(panel);
         }
     }
@@ -121,19 +252,22 @@
         get("bar-note").textContent=key==="rate"?"Mean of measured rates per video.":"Per upload with a reported count.";
         const bars=get("bars");
         bars.replaceChildren();
-        drawBars(bars,groups.map(c=>{
+        drawBars(bars,sourceGroups("averages").map(c=>{
             const {count,amount}=measure(c.rows,key);
             return {c,amount,note:count+" of "+c.rows.length+" measured"};
-        }),key);
+        }),key,"averages");
         drawLines(key);
         drawVideos();
     }
     function drawLines(key) {
         const chart=get("lines"), read=get("read");
         chart.replaceChildren();
+        chart.onmouseleave=null;
         read.replaceChildren();
         get("line-title").textContent=labels[key]+" by upload";
-        const series=groups.map(c=>({c,rows:c.rows.slice(0,20).reverse()}));
+        const inLine=selection.detail?.origin==="lines";
+        const context=inLine?scope.channels:sourceGroups("lines");
+        const series=context.map(c=>({c,rows:c.rows.slice(0,20).reverse()}));
         const n=Math.max(...series.map(s=>s.rows.length));
         const values=series.flatMap(s=>s.rows.map(r=>value(r,key))).filter(Number.isFinite);
         if (!values.length) {
@@ -151,12 +285,14 @@
         chart.append(graph);
         const dots=[];
         function highlight(btn,c,r,v) {
-            for (const dot of dots) dot.setAttribute("aria-pressed",String(dot===btn));
+            for (const dot of dots) dot.dataset.preview=String(dot===btn);
             read.replaceChildren(node("b",label(c)+" · "+format(v,key)+" "+labels[key]+(r.date?" · "+r.date:"")),link(r.title,r.url));
             read.firstChild.style.color=c.color;
         }
-        let firstSeriesEnd;
+        let firstSeriesEnd,activePoint;
         for (const {c,rows} of series) {
+            const chosen=groups.some(g=>g.letter===c.letter);
+            const start=dots.length;
             let previous=null;
             rows.forEach((r,i)=>{
                 const amount=value(r,key);
@@ -166,6 +302,8 @@
                     const line=svg("line");
                     for (const [k,v] of Object.entries({x1:previous.left*6,y1:previous.top,x2:left*6,y2:top,stroke:c.color}))
                         line.setAttribute(k,String(v));
+                    line.dataset.muted=String(!chosen || inLine);
+                    line.onclick=e=>choose(c,"lines",e);
                     graph.append(line);
                 }
                 previous={left,top};
@@ -175,14 +313,26 @@
                 dot.style.top=top+"%";
                 dot.style.background=c.color;
                 dot.title=label(c)+" · "+r.title+" · "+format(amount,key)+" "+labels[key];
-                dot.setAttribute("aria-label",dot.title);
-                dot.onclick=dot.onfocus=()=>highlight(dot,c,r,amount);
+                const picked=inLine && selection.detail.letter===c.letter && selection.detail.rows.includes(r);
+                dot.dataset.muted=String(!chosen || (inLine && !picked));
+                dot.dataset.mark="point-"+c.letter+"-"+i;
+                dot.setAttribute("aria-label","Filter by "+dot.title);
+                dot.setAttribute("aria-pressed",String(picked));
+                dot.onmouseenter=dot.onfocus=()=>highlight(dot,c,r,amount);
+                dot.onclick=()=>focusRows(c.letter,[r],r.title,"lines",dot);
+                dot.onkeydown=e=>{
+                    if (!["ArrowLeft","ArrowRight"].includes(e.key)) return;
+                    e.preventDefault();
+                    dots[dots.indexOf(dot)+(e.key==="ArrowRight"?1:-1)]?.focus({preventScroll:true});
+                };
+                if (picked) activePoint=dot;
                 dots.push(dot);
                 chart.append(dot);
             });
-            if (!firstSeriesEnd && dots.length) firstSeriesEnd=dots.at(-1);
+            if (!firstSeriesEnd && chosen && dots.length>start) firstSeriesEnd=dots.at(-1);
         }
-        firstSeriesEnd.onclick();
+        (activePoint||firstSeriesEnd||dots[0]).onfocus();
+        chart.onmouseleave=()=>activePoint?.onfocus();
         const axis=node("div","","cx-row");
         axis.append(node("small","Low · "+format(min,key)),node("small","High · "+format(max,key)));
         chart.append(axis);
@@ -229,6 +379,11 @@
         }
     };
     function drawInsights() {
+        const single=groups.length===1;
+        get("insights-title").textContent=single?"AI insights · "+groups[0].name:"AI comparison insights";
+        get("summary").textContent=single?(groups[0].rows.length===1?"Metrics for this upload.":"Averages for the selected uploads.")+
+            " Select a metric to inspect its chart.":"Highest averages in your selection. Select a metric to explore the videos.";
+        get("method").hidden=single;
         const cards=get("highlights");
         cards.replaceChildren();
         cards.hidden=!report.canExport;
@@ -255,7 +410,7 @@
         totals.replaceChildren();
         if (report.profiles.length) totals.append(node("b","Channel totals"));
         for (const m of report.profiles) {
-            const entry=node("span",m.title+" · "+m.leader+(m.leaders.length?" ("+m.result+")":"")+(m.partial?" · "+m.coverage:""));
+            const entry=node("span",m.title+" · "+(single?m.result:m.leader+(m.leaders.length?" ("+m.result+")":"")+(m.partial?" · "+m.coverage:"")));
             entry.title=m.gap;
             totals.append(entry);
         }
@@ -267,17 +422,27 @@
         get("empty").textContent=mode==="public"?"Enter at least two handles, or add another channel to the list above.":
             mode==="archive"?"Choose at least two recorded channels. You can also enter public handles or use Studio files.":
             "Open at least two CSV files, one per channel, with Video title and Views.";
-        const view=filter(list,{query:query.value,days:Number(period.value),size:Number(size.value)});
-        groups=view.groups;
+        // Chart clicks reuse the sorted, manually filtered sample, including large Studio files.
+        const view=sample??=filter(list,{query:query.value,days:Number(period.value),size:Number(size.value)});
+        base=byWeekday(view.groups,selection.weekday);
+        scope=crossFilter(base,selection);
+        groups=scope.groups;
+        if (selection.detail && !scope.parent) selection.detail=null;
+        const detail=selection.detail;
+        const subject=detail?(groups[0].rows.length===1?"Upload · "+groups[0].rows[0].title:"Chart · "+detail.caption):
+            selection.letters.length?"Channels · "+groups.map(c=>c.letter).join(", "):"";
+        const focus=[weekdays[selection.weekday],subject].filter(Boolean).join(" / ");
         const windowText=view.start?view.start+" to "+view.latest:period.value!=="0"?"No dated uploads":"All dates";
         get("scope").textContent=[windowText,...groups.map(c=>c.letter+" · "+c.rows.length+" of "+c.matched+" uploads")].join("   /   ");
-        window.TrendChat?.update({source:list,channels:groups,rows:[],metric:metric.value,mode,latest:view.latest,
-            filters:[mode,query.value,period.value,size.value,metric.value],name:groups.map(c=>c.name).join(" · "),dataset:modes[mode]});
+        const latest=groups.reduce((date,c)=>c.rows[0]?.date>date?c.rows[0].date:date,"");
+        window.TrendChat?.update({source:list,channels:groups,rows:[],metric:metric.value,mode,latest:latest||view.latest,
+            selectPoint:fromChat,filters:[mode,query.value,period.value,size.value,metric.value,focus],
+            name:groups.map(c=>c.name).join(" · "),dataset:focus||modes[mode]});
         get("export-status").textContent="";
         report=valid?ChannelInsights.snapshot(groups,{source:modes[mode],mode,query:query.value,
-            period:windowText,size:Number(size.value),metric:metric.value}):null;
+            period:windowText,size:Number(size.value),metric:metric.value,focus,parent:scope.parent}):null;
         syncExport();
-        if (valid) {drawInsights();drawTotals();drawPlots();}
+        if (valid) {drawSelection();drawInsights();drawTotals();drawPlots();drawCalendar(view.groups);}
     }
     function lock(state) {
         busy=state;
@@ -359,7 +524,12 @@
     for (const key of Object.keys(sets)) get(key).onclick=()=>select(key);
     get("clear").onclick=()=>{sets[mode]=[];setMessage("");updateList();};
     get("reset").onclick=reset;
-    period.onchange=size.onchange=metric.onchange=query.oninput=render;
+    period.onchange=size.onchange=query.oninput=()=>{
+        sample=null;
+        selection.detail=null;
+        render();
+    };
+    metric.onchange=render;
     get("order").onchange=drawVideos;
     select(mode);
 })();
