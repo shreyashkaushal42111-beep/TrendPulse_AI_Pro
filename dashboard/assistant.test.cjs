@@ -115,6 +115,20 @@ test("public totals, sample totals and hidden subscriber counts stay distinct",(
     assert.match(ask("How many subscribers did it gain?",csv).text,/624/);
 });
 
+test("a public profile uses only the matching channel and its reported creation date",()=>{
+    const ctx={...pub,publicChannel:{...pub.publicChannel,handle:"@Travel.Today",created:"2010-03-11",description:"Public trips."}};
+    assert.match(ask("Channel profile",ctx).text,/Public trips/);
+    assert.match(ask("When did @Travel.Today start?",ctx).text,/11 Mar 2010/);
+    assert.match(ask("यह चैनल कब शुरू हुआ?",ctx).text,/11 Mar 2010/);
+    assert.match(ask("is channel ko kab banaya?",ctx).text,/11 Mar 2010/);
+    assert.match(ask("How many subscribers does @TRAVEL.today have?",ctx).text,/40,500/);
+    assert.deepEqual(values(ask("Top 3 by views for @Travel.Today",ctx)),[15500,13200,12300]);
+    assert.ok(ask("Top 3 by views for @Travel.TodayPlus",ctx).error);
+    assert.ok(ask("When was this channel created?",csv).error);
+    assert.ok(ask("When was this channel created?",pub).error);
+    assert.match(ask("When was this video published?",ctx).text,/19 Jun 2026/);
+});
+
 test("averages, ratios, missing values, and signed figures",()=>{
     assert.match(ask("Average views").text,/11,437\.5/);
     assert.match(ask("Median views").text,/11,750/);

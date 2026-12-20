@@ -201,7 +201,10 @@ const AskLanguage = (() => {
         const channel=/\b(channel|lifetime|all time)\b/.test(text);
         const isVideo=/\b(uploads?|videos?)\b/.test(text);
         let op;
-        if (/\b(duration|length|age|address|repost|unsubscribed|traffic source|reach percentage|description|channel creation|founded|birthday)\b/.test(text)) op="unavailable";
+        if ((channel && /\b(started?|start|created?|join|joined|launch\w*|began|founded|start date|creation|kab|bana|banaya|shuru)\b|कब|शुरू|बना/.test(text)) ||
+            /\b(when did (they|he|she) (join|start)|when did this youtuber start|when was it created)\b/.test(text)) op="created";
+        else if (!keys.length && /\b(channel profile|channel bio|channel description|tell me about this channel|tell me about this youtuber|describe this channel|channel bare)\b/.test(text)) op="profile";
+        else if (/\b(duration|length|age|address|repost|unsubscribed|traffic source|reach percentage|description|channel creation|founded|birthday)\b/.test(text)) op="unavailable";
         else if (!keys.length && (/\b(who is this|which channel is this|channel name|channel naam|naam kya|channel called)\b|चैनल का नाम|नाम क्या/.test(text))) op="identity";
         else if (weekdays && !/\b(days? ago|on which date)\b/.test(text)) op="weekdays";
         else if (frequency) op="frequency";
@@ -242,7 +245,7 @@ const AskLanguage = (() => {
         const again=last && !target && !terms.length && !rules.length && !days && !dates.length && !group && !periods.length &&
             (follow || (chart && !explicitKeys && !stats && !low && !high && !group && !compare && !recent));
         if (again && !stats && !low && !high && !group && !compare && !recent && op!=="unavailable" &&
-            (explicitKeys || chart) && !["topics","suggest","related","summary"].includes(last.op)) op=last.op;
+            (explicitKeys || chart) && ["top","bottom","compare","average","median","total","latest","trend","weekdays"].includes(last.op)) op=last.op;
         if (!keys.length) keys.push(rules[0]?.key || ((follow || target || chart || (low && text.length<20)) && last?.keys[0]) || active);
         const repeatTargets=again && last.target && op===last.op;
         const scope=again ? last : {};

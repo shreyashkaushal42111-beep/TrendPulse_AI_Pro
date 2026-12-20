@@ -79,10 +79,17 @@ def channel_data(selector):
     if not rows:
         return None
     stats = channel.get("statistics", {})
+    profile = channel["snippet"]
+    handle = profile.get("customUrl", "")
+    if not handle.startswith("@"):
+        handle = "@" + selector["forHandle"] if selector.get("forHandle") else ""
     return {
-        "name": channel["snippet"]["title"], "rows": sorted(rows, key=lambda r:r["date"], reverse=True),
+        "name": profile["title"], "rows": sorted(rows, key=lambda r:r["date"], reverse=True),
         "publicChannel": {
             "url": "https://www.youtube.com/channel/" + channel["id"],
+            "handle": handle,
+            "created": profile.get("publishedAt", "")[:10],
+            "description": profile.get("description", "")[:1000],
             "subscribers": None if stats.get("hiddenSubscriberCount") else _count(stats, "subscriberCount"),
             "videos": _count(stats, "videoCount"), "views": _count(stats, "viewCount"),
             "observed": timezone.localtime().isoformat(),
@@ -101,7 +108,7 @@ def lookup(request):
         selector = None
     if not selector:
         return JsonResponse({"error": "Enter a YouTube @handle or a youtube.com/@handle link."}, status=400)
-    key = "yt-public-" + hashlib.sha256(urlencode(selector).encode()).hexdigest()
+    key = "yt-public-profile-" + hashlib.sha256(urlencode(selector).encode()).hexdigest()
     data = cache.get(key)
     if data is None:
         # Limit anonymous cache misses per cache backend (per worker by default).

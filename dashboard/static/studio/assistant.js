@@ -31,7 +31,8 @@ window.TrendChat=(()=>{
             explore:[top,discover,daily?interaction:overview?"Which topics recur?":dates?"Latest upload":"What should I watch?"],
             compare:[comparison,interaction,dates?"Compare average views by weekday":"Median views"],
             research:[daily?"Median daily views":"Which topics recur?",series,
-                dates && !daily?"How often are videos posted?":"Average "+metric],
+                dates && !daily?"How often are videos posted?":"Average "+metric,
+                ...(publicChannel?["Channel profile"]:[])],
             plan:["What should I test next?",interaction,dates?"Compare views by weekday":top]
         }[goal.value];
         if (!rows.length) prompts=[];

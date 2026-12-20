@@ -69,7 +69,8 @@ class LookupTests(TestCase):
     @patch("dashboard.channel_lookup._items")
     def test_only_public_uploads_and_cache(self,items):
         items.side_effect=[
-            [{"id":"UCdemo", "snippet":{"title":"Example"}, "contentDetails":{"relatedPlaylists":{"uploads":"UUdemo"}},
+            [{"id":"UCdemo", "snippet":{"title":"Example","customUrl":"@Example","publishedAt":"2022-07-03T18:54:01Z",
+              "description":"Official description"}, "contentDetails":{"relatedPlaylists":{"uploads":"UUdemo"}},
               "statistics":{"hiddenSubscriberCount":True,"subscriberCount":"1000","viewCount":"6000"}}],
             [{"contentDetails":{"videoId":"123"}},{"contentDetails":{"videoId":"456"}}],
             [{"id":"123","snippet":{"channelId":"UCdemo","title":"Real","publishedAt":"2026-11-01T00:00:00Z"},
@@ -79,6 +80,9 @@ class LookupTests(TestCase):
         self.assertEqual(response.status_code,200)
         self.assertNotContains(response, "test-only-key")
         self.assertIsNone(response.json()["publicChannel"]["subscribers"])
+        self.assertEqual(response.json()["publicChannel"]["created"],"2022-07-03")
+        self.assertEqual(response.json()["publicChannel"]["handle"],"@Example")
+        self.assertEqual(response.json()["publicChannel"]["description"],"Official description")
         [video] = response.json()["rows"]
         self.assertEqual(video["likes"],0)
         self.assertIsNone(video["comments"])

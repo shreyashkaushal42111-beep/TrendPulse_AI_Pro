@@ -101,7 +101,12 @@ const AskAnalysis = ((data,language) => {
         const {daily,publicChannel,overview}=context;
         let rows=context.rows;
         if (!rows.length) return problem("No rows match the dashboard filters. Reset them or select another channel.");
-        const plan=language.plan(question,previous,context.metric);
+        // Only the current public handle can be mentioned directly. Never resolve
+        // another channel or make a network request from a chat message.
+        const handle=publicChannel?.handle?.normalize("NFC").toLowerCase();
+        const scoped=question.replace(/@[\p{L}\p{M}\p{N}._·-]+/gu,mention=>
+            handle && mention.normalize("NFC").toLowerCase().replace(/\.$/,"")===handle?"this channel":mention);
+        const plan=language.plan(scoped,previous,context.metric);
         const {op,keys,terms}=plan;
         if (op==="redraw") return previous;
         if (op==="clarify") return {...problem("What would you like to compare? Try “Top 3 by views”, “Average likes” or “Show comments by date”. Put a title or keyword in quotes to search for it."),clarify:true};
@@ -115,12 +120,23 @@ const AskAnalysis = ((data,language) => {
             const note=unique(notes).join(" ");
             return {text,charts:figures,note,plan,targets};
         };
-        if (op==="identity") {
+        if (op==="identity" || op==="created" || op==="profile") {
             const channels=overview?unique(rows.map(r=>r.channel_name)):null;
             if (channels?.length>1) return finish("You’re exploring "+channels.length+" channels in the India archive. Choose a channel to narrow this conversation.");
-            const linked=publicChannel?.url;
-            return finish("You’re viewing "+context.name+" · "+rows.length+" "+unit(rows.length)+" in this selection."+
-                (linked?" The channel link is available under Channel totals.":""));
+            if (op==="created" && !publicChannel?.created)
+                return problem("The channel creation date is unavailable here. Try a public @handle lookup. The oldest visible video alone cannot establish the channel start date.");
+            if (!publicChannel) return finish("You’re viewing "+(channels?.[0]||context.name)+" · "+rows.length+" "+unit(rows.length)+
+                " in this selection. Look up a public handle to see a channel profile.");
+            const profile=[context.name+(publicChannel.handle?" ("+publicChannel.handle+")":"")+"."];
+            if (publicChannel.created) profile.push("This channel was created on "+prettyDate(publicChannel.created)+" UTC.");
+            if (op!=="created") {
+                if (Number.isFinite(publicChannel.subscribers))
+                    profile.push("YouTube reports "+format(publicChannel.subscribers,"subscribers")+" subscribers.");
+                if (publicChannel.description)
+                    profile.push("From the channel description — “"+clip(publicChannel.description.trim(),280)+"”");
+            }
+            notes.push("Source · Public YouTube channel profile. Video filters do not change these details.");
+            return finish(profile.join(" "));
         }
         const measured=(subset,key)=>subset.filter(r=>Number.isFinite(value(r,key)));
         const counts=(list,fields)=>fields.map(key=>format(summary(list,key).amount,key)+" "+metric(key)).join(" · ");

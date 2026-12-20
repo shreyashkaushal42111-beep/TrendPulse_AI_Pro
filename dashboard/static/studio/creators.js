@@ -77,6 +77,8 @@
         if (source.publicChannel) {
             const info=source.publicChannel;
             get("ring-title").textContent="Channel totals";
+            if (info.handle || info.created)
+                target.append(create("small",[info.handle,info.created?"Joined "+date(info.created):""].filter(Boolean).join(" · "),"cr-muted"));
             for (const [label,total] of [["Subscribers",info.subscribers],["Channel views",info.views],["Public videos",info.videos]]) {
                 const row=create("div","","cr-total");
                 const figure=create("b",fmt(total,"views",true));
