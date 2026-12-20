@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Count, Max, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.decorators.cache import never_cache
 from django import forms
@@ -57,6 +58,8 @@ def page(request,section="overview"):
         )[:300])
         for row in archive:
             row["url"] = reverse("video-detail", args=[row["pk"]])
+            if row["upload_date"]:
+                row["upload_date"] = timezone.localtime(row["upload_date"]).isoformat()
             row["words"] = sorted(title_terms(row["title"]))
         return render(request, "studio/home.html", {"section": section, "summary": summary, "brief": brief,
             "archive": archive,

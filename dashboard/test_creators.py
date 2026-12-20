@@ -10,6 +10,17 @@ from .channel_lookup import channel_selector
 
 
 class CreatorAnalyticsTests(TestCase):
+    def test_channel_paths_and_private_chat(self):
+        page = self.client.get("/channels/")
+        self.assertContains(page, "Channel analytics")
+        self.assertContains(page, "Ask TrendPulse")
+        self.assertContains(page, 'action="/channels/lookup/"')
+        self.assertContains(page, "ask-analysis.js")
+        self.assertContains(page, 'href="/channels/"')
+        self.assertNotContains(page, "Creator analytics")
+        self.assertEqual(self.client.post("/channels/", {"question":"private"}).status_code, 405)
+        self.assertEqual(self.client.get("/channels/lookup/").status_code, 405)
+
     def test_no_archive_can_open_csv(self):
         self.assertContains(self.client.get("/creators/"), "Open Studio CSV")
         self.assertEqual(self.client.post("/creators/", {"csv":"data"}).status_code,405)

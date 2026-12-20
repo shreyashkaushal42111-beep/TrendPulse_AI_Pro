@@ -35,12 +35,12 @@
         get("feedback").textContent="";
         source=next;
         const archive = source===original;
-        get("name").textContent=source.name || "Choose a creator";
+        get("name").textContent=source.name || "Choose a channel";
         picker.querySelector(".cr-avatar").textContent=Array.from(source.name)[0]?.toUpperCase() || "▶";
         get("back").hidden=archive;
         filter.hidden=source.daily;
         get("save").hidden=!!source.publicChannel;
-        get("advice-title").textContent=source.publicChannel?"Video details":"✧ Creator insights";
+        get("advice-title").textContent=source.publicChannel?"Video details":"✧ Channel insights";
         fields=source.publicChannel ? ["views","likes","comments"] :
             Object.keys(labels).filter(k=>source.rows.some(r=>valid(value(r,k))));
         period.disabled=!source.rows.some(r=>r.date);
@@ -382,9 +382,20 @@
         const undated=source.rows.filter(r=>!r.date).length;
         if (undated) warnings.push(undated+" undated");
         get("caption").textContent=[dataset+" · "+visible.length+" of "+source.rows.length+" "+units(source.rows.length)+when,...warnings].join(" · ");
+        window.TrendChat?.update({
+            source, name:source.name, rows:visible, daily:source.daily, publicChannel:source.publicChannel,
+            metric:active, focus:selected, dataset, filters:[filter.value,period.value],
+            focusRow(row,key) {
+                if (row && !selection.includes(row)) return;
+                if (fields.includes(key)) active=key;
+                selected=row;
+                page=row?Math.floor(Math.max(0,ranking(selection,active).indexOf(row))/pageSize):0;
+                render();
+            }
+        });
         if (!visible.length) {
             get("empty").textContent=source.rows.length?"No matching videos. Reset filters or try another title.":
-                "This channel has no recorded videos here. Choose a creator or open a Studio CSV.";
+                "This channel has no recorded videos here. Choose a channel or open a Studio CSV.";
             return;
         }
         renderCards();

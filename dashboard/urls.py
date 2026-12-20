@@ -10,8 +10,11 @@ from .creators import creators
 from .channel_lookup import lookup
 
 urlpatterns = [
-    path("creators/", creators, name="creators"),
-    path("creators/lookup/", lookup, name="creator-lookup"),
+    path("channels/", creators, name="creators"),
+    path("channels/lookup/", lookup, name="creator-lookup"),
+    # Existing bookmarks and clients can still use the original paths.
+    path("creators/", creators),
+    path("creators/lookup/", lookup),
     path("ops/youtube-refresh/", refresh_slot, name="scheduled-youtube-refresh"),
     path("research/growth/", w.growth_brief, name="growth-brief"),
     path("discover/growth/", outcomes, name="growth-outcomes"),

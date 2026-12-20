@@ -172,7 +172,7 @@ function dashboard() {
 
     function render(refreshTrend = true) {
         jump.href = channel.value ? creatorsURL+"?"+new URLSearchParams({channel:channel.value}) : creatorsURL;
-        jump.textContent = channel.value ? "View channel charts ↗" : "Creator dashboard ↗";
+        jump.textContent = channel.value ? "View channel charts ↗" : "Channel analytics ↗";
         const q = query.value.trim().toLowerCase();
         const base = all.filter(r => (!channel.value || r.channel_name === channel.value)
             && (r.title+" "+r.channel_name).toLowerCase().includes(q));
@@ -180,6 +180,18 @@ function dashboard() {
         if (!counts.has(word)) word = "";
         const key = metric.value;
         rows = base.filter(r => !word || r.words.includes(word)).sort((a,b) => b[key]-a[key]);
+        window.TrendChat?.update({
+            source:all, name:channel.value || "YouTube India", overview:true,
+            dataset:"India archive", filters:[channel.value,q,word], focus,
+            focusRow(row) {
+                focus=row ? rows.find(r=>r.pk===row.pk) : null;
+                render(false);
+            },
+            metric:key==="comments_count"?"comments":key,
+            rows:(focus && rows.includes(focus) ? [focus] : rows).map(r=>({
+                ...r, comments:r.comments_count, date:r.upload_date?.slice(0,10) || ""
+            }))
+        });
         const sum = k => rows.reduce((s,r) => s+r[k],0);
         const views = sum("views"), interactions = sum("likes")+sum("comments_count");
         el("pscope").textContent = rows.length+" of "+all.length+" recent videos"+

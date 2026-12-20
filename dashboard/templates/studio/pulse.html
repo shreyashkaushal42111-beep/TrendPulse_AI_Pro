@@ -3,7 +3,7 @@
 <section id="pulse">
   <div class="ptop">
     <div><span class="pflag">YOUTUBE &nbsp; / &nbsp; INDIA</span><h1>Trend intelligence</h1></div>
-    <a class="creatorJump" id="pjump" href="{% url 'creators' %}">Creator dashboard ↗</a>
+    <a class="creatorJump" id="pjump" href="{% url 'creators' %}">Channel analytics ↗</a>
     <form action="{% url 'discover' %}" class="psearch">
       <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
       <input name="q" aria-label="Search term" placeholder="What are you tracking?" maxlength="120">
@@ -23,6 +23,7 @@
       <div id="pscope" role="status"></div>
       <small>Latest archive update · {{ summary.latest|date:"d M Y · H:i T" }}</small>
     </div>
+    {% include "studio/assistant.html" %}
     <div id="pkpis"></div>
     <div id="pmomentum" hidden>
       <article>

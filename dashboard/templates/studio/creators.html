@@ -1,11 +1,11 @@
 {% extends "studio/base.html" %}
 {% load static %}
-{% block title %}Creator analytics · TrendPulse AI Pro{% endblock %}
+{% block title %}Channel analytics · TrendPulse AI Pro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/creators.css' %}">
 <section id="creator">
   <div class="cr-head">
-    <div><span class="cr-label">TrendPulse &nbsp; / &nbsp; YouTube</span><h1>Creator analytics</h1></div>
+    <div><span class="cr-label">TrendPulse &nbsp; / &nbsp; YouTube</span><h1>Channel analytics</h1></div>
     <div class="cr-actions">
       <button type="button" class="cr-quiet" id="cr-print">Print / PDF</button>
       <button type="button" class="cr-quiet" id="cr-save">Export selection ↓</button>
@@ -20,7 +20,7 @@
   <div id="cr-feedback" role="status"></div>
   <div class="cr-strip">
     <details id="cr-picker">
-      <summary aria-label="Choose a creator"><span class="cr-avatar" aria-hidden="true"></span><span id="cr-name"></span><span aria-hidden="true">⌄</span></summary>
+      <summary aria-label="Choose a channel"><span class="cr-avatar" aria-hidden="true"></span><span id="cr-name"></span><span aria-hidden="true">⌄</span></summary>
       <div class="cr-options">
         <input type="search" id="cr-find" placeholder="Search recorded channels" aria-label="Search recorded channels" autocomplete="off">
         <div id="cr-options">
@@ -39,6 +39,7 @@
   </div>
   <div class="cr-context"><span id="cr-caption" role="status"></span><button id="cr-back" class="cr-link" hidden>Return to archive</button></div>
   <div id="cr-print-title"></div>
+  {% include "studio/assistant.html" %}
   <p id="cr-empty" hidden></p>
   <div id="cr-board" hidden>
     <div id="cr-kpis" aria-label="Select a chart metric"></div>
@@ -60,7 +61,7 @@
         <div id="cr-rank"></div>
         <div class="cr-pages" id="cr-pages"><button class="cr-quiet" id="cr-first">Previous</button><span id="cr-page"></span><button class="cr-quiet" id="cr-last">Next</button></div>
       </article>
-      <article class="cr-panel cr-advice"><h2 id="cr-advice-title">✧ Creator insights</h2><div id="cr-advice"></div></article>
+      <article class="cr-panel cr-advice"><h2 id="cr-advice-title">✧ Channel insights</h2><div id="cr-advice"></div></article>
     </div>
     <details class="cr-method">
       <summary>What these charts measure</summary>
@@ -85,6 +86,5 @@
 </section>
 {{ records|json_script:"cr-source" }}
 {{ selected_channel|json_script:"cr-channel" }}
-<script defer src="{% static 'studio/creator-data.js' %}"></script>
 <script defer src="{% static 'studio/creators.js' %}"></script>
 {% endblock %}
