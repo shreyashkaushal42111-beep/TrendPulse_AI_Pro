@@ -125,13 +125,22 @@ Push or merge into `main`. The [Deploy to Railway workflow](.github/workflows/ra
 
 Both jobs have read-only repository access. They use a temporary database and need no production secrets. If either fails, is skipped or is cancelled, the deployment branch stays unchanged. Inspect the failed step under **Actions → Deploy to Railway**, fix the problem and push again. Retry a transient failure from the same run.
 
-Only **Update Railway source** can advance `render-deploy`. It checks that the tested commit is still the tip of `main` before updating the branch with GitHub's temporary token. Railway watches that branch and builds the service using `railway.toml`. Direct pushes to `render-deploy` bypass these checks, so make changes through `main`.
+**Update Railway source** verifies the current app before publishing the latest tested commit from `main`. If Railway reports success and the live probes pass, the workflow saves the outgoing revision on `railway-stable`. Otherwise it retains the earlier verified checkpoint. Publishing requires a checkpoint. The two branch updates are atomic. Railway watches `render-deploy` and builds the service using `railway.toml`. Make changes on `main` and leave both deployment branches to the workflows.
 
 1. Check **Actions → Deploy to Railway → Update Railway source** for the deployed commit. Superseded commits are skipped.
 2. Check the Railway status on the same commit for the deployment result. Open [Health](https://trendpulseaipro-production.up.railway.app/health/) and [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) to verify the app.
-3. If the branch update fails, retry **Run workflow** on `main`. The workflow skips outdated commits and refuses to overwrite independent changes on `render-deploy`. Merge any such changes into `main` first. If the branches already match and the build failed, check Railway's logs and redeploy there or push a fix to `main`.
+3. If the branch update fails, inspect the failed step and retry **Run workflow** on `main` for transient errors. The workflow skips outdated commits and refuses to overwrite independent changes on `render-deploy`.
 
-Keep application changes on `main`. To roll back a change, revert it on `main` and push the revert. Review database migration compatibility before rolling back.
+## Automatic recovery
+
+[Railway health and recovery](.github/workflows/railway-recovery.yml) runs on Railway status updates, on a ten-minute schedule and on demand from **Actions**. GitHub can delay scheduled runs. The workflow checks the current deployment branch and verifies the latest status from Railway's GitHub app. It ignores older deployments and waits for pending builds.
+
+- A failed deployment triggers recovery immediately after confirmation.
+- For a running app, the monitor checks the health response and available revision, overview API, four public pages and scripts for comparisons and chat. Three failed rounds, 30 seconds apart, trigger recovery. The same probes run on the local Gunicorn build before release.
+- Recovery creates a new commit on `render-deploy` with the exact tree from `railway-stable`. Railway rebuilds that code. Its next status event and the scheduled monitor check the result. Recovery preserves Git history and leaves `main` unchanged.
+- If the restored version also fails, the job stops with an error instead of repeatedly redeploying. Check Railway build logs, database availability and service limits. Repair or revert the faulty change on `main` and push a new commit. The next passing build can deploy even after a recovery.
+
+Recovery covers code. Database migrations, data, provider outages and Railway environment variables require separate recovery procedures. Keep migrations backward compatible and maintain independent backups. Scheduled checks use GitHub Actions and can wake a sleeping service. Run `python -m unittest discover -s ops -p "test_*.py"` to simulate recovery with temporary Git repositories.
 
 ## Railway Free with Neon PostgreSQL
 

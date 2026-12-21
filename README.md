@@ -146,7 +146,9 @@ python manage.py runserver
 
 Open [the local dashboard](http://127.0.0.1:8000/). A fresh installation defaults to SQLite and starts with an empty archive. You can try the sample CSV immediately. To enable public channel lookup and populate the archive, set `YOUTUBE_API_KEY` in the local environment and run `python youtube_collector.py`.
 
-Every push to `main` starts [Deploy to Railway](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/railway-deploy.yml). GitHub runs the dashboard tests and checks Django against a temporary PostgreSQL database. It also builds static assets and loads the main pages through Gunicorn. Only the latest commit that passes both jobs can advance `render-deploy`. Railway then builds the release and checks [the health endpoint](https://trendpulseaipro-production.up.railway.app/health/). See the [deployment guide](APPLICATION.md#automatic-deployments) for recovery. The [YouTube refresh](.github/workflows/youtube-refresh.yml) runs separately.
+Every push to `main` starts [Deploy to Railway](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/railway-deploy.yml). GitHub tests the dashboard, Django, PostgreSQL migrations and recovery logic. It also checks the production build through Gunicorn. Only the latest commit that passes both jobs can ship.
+
+[Railway health and recovery](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/railway-recovery.yml) checks deployment results and monitors the live pages, scripts and API. On a failed deployment or three consecutive failed live checks, it requests a rebuild of the last verified code. See the [recovery guide](APPLICATION.md#automatic-recovery) for timing and limits. The [YouTube refresh](.github/workflows/youtube-refresh.yml) runs separately.
 
 <details>
 <summary><strong>Run the dashboard tests</strong></summary>
@@ -156,6 +158,7 @@ From the project root, run the Django and dashboard suites with Python and Node.
 ```sh
 python manage.py makemigrations --check --dry-run
 python manage.py test --noinput
+python -m unittest discover -s ops -p "test_*.py"
 node --test "dashboard/*.test.cjs"
 ```
 

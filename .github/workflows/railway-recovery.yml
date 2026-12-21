@@ -1,0 +1,36 @@
+name: Railway health and recovery
+
+on:
+  status:
+  schedule:
+    - cron: '4,14,24,34,44,54 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  statuses: read
+
+concurrency:
+  group: railway-health-and-recovery
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    if: >-
+      github.repository == 'shreyashkaushal42111-beep/TrendPulse_AI_Pro' &&
+      ((github.event_name == 'status' &&
+        github.event.context == 'positive-benevolence - TrendPulse_AI_Pro' &&
+        github.event.state != 'pending') ||
+       (github.event_name != 'status' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Verify production and recover once if needed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS_SHA: ${{ github.event.sha }}
+        run: python3 ops/railway_release.py monitor

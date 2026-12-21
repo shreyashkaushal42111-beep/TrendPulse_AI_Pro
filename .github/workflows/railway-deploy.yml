@@ -64,6 +64,7 @@ jobs:
           python -m pip check
       - name: Validate database migrations and run all Django tests
         run: |
+          python -m unittest discover -b -s ops -p 'test_*.py'
           python manage.py check
           python manage.py makemigrations --check --dry-run
           python manage.py migrate --noinput
@@ -72,6 +73,7 @@ jobs:
         env:
           DEBUG: 'false'
           TRENDPULSE_TRUST_PROXY: '1'
+          RAILWAY_GIT_COMMIT_SHA: ${{ github.sha }}
         run: |
           export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_hex(48))')"
           python manage.py check --deploy
@@ -82,12 +84,7 @@ jobs:
           base=http://127.0.0.1:8000
           health=$(curl -fsS --retry 5 --retry-connrefused --retry-delay 2 --max-time 30 "$base/health/")
           [[ "$health" == "ok" ]]
-          for path in / /discover/ /channels/ /channels/compare/; do
-            status=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 30 \
-              -H 'X-Forwarded-Proto: https' "$base$path")
-            echo "$path returned $status"
-            [[ "$status" == "200" ]]
-          done
+          python ops/railway_release.py smoke
 
   deploy:
     name: Update Railway source
@@ -98,28 +95,14 @@ jobs:
       needs.dashboard.result == 'success' && needs.backend.result == 'success'
     permissions:
       contents: write
+      statuses: read
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 6
     steps:
-      - name: Fast-forward the branch watched by Railway
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Checkpoint the healthy release and publish the tested commit
         env:
           GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY/git"
-          latest=$(gh api "$api/ref/heads/main" --jq .object.sha)
-          if [[ "$GITHUB_SHA" != "$latest" ]]; then
-            echo "Skipping a superseded main commit."
-            exit 0
-          fi
-          current=$(gh api "$api/ref/heads/render-deploy" --jq .object.sha)
-          if [[ "$current" == "$latest" ]]; then
-            echo "The Railway source branch is already current."
-            exit 0
-          fi
-          # A concurrent push or independent deployment must never be overwritten.
-          deployed=$(gh api --method PATCH "$api/refs/heads/render-deploy" \
-            -f sha="$latest" -F force=false --jq .object.sha)
-          [[ "$deployed" == "$latest" ]]
-          echo "Railway source updated to $deployed. Check the Railway status on this commit for the build result."
+        run: python3 ops/railway_release.py publish
