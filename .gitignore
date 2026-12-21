@@ -14,3 +14,8 @@ TrendPulse_AI_Pro/
 /[{]
 /staticfiles/
 /render-build/
+*.tpbackup
+*.age
+*.agekey
+*.pgdump
+*.dump

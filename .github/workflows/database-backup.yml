@@ -1,0 +1,45 @@
+name: Database backup and recovery check
+
+on:
+  schedule:
+    - cron: '32 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+
+concurrency:
+  group: trendpulse-postgres-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    if: github.repository == 'shreyashkaushal42111-beep/TrendPulse_AI_Pro' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - name: Create and verify the six-hour checkpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          for delay in 0 20 60; do
+            sleep "$delay"
+            token=$(curl --silent --show-error --fail --max-time 15 \
+              -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+              "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=trendpulse-postgres-backup" | jq -er .value) || continue
+            echo "::add-mask::$token"
+            result=$(curl --silent --show-error --max-time 115 --request POST \
+              --header "Authorization: Bearer $token" \
+              https://trendpulseaipro-production.up.railway.app/ops/database-backup/ \
+              | jq -er .status) || continue
+            case "$result" in
+              created|verified)
+                echo "Encrypted checkpoint $result. PostgreSQL restore verified."
+                exit 0 ;;
+              review)
+                echo "::error::Potential data loss. Recovery tables are staged for review and retention is paused."
+                exit 1 ;;
+            esac
+          done
+          echo "::error::Backup verification failed. Check Railway logs and database capacity."
+          exit 1

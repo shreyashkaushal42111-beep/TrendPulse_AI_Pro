@@ -133,6 +133,8 @@ Both jobs have read-only repository access. They use a temporary database and ne
 
 ## Automatic recovery
 
+For user records, see [Database backup and recovery](BACKUPS.md). The procedure below covers application releases.
+
 [Railway health and recovery](.github/workflows/railway-recovery.yml) runs on Railway status updates, on a ten-minute schedule and on demand from **Actions**. GitHub can delay scheduled runs. The workflow checks the current deployment branch and verifies the latest status from Railway's GitHub app. It ignores older deployments and waits for pending builds.
 
 - A failed deployment triggers recovery immediately after confirmation.

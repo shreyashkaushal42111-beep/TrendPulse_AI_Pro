@@ -1,5 +1,6 @@
 from django.urls import path
 from dashboard.scheduled_refresh import refresh_slot
+from dashboard.scheduled_backup import backup_database
 from django.contrib.auth.views import LoginView, LogoutView
 from . import workspace as w
 from .views import analytics
@@ -10,6 +11,8 @@ from .creators import creators, compare_channels
 from .channel_lookup import lookup
 
 urlpatterns = [
+    path("ops/database-backup/", backup_database, name="scheduled-database-backup"),
+    path("ops/encrypted-archive/", backup_database, name="scheduled-encrypted-archive"),
     path("channels/", creators, name="creators"),
     path("channels/compare/", compare_channels, name="channel-compare"),
     path("channels/lookup/", lookup, name="creator-lookup"),

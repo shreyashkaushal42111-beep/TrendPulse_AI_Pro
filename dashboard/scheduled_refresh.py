@@ -16,13 +16,14 @@ WORKFLOW = "shreyashkaushal42111-beep/TrendPulse_AI_Pro/.github/workflows/youtub
 KEYS = jwt.PyJWKClient(ISSUER + "/.well-known/jwks", timeout=5)
 
 
-def authorized(token):
+def authorized(token, *, workflow=WORKFLOW, audience=AUDIENCE, events=("schedule", "workflow_dispatch", "push"),
+               repository_id="1347036395", visibility=None):
     if len(token) > 8192 or token.count(".") != 2:
         return False
     try:
         # Reject unrelated tokens before contacting GitHub. Only the verified
         # claims below authorize a refresh. Never use a token-supplied key URL.
-        if jwt.decode(token, options={"verify_signature": False}).get("workflow_ref") != WORKFLOW:
+        if jwt.decode(token, options={"verify_signature": False}).get("workflow_ref") != workflow:
             return False
         # Unknown key IDs must not force an outbound JWKS refresh on every request.
         header = jwt.get_unverified_header(token)
@@ -31,14 +32,15 @@ def authorized(token):
         key = next((k for k in KEYS.get_signing_keys() if k.key_id == header["kid"]), None)
         if key is None:
             return False
-        claims = jwt.decode(token, key.key, algorithms=["RS256"], issuer=ISSUER, audience=AUDIENCE,
+        claims = jwt.decode(token, key.key, algorithms=["RS256"], issuer=ISSUER, audience=audience,
                             options={"require": ["iat", "exp", "nbf"]}, leeway=10)
     except (jwt.PyJWTError, ValueError, TypeError, OverflowError):
         return False
-    return (claims.get("repository_id") == "1347036395"
-            and claims.get("workflow_ref") == WORKFLOW
+    return (claims.get("repository_id") == repository_id
+            and (visibility is None or claims.get("repository_visibility") == visibility)
+            and claims.get("workflow_ref") == workflow
             and claims.get("ref") == "refs/heads/main"
-            and claims.get("event_name") in {"schedule", "workflow_dispatch", "push"})
+            and claims.get("event_name") in events)
 
 
 @csrf_exempt  # No cookie or session authority. Only a signed workflow token is accepted.

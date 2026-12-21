@@ -33,6 +33,8 @@ On [Overview](https://trendpulseaipro-production.up.railway.app/), select a risi
 
 Use **Save group** to revisit up to eight public or archived comparisons on the same browser. Reopening a group loads the latest available data. Only channel names and references are saved. CSV files, chat messages and filters stay out of saved groups.
 
+See the [database recovery guide](BACKUPS.md) for the backup schedule, automatic restore checks and recovery procedures.
+
 ### Try the same comparison
 
 1. Open [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/), paste `@GoogleDevelopers, @AndroidDevelopers, @Google` and select **Compare**.
