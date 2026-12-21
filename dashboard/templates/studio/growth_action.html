@@ -1,0 +1,11 @@
+{% if user.is_authenticated %}
+  <form method="post" action="{% url 'growth-brief' %}">
+    {% csrf_token %}
+    <input type="hidden" name="snapshot" value="{{ report.snapshot }}">
+    <input type="hidden" name="followup" value="{{ report.followup|default:'none' }}">
+    {% if selected_video %}<input type="hidden" name="video" value="{{ selected_video }}">{% endif %}
+    <button type="submit">{% if selected_video %}Save video brief{% else %}Save full-list brief{% endif %}</button>
+  </form>
+{% else %}
+  <a class="button" href="{% url 'login' %}?next={{ login_return|urlencode:'' }}">Sign in to save a brief</a>
+{% endif %}

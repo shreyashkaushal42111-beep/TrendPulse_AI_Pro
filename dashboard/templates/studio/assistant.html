@@ -1,0 +1,36 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'studio/assistant.css' %}">
+<section id="ask" aria-label="Ask TrendPulse" hidden>
+  <div class="ask-head">
+    <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor" aria-hidden="true">
+      <path d="M13 3Q14 15 26 16Q14 17 13 29Q12 17 0 16Q12 15 13 3M25 0Q26 6 32 7Q26 8 25 14Q24 8 18 7Q24 6 25 0"/>
+    </svg>
+    <h2>Ask TrendPulse</h2>
+    <span id="ask-scope"></span>
+    <button type="button" id="ask-all" hidden>All videos ×</button>
+    <button type="button" id="ask-clear" hidden>Clear chat</button>
+    <button type="button" id="ask-toggle" aria-expanded="false" aria-controls="ask-body">Ask AI ↗</button>
+  </div>
+  <div id="ask-body" hidden>
+    <div id="ask-log" role="log" aria-label="Conversation" aria-live="polite" tabindex="0"></div>
+    <div class="ask-prompts">
+      <select id="ask-goal" aria-label="Choose a question category">
+        <option value="explore">Explore</option>
+        <option value="compare">Compare</option>
+        <option value="research">Research</option>
+        <option value="plan">Plan content</option>
+      </select>
+      <div id="ask-tips" aria-label="Suggested questions"></div>
+    </div>
+    <form id="ask-form" autocomplete="off">
+      <input id="ask-input" aria-label="Ask about this data" maxlength="480" required placeholder="Ask a question about these videos…" dir="auto">
+      <button type="submit" id="ask-send">Send ↑</button>
+    </form>
+    <small>Ask in English, Hindi or Hinglish. Answers use the current selection. Questions and files stay in this tab.</small>
+  </div>
+</section>
+<script defer src="{% static 'studio/creator-data.js' %}"></script>
+<script defer src="{% static 'studio/ask-language.js' %}"></script>
+<script defer src="{% static 'studio/ask-analysis.js' %}"></script>
+<script defer src="{% static 'studio/ask-model.js' %}"></script>
+<script defer src="{% static 'studio/assistant.js' %}"></script>

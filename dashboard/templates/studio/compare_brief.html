@@ -1,0 +1,26 @@
+<h2>Compare a saved video</h2>
+<p class="muted">Keep one dated observation and find up to three other videos in the public archive.</p>
+<form class="compare-brief" method="post" action="?panel=compare">
+  {% csrf_token %}
+  <input type="hidden" name="mode" value="compare">
+  {{ compare_form.non_field_errors }}
+  <div class="compare-anchor">
+    {{ compare_form.source.label_tag }}
+    {{ compare_form.source }}
+    {{ compare_form.source.errors }}
+  </div>
+  <div>
+    {{ compare_form.query.label_tag }}
+    {{ compare_form.query }}
+    {{ compare_form.query.errors }}
+  </div>
+  <div>
+    {{ compare_form.metric.label_tag }}
+    {{ compare_form.metric }}
+    {{ compare_form.metric.errors }}
+  </div>
+  <div class="compare-anchor">
+    <button type="submit">Compare &amp; save</button>
+    <small>Creates a private follow-up. Videos in this brief are excluded from the search.</small>
+  </div>
+</form>

@@ -1,0 +1,18 @@
+<section class="comparison-evidence" aria-label="Video comparison">
+  <div class="section-head">
+    <h3>{{ comparison.unit }}</h3>
+    <small>{{ comparison.measured }} of {{ comparison.matched }} matches measured</small>
+  </div>
+  {% for row in comparison.rows %}
+    <div class="comparison-row{% if forloop.first %} anchor-row{% endif %}">
+      <div>
+        <a href="{{ row.url }}" rel="noreferrer">[{{ row.ref }}] {{ row.label }} ↗</a>
+        <small>{% if forloop.first %}Saved{% else %}Search result{% endif %} · {{ row.date }}</small>
+      </div>
+      <strong{% if not row.available %} class="muted"{% endif %}>{{ row.value }}</strong>
+    </div>
+  {% endfor %}
+  {% if not comparison.matched and brief.parent_id %}
+    <a href="{% url 'brief' brief.parent_id %}?panel=compare&amp;source={{ brief.result.sources.0.original_source }}">Change search terms →</a>
+  {% endif %}
+</section>

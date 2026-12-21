@@ -4,7 +4,7 @@
   <a href="https://trendpulseaipro-production.up.railway.app/channels/compare/"><img alt="Launch the live comparison dashboard" src="https://img.shields.io/badge/Live_Demo-6D46C8?style=flat-square&amp;logo=railway&amp;logoColor=white"></a>
   <a href="https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/youtube-refresh.yml"><img alt="YouTube collection workflow status" src="https://img.shields.io/github/actions/workflow/status/shreyashkaushal42111-beep/TrendPulse_AI_Pro/youtube-refresh.yml?branch=main&amp;style=flat-square&amp;label=Collection&amp;logo=githubactions&amp;logoColor=white"></a>
   <a href="#run-locally"><img alt="Python 3.12 or 3.13" src="https://img.shields.io/badge/Python-3.12_%7C_3.13-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
-  <a href="https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/requirements.txt"><img alt="Django 6.1" src="https://img.shields.io/badge/Django-6.1-11664D?style=flat-square&amp;logo=django&amp;logoColor=white"></a>
+  <a href="requirements.txt"><img alt="Django 6.1" src="https://img.shields.io/badge/Django-6.1-11664D?style=flat-square&amp;logo=django&amp;logoColor=white"></a>
   <a href="#project-architecture"><img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-336791?style=flat-square&amp;logo=postgresql&amp;logoColor=white"></a>
   <a href="#data-and-methods"><img alt="YouTube Data API" src="https://img.shields.io/badge/YouTube_Data_API-C02035?style=flat-square&amp;logo=youtube&amp;logoColor=white"></a>
 </p>
@@ -13,7 +13,7 @@
 
 **Which YouTube channel gets the most interaction per view?** Compare up to five channels, see when one popular video skews the average, and ask questions about the uploads behind each chart. You can also explore changing topics in YouTube India or analyze a private YouTube Studio export.
 
-**[Open the live demo](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Download app ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/render-deploy.zip) · [Run locally](#run-locally)
+**[Open the live demo](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Download app ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/main.zip) · [Run locally](#run-locally)
 
 ## Watch the demo
 
@@ -58,7 +58,7 @@ The comparison walkthrough and screenshots use public data captured on December 
 <details>
 <summary><strong>Analyze your own Studio CSV</strong></summary>
 
-Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and choose **Open Studio CSV**. Try the [fictional sample CSV](https://raw.githubusercontent.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/render-deploy/dashboard/static/studio/example-channel.csv) and ask “Compare Jaipur vs Mumbai by views”. The two Jaipur videos total 26,000 views and the two Mumbai videos total 23,800.
+Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and choose **Open Studio CSV**. Try the [fictional sample CSV](https://raw.githubusercontent.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/main/dashboard/static/studio/example-channel.csv) and ask “Compare Jaipur vs Mumbai by views”. The two Jaipur videos total 26,000 views and the two Mumbai videos total 23,800.
 
 For comparisons, choose **Studio CSVs** and open one distinctly named video table per channel. Each file needs `Video title` and `Views`. Add `Video publish time` for weekday filters and `Likes` and `Comments` for interaction rates. The limit is 8 MB and 20,000 rows per file.
 
@@ -105,10 +105,10 @@ flowchart TD
 
 | Component | Implementation |
 | --- | --- |
-| Data collection | [Refresh workflow](.github/workflows/youtube-refresh.yml) · [Scheduled endpoint](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/scheduled_refresh.py) · [Collector](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/youtube_collector.py) |
-| Django and storage | [URL routes](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/urls.py) · [Channel lookup](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/channel_lookup.py) · [Data models](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/api/models.py) |
-| Browser analytics | [Cross-filtering](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/static/studio/channel-data.js) · [Insights](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/static/studio/channel-insights.js) · [Chat analysis](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/static/studio/ask-analysis.js) · [PDF generation](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/dashboard/static/studio/channel-report.js) |
-| Research and ML | [Forecasts](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/ml/forecast.py) · [Research](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/ml/research.py) · [Retrieval](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/ml/vectors.py) |
+| Data collection | [Refresh workflow](.github/workflows/youtube-refresh.yml) · [Scheduled endpoint](dashboard/scheduled_refresh.py) · [Collector](youtube_collector.py) |
+| Django and storage | [URL routes](dashboard/urls.py) · [Channel lookup](dashboard/channel_lookup.py) · [Data models](api/models.py) |
+| Browser analytics | [Cross-filtering](dashboard/static/studio/channel-data.js) · [Insights](dashboard/static/studio/channel-insights.js) · [Chat analysis](dashboard/static/studio/ask-analysis.js) · [PDF generation](dashboard/static/studio/channel-report.js) |
+| Research and ML | [Forecasts](ml/forecast.py) · [Research](ml/research.py) · [Retrieval](ml/vectors.py) |
 
 ## Data and methods
 
@@ -119,12 +119,14 @@ flowchart TD
 
 ## Run locally
 
-Use Python 3.12 or 3.13. The complete Django application lives on [`render-deploy`](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy). The default `main` branch hosts this guide, demo assets and the scheduled refresh workflow.
+Use Python 3.12 or 3.13. The default `main` branch includes the Django application, migrations, dashboards, tests, sample data and deployment configuration.
 
-**Without Git**, [download the application ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/render-deploy.zip), extract it and open a terminal in `TrendPulse_AI_Pro-render-deploy`. **With Git**, run the following commands.
+**Download ZIP** from GitHub’s **Code** menu or [download the complete project](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/main.zip). Extract it and open a terminal in `TrendPulse_AI_Pro-main`.
+
+**Clone with Git** to get the same project and its history.
 
 ```sh
-git clone --branch render-deploy https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro.git
+git clone https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro.git
 cd TrendPulse_AI_Pro
 ```
 
@@ -144,12 +146,12 @@ python manage.py runserver
 
 Open [the local dashboard](http://127.0.0.1:8000/). A fresh installation defaults to SQLite and starts with an empty archive. You can try the sample CSV immediately. To enable public channel lookup and populate the archive, set `YOUTUBE_API_KEY` in the local environment and run `python youtube_collector.py`.
 
-The hosted service runs on Railway with PostgreSQL. See the [application guide](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/render-deploy/README.md#run-locally) for optional models, database configuration and deployment.
+Railway deploys the [`render-deploy` branch](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) with PostgreSQL. GitHub Actions runs the [scheduled refresh](.github/workflows/youtube-refresh.yml) from `main`. See the [application guide](APPLICATION.md#run-locally) for optional models, database configuration and deployment.
 
 <details>
 <summary><strong>Run the dashboard tests</strong></summary>
 
-From the application checkout, run the Django tests with Python and the browser analytics tests with Node.js.
+From the project root, run the Django dashboard tests with Python and the browser analytics tests with Node.js.
 
 ```sh
 python manage.py test dashboard

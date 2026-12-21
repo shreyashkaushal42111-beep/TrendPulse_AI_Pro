@@ -1,0 +1,199 @@
+"use strict";
+
+// All parsing, charts and comparisons use the same normalized rows.
+const CreatorData = (() => {
+    const labels = {
+        views: "Views", likes: "Likes", comments: "Comments", rate: "Interaction rate",
+        hours: "Watch hours", subscribers: "Subscribers", impressions: "Impressions"
+    };
+    const aliases = {
+        title: ["video title", "title", "video name", "video", "content title"],
+        date: ["video publish time", "video publish date", "published at", "publish date",
+            "upload date", "date", "day", "published", "video published at"],
+        views: ["views", "view count", "video views", "total views"],
+        likes: ["likes", "like count", "total likes"],
+        comments: ["comments", "comments added", "comment count", "comments count", "total comments"],
+        hours: ["watch time (hours)", "watch hours", "watch time hours"],
+        subscribers: ["subscribers", "subscribers gained", "net subscribers"],
+        impressions: ["impressions"]
+    };
+    const valid = Number.isFinite;
+    const parseError = "Check the CSV quotes and column separators. Use an English YouTube Studio table export.";
+    function parseRows(text) {
+        text = text.replace(/^\uFEFF/, "").trim();
+        const head = text.split(/\r?\n/,1)[0];
+        const sep = [",",";","\t"].sort((a,b) => head.split(b).length-head.split(a).length)[0];
+        const rows = [];
+        let row = [], field = "", quoted = false;
+        for (let i=0; i<=text.length; i++) {
+            const c = text[i];
+            if (quoted) {
+                if (c === '"') {
+                    if (text[i+1] === '"') {field += '"'; i++;}
+                    else quoted = false;
+                } else field += c;
+            } else if (c === '"' && !field) {
+                quoted = true;
+            } else if (c === sep || c === "\n" || c === "\r" || c === undefined) {
+                row.push(field.trim());
+                field = "";
+                if (row.length > 256) throw new Error("Choose a CSV with at most 256 columns.");
+                if (c !== sep) {
+                    if (row.some(Boolean)) rows.push(row);
+                    row = [];
+                    if (c === "\r" && text[i+1] === "\n") i++;
+                    if (rows.length > 20002) throw new Error("Choose a smaller export with up to 20,000 rows.");
+                }
+            } else field += c;
+        }
+        if (quoted) throw new Error(parseError);
+        return rows;
+    }
+
+    function number(value, key) {
+        if (!value || /^(?:-|—|n\/a|null)$/i.test(value)) return null;
+        const clean = value.trim().toLowerCase();
+        if (!/^-?(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d+)?[kmb]?$/.test(clean))
+            return null;
+        const scale = {k:1000,m:1000000,b:1000000000}[clean.at(-1)] || 1;
+        const n = Number(clean.replace(/,|[kmb]$/g,"")) * scale;
+        if (Math.abs(n)>Number.MAX_SAFE_INTEGER || (n<0 && key!=="subscribers")) return null;
+        return key==="hours" || Number.isInteger(n) ? n : null;
+    }
+
+    function dateKey(value) {
+        if (!value) return "";
+        const iso = value.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ].*)?$/);
+        if (iso) {
+            const key = [iso[1],iso[2].padStart(2,"0"),iso[3].padStart(2,"0")].join("-");
+            const d = new Date(key+"T00:00:00Z");
+            return valid(+d) && d.toISOString().startsWith(key) ? key : "";
+        }
+        // Ambiguous numeric dates are left undated. Studio also exports e.g. Sep 12, 2026.
+        if (!/^(?:[a-z]{3,9} \d{1,2},? \d{4}|\d{1,2} [a-z]{3,9} \d{4})$/i.test(value)) return "";
+        const stamp = Date.parse(value+" UTC");
+        return valid(stamp) ? new Date(stamp).toISOString().slice(0,10) : "";
+    }
+
+    function importCSV(text) {
+        const [raw,...lines] = parseRows(text);
+        if (!raw || !lines.length) throw new Error("Include a header and at least one data row.");
+        const header = raw.map(cell => cell.toLowerCase().replace(/[_\s]+/g," ").trim());
+        const keys = {};
+        for (const [key,list] of Object.entries(aliases)) {
+            const name = list.find(n=>header.includes(n));
+            keys[key] = header.indexOf(name);
+            if (name && keys[key] !== header.lastIndexOf(name))
+                throw new Error("Duplicate header: "+name+". Keep one column per metric.");
+        }
+        const daily = keys.title < 0;
+        if (keys.views<0 || (daily && keys.date<0))
+            throw new Error("Include Views and either Video title or Date. Use the English Table data or Totals export.");
+        const id = header.indexOf("content");
+        const rows = [];
+        let skipped = 0, totals = 0;
+        for (const line of lines) {
+            if (line.length !== header.length) throw new Error(parseError);
+            const title = line[keys.title] || "";
+            const rawDate = line[keys.date];
+            if (/^(grand )?total(s)?$/i.test(line[id] || title || rawDate || "")) {
+                totals++;
+                continue;
+            }
+            const date = dateKey(rawDate);
+            const entry = {title:daily ? date : title,date,history:[]};
+            for (const key of Object.keys(labels)) {
+                if (key!=="rate") entry[key]=number(line[keys[key]],key);
+            }
+            if (!entry.title || !valid(entry.views)) {skipped++; continue;}
+            rows.push(entry);
+        }
+        if (!rows.length) throw new Error("No usable rows. Check video titles, numeric Views and dates such as 2026-12-01.");
+        if (rows.length>20000) throw new Error("Choose up to 20,000 data rows.");
+        if (daily && new Set(rows.map(r=>r.date)).size!==rows.length)
+            throw new Error("There are repeated dates. Use the daily Totals file or a table with Video title.");
+        return {rows, daily, skipped, totals};
+    }
+
+    function rate(row) {
+        if (!(row.views>0) || !valid(row.likes) || !valid(row.comments)) return null;
+        return 100*(row.likes+row.comments)/row.views;
+    }
+    function value(row,key) {
+        return key==="rate" ? rate(row) : row[key];
+    }
+    function summary(rows,key) {
+        const subset = rows.filter(r=>valid(value(r,key)));
+        const count = subset.length;
+        if (!count) return {amount:null,count};
+        const sum = k => subset.reduce((s,r)=>s+r[k],0);
+        const amount = key==="rate" ? 100*(sum("likes")+sum("comments"))/sum("views") : sum(key);
+        return {amount,count};
+    }
+    function ranking(rows,key) {
+        return rows.filter(r=>valid(value(r,key))).sort((a,b)=>value(b,key)-value(a,key));
+    }
+    function selectRows(rows, query, days) {
+        const q = query.trim().toLowerCase();
+        const latest = rows.reduce((latest,r)=>r.date>latest ? r.date : latest,"");
+        const start = days && latest ? Date.parse(latest)-(days-1)*86400000 : null;
+        return rows.filter(r=>r.title.toLowerCase().includes(q) &&
+            (start===null || (r.date && Date.parse(r.date)>=start)));
+    }
+    // Peer baseline from the five closest view counts. Exclude the target,
+    // require similar reach and use the median so a single large reaction cannot dominate.
+    function peers(rows,target) {
+        if (!valid(rate(target)) || target.views<100) return null;
+        const neighbors = rows.filter(r=>r!==target && valid(rate(r)) && r.views>=100 &&
+            r.views>=target.views/2 && r.views<=target.views*2)
+            .sort((a,b)=>Math.abs(Math.log(a.views/target.views))-Math.abs(Math.log(b.views/target.views))).slice(0,5);
+        if (neighbors.length<3) return null;
+        const values = neighbors.map(rate).sort((a,b)=>a-b);
+        const mid = Math.floor(values.length/2);
+        const median = (values[mid]+values[values.length-1-mid])/2;
+        return {median, count:values.length, gap:rate(target)-median};
+    }
+
+    // Compare repeated title terms with the other uploads. A one-off success
+    // cannot form a group, and repeated words in one title count only once.
+    function titleSignal(rows) {
+        const eligible = rows.filter(r=>valid(rate(r)) && r.views>=100);
+        if (eligible.length < 6) return null;
+        const ignored = new Set("and the how this from with for your all today part full live video videos new official shorts you episode sample".split(" "));
+        const groups = new Map();
+        let total=0;
+        for (const row of eligible) {
+            const tokens = row.title.normalize("NFKC").toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) || [];
+            const engagement=rate(row);
+            total+=engagement;
+            for (const word of new Set(tokens)) {
+                if (word.length<3 || ignored.has(word) || /^\d+$/.test(word)) continue;
+                const group=groups.get(word) || {sum:0,count:0};
+                group.count++;
+                group.sum+=engagement;
+                groups.set(word,group);
+            }
+        }
+        let best=null;
+        for (const [term,{sum,count}] of groups) {
+            const rest=eligible.length-count;
+            if (count<3 || rest<3) continue;
+            const avg=sum/count, other=(total-sum)/rest;
+            // Shrink differences for smaller groups when ordering candidates.
+            const score=(avg-other)/(1+3/count+3/rest);
+            if (score>0.01 && (!best || score>best.score)) best={term,count,rest,avg,other,score};
+        }
+        return best;
+    }
+    function csv(rows,keys,daily=false) {
+        const field = v => {
+            if (valid(v)) return String(+v.toFixed(5));
+            const s = String(v??"");
+            return '"' + (/^\s*[=+\-@]/.test(s) ? "'" : "") + s.replaceAll('"','""') + '"';
+        };
+        const head = [...(daily?[]:["Video title"]),"Date",...keys.map(k=>labels[k])];
+        return "\uFEFF"+[head.join(","),...rows.map(r=>[...(daily?[]:[r.title]),r.date,...keys.map(k=>value(r,k))].map(field).join(","))].join("\r\n");
+    }
+    return {labels,importCSV,dateKey,rate,value,summary,ranking,selectRows,peers,titleSignal,csv};
+})();
+if (typeof module !== "undefined") module.exports=CreatorData;

@@ -1,0 +1,108 @@
+{% extends "studio/base.html" %}
+{% block title %}24-hour growth · TrendPulse AI{% endblock %}
+{% block content %}
+<p class="eyebrow"><a href="{% url 'discover' %}?view=videos">← Explore videos</a> / YouTube India</p>
+<div class="growth-head">
+  <h1>24-hour growth</h1>
+  {% if report %}
+    <div class="picks" role="navigation" aria-label="Baseline collection">
+      {% if older %}<a href="?snapshot={{ older }}">← Earlier</a>{% endif %}
+      <form class="growth-jump" method="get">
+        <select name="snapshot" aria-label="Recent baseline collections">
+          {% for pk,when in recent %}
+            <option value="{{ pk }}"{% if pk == report.snapshot %} selected{% endif %}>{{ when|date:"d M Y, H:i T" }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit">Open</button>
+      </form>
+      {% if newer %}<a href="?snapshot={{ newer }}">Later →</a>{% endif %}
+    </div>
+  {% endif %}
+</div>
+{% if error %}
+  <p class="notice" role="alert">{{ error }}</p>
+  <a href="{% url 'growth-outcomes' %}">Open default window</a>
+  {% if baseline %} · <a href="?snapshot={{ baseline|urlencode }}">Reopen baseline</a>{% endif %}
+{% elif not report %}
+  <section class="panel focus-panel"><h2>Awaiting the first collection</h2>
+    <p>The first saved YouTube India list will establish a baseline. Measured results need a second capture 18 to 30 hours later.</p>
+  </section>
+{% else %}
+<section class="panel growth-panel" aria-label="Collection evidence">
+  <div class="growth-dates">
+    <div><small>Baseline · {{ report.total }} videos</small>
+      <a href="{% url 'collection-shifts' %}?snapshot={{ report.snapshot }}"><time datetime="{{ report.as_of }}">{{ start|date:"d M Y, H:i T" }}</time> ↗</a>
+    </div>
+    {% if end %}
+      <div><small>After {{ report.elapsed_hours }} h · {{ report.followup_size }} videos</small>
+        <a href="{% url 'collection-shifts' %}?snapshot={{ report.followup }}"><time datetime="{{ report.followup_at }}">{{ end|date:"d M Y, H:i T" }}</time> ↗</a>
+      </div>
+    {% else %}
+      <div><small>{% if report.closed %}No follow-up · window closed{% else %}Pending · window closes{% endif %}</small>
+        <time datetime="{{ report.closes_at }}">{{ closes|date:"d M Y, H:i T" }}</time>
+      </div>
+    {% endif %}
+  </div>
+  {% if report.closed %}
+    <dl class="growth-stats">
+      <div><dt>Measured</dt><dd>{{ report.measured }} / {{ report.total }}</dd></div>
+      <div><dt>Coverage</dt><dd>{% if report.coverage_pct != None %}{{ report.coverage_pct }}%{% else %}—{% endif %}</dd></div>
+      <div><dt>Met both</dt><dd>{% if report.measured %}{{ report.met }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Unknown</dt><dd>{{ report.unknown }}</dd></div>
+    </dl>
+    {% if report.measured %}
+      <div class="growth-bar" aria-hidden="true">
+        <span style="flex-grow:{{ report.met }}"></span>
+        <span style="flex-grow:{{ report.below }}"></span>
+        <span style="flex-grow:{{ report.unknown }}"></span>
+      </div>
+      <div class="growth-key">
+        <span>{{ report.met }} met both</span>
+        <span>{{ report.below }} below</span>
+        <span>{{ report.unknown }} unknown</span>
+      </div>
+    {% endif %}
+    <p class="growth-note">At least {{ report.min_gain|floatformat:"0g" }} extra views and {{ report.multiplier }}× the baseline or more.</p>
+    {% if not report.measured %}<small>No comparable view counts. See the reasons below.</small>
+    {% elif report.unknown %}<small>Some videos may leave the list. Unknown outcomes are excluded from the comparison.</small>{% endif %}
+  {% else %}
+    <p>Waiting for the full 30-hour window before choosing the nearest capture to 24 hours.</p>
+  {% endif %}
+  <details class="growth-method"><summary>How we match videos</summary>
+    <p>We use one follow-up list for all baseline IDs, within 18–30 hours. An equal distance favours the earlier list. Missing videos, missing counts and falling counters remain unknown. The figures describe this list, not future performance.</p>
+    {% for item in report.statuses %}<div>{{ item.reason }} · {{ item.count }}</div>{% endfor %}
+  </details>
+</section>
+{% if report.total %}
+<section class="panel growth-panel" aria-label="Baseline videos">
+  <div class="growth-head">
+    {% if selected_video %}<a href="{{ permalink }}">← All baseline videos</a>
+    {% elif report.closed %}
+      <div class="switch" role="navigation" aria-label="Filter outcomes">
+        {% for key,label in filters %}<a href="{{ permalink }}&amp;outcome={{ key }}"{% if active == key %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+      </div>
+    {% else %}<h2>Baseline videos</h2>{% endif %}
+    {% if report.closed %}{% include "studio/growth_action.html" %}{% endif %}
+  </div>
+  {% for row in items %}
+    <details class="growth-row" {% if selected_video %}open{% endif %}>
+      <summary>
+        <span class="growth-title">{{ row.title }}</span>
+        <span class="growth-result {{ row.status }}">{% if row.view_gain != None %}+{{ row.view_gain|floatformat:"0g" }} views · {% endif %}{{ row.reason }}</span>
+      </summary>
+      <p>{{ row.channel }} · Baseline views {{ row.views|default_if_none:"unavailable" }}{% if end %} → Follow-up views {{ row.followup_views|default_if_none:"unavailable" }}{% endif %}</p>
+      <a href="{{ row.url }}" rel="noreferrer">YouTube ↗</a>
+      {% if not selected_video %} · <a href="{{ permalink }}&amp;video={{ row.video_id|urlencode }}">View this evidence →</a>{% endif %}
+    </details>
+  {% empty %}<p>No videos match this filter. <a href="{{ permalink }}">See all videos</a></p>{% endfor %}
+  {% if items.has_other_pages %}
+    <div class="pager">
+      {% if items.has_previous %}<a href="{{ permalink }}&amp;outcome={{ active }}&amp;page={{ items.previous_page_number }}">← Previous</a>{% endif %}
+      <span>{{ items.number }} / {{ items.paginator.num_pages }}</span>
+      {% if items.has_next %}<a href="{{ permalink }}&amp;outcome={{ active }}&amp;page={{ items.next_page_number }}">Next →</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

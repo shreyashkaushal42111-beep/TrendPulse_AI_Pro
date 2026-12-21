@@ -1,0 +1,17 @@
+{% extends "studio/base.html" %}{% block content %}
+{% if selected %}
+<p class="eyebrow"><a href="{% url 'video-themes' %}">← Video themes</a></p>
+<h1 class="detail-title">{{ selected.label }}</h1>
+<p class="muted">{{ selected.count }} semantically related videos in the indexed collection.</p>
+<section class="panel"><h2>Videos in this theme</h2>
+{% for v in results %}<a class="rowlink" href="{% url 'video-detail' v.pk %}"><b>{{ v.title }}</b><small>{{ v.channel }} ↗</small></a>{% endfor %}
+{% else %}
+<p class="eyebrow"><a href="{% url 'discover' %}">← Explore topics</a></p><h1>Video themes</h1>
+<p class="muted">Explore groups of videos with similar titles and metadata.</p>
+<form class="filters"><input aria-label="Find a theme" name="q" value="{{ q }}" placeholder="Find a theme or video"><button>Search</button></form>
+<section class="panel"><div class="section-head"><h2>Themes</h2>{% if catalog %}<small>{{ catalog.indexed }} indexed videos</small>{% endif %}</div>
+{% for group in results %}<a class="rowlink" href="{% url 'video-theme' group.id %}"><div><b>{{ group.label }}</b><br><small>{{ group.example|truncatechars:88 }}</small></div><span>{{ group.count }} videos ↗</span></a>
+{% empty %}<p>{% if catalog %}No matching video groups in this index.{% else %}Themes will appear after the video index is built.{% endif %}</p>{% endfor %}
+{% endif %}
+{% if results.has_other_pages %}<div class="pager">{% if results.has_previous %}<a href="?q={{ q|urlencode }}&amp;page={{ results.previous_page_number }}">← Previous</a>{% endif %}<span>{{ results.number }} / {{ results.paginator.num_pages }}</span>{% if results.has_next %}<a href="?q={{ q|urlencode }}&amp;page={{ results.next_page_number }}">Next →</a>{% endif %}</div>{% endif %}
+</section>{% endblock %}

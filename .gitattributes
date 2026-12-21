@@ -1,2 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+dashboard/static/studio/comparison-sheet.pdf binary
+dashboard/static/studio/vendor/pdf-lib.min.js -text -diff

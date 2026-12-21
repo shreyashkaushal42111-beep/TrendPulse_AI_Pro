@@ -1,0 +1,705 @@
+
+{% extends 'dashboard/base.html' %}
+
+{% block content %}
+
+<style>
+    :root {
+        --tp-bg: #f4f7fb;
+        --tp-card: #ffffff;
+        --tp-primary: #635bff;
+        --tp-text: #20243a;
+        --tp-muted: #788197;
+        --tp-border: #e9edf5;
+    }
+
+    body {
+        background: var(--tp-bg);
+    }
+
+    .tp-dashboard {
+        padding: 24px;
+        color: var(--tp-text);
+    }
+
+    .tp-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 25px;
+    }
+
+    .tp-header h2 {
+        font-weight: 800;
+        margin: 0;
+    }
+
+    .tp-subtitle {
+        color: var(--tp-muted);
+        margin-top: 5px;
+    }
+
+    .tp-card {
+        background: var(--tp-card);
+        border: 1px solid var(--tp-border);
+        border-radius: 16px;
+        padding: 22px;
+        height: 100%;
+        box-shadow: 0 5px 20px rgba(35, 45, 80, .04);
+    }
+
+    .tp-kpi-label {
+        color: var(--tp-muted);
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .tp-kpi-value {
+        font-size: clamp(22px, 3vw, 30px);
+        font-weight: 800;
+        margin-top: 12px;
+        overflow-wrap: anywhere;
+    }
+
+    .tp-kpi-icon {
+        width: 43px;
+        height: 43px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 12px;
+        font-size: 21px;
+        background: #efedff;
+    }
+
+    .tp-section-title {
+        font-size: 19px;
+        font-weight: 750;
+        margin-bottom: 5px;
+    }
+
+    .tp-section-subtitle {
+        color: var(--tp-muted);
+        font-size: 13px;
+        margin-bottom: 20px;
+    }
+
+    .tp-chart-box {
+        position: relative;
+        height: 290px;
+    }
+
+    .tp-video {
+        border: 1px solid var(--tp-border);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fff;
+        height: 100%;
+        transition: .2s;
+    }
+
+    .tp-video:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 22px rgba(35,45,80,.09);
+    }
+
+    .tp-video img {
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: #eee;
+    }
+
+    .tp-video-content {
+        padding: 15px;
+    }
+
+    .tp-video-title {
+        font-size: 14px;
+        font-weight: 700;
+        min-height: 42px;
+        line-height: 1.5;
+    }
+
+    .tp-video-meta {
+        color: var(--tp-muted);
+        font-size: 12px;
+        margin-top: 8px;
+    }
+
+    .tp-table th {
+        font-size: 12px;
+        color: var(--tp-muted);
+        text-transform: uppercase;
+        white-space: nowrap;
+    }
+
+    .tp-table td {
+        vertical-align: middle;
+        font-size: 13px;
+    }
+
+    .tp-badge {
+        padding: 6px 10px;
+        border-radius: 20px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-block;
+    }
+
+    .tp-rising { background: #dcfce7; color: #15803d; }
+    .tp-declining { background: #fee2e2; color: #b91c1c; }
+    .tp-peak { background: #fef3c7; color: #92400e; }
+    .tp-emerging { background: #dbeafe; color: #1d4ed8; }
+    .tp-stable { background: #e5e7eb; color: #374151; }
+
+    .tp-prediction-value {
+        font-size: 25px;
+        font-weight: 800;
+        margin-top: 8px;
+    }
+
+    .tp-recommendation {
+        border: 1px solid var(--tp-border);
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+
+    .tp-empty {
+        color: var(--tp-muted);
+        text-align: center;
+        padding: 30px 10px;
+    }
+
+    @media(max-width: 768px) {
+        .tp-dashboard { padding: 14px; }
+        .tp-card { padding: 17px; }
+    }
+</style>
+
+<div class="container-fluid tp-dashboard">
+
+    <!-- HEADER -->
+
+    <div class="tp-header">
+        <div>
+            <h2>TrendPulse AI</h2>
+            <div class="tp-subtitle">
+                YouTube Trend Intelligence & AI Analytics Dashboard
+            </div>
+        </div>
+
+        <form method="POST">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary px-4">
+                ↻ Refresh Live Data
+            </button>
+        </form>
+    </div>
+
+    <!-- DJANGO MESSAGES -->
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- KPI CARDS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="tp-card">
+                <div class="d-flex justify-content-between">
+                    <div class="tp-kpi-label">Videos Collected</div>
+                    <div class="tp-kpi-icon">▶️</div>
+                </div>
+                <div class="tp-kpi-value">{{ total_videos }}</div>
+                <div class="tp-video-meta">Latest collection batch</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="tp-card">
+                <div class="d-flex justify-content-between">
+                    <div class="tp-kpi-label">Total Views</div>
+                    <div class="tp-kpi-icon">👁️</div>
+                </div>
+                <div class="tp-kpi-value tp-number">{{ total_views }}</div>
+                <div class="tp-video-meta">Views of collected videos</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="tp-card">
+                <div class="d-flex justify-content-between">
+                    <div class="tp-kpi-label">Total Likes</div>
+                    <div class="tp-kpi-icon">❤️</div>
+                </div>
+                <div class="tp-kpi-value tp-number">{{ total_likes }}</div>
+                <div class="tp-video-meta">Likes of collected videos</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="tp-card">
+                <div class="d-flex justify-content-between">
+                    <div class="tp-kpi-label">Total Comments</div>
+                    <div class="tp-kpi-icon">💬</div>
+                </div>
+                <div class="tp-kpi-value tp-number">{{ total_comments }}</div>
+                <div class="tp-video-meta">Comments of collected videos</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- LIVE VIDEOS -->
+
+    <div class="tp-card mb-4">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+                <div class="tp-section-title">🔥 Live Trending YouTube Videos</div>
+                <div class="tp-section-subtitle">
+                    Latest videos collected from YouTube India
+                </div>
+            </div>
+
+            <span class="badge bg-success">Latest Collection</span>
+        </div>
+
+        <div class="row g-3">
+
+            {% for video in recent_videos %}
+
+                <div class="col-12 col-sm-6 col-lg-4 col-xl-3">
+
+                    <div class="tp-video">
+
+                        <a href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer">
+                            <img
+                                src="https://i.ytimg.com/vi/{{ video.video_id }}/hqdefault.jpg"
+                                alt="{{ video.title }}"
+                                loading="lazy"
+                            >
+                        </a>
+
+                        <div class="tp-video-content">
+
+                            <div class="tp-video-title">
+                                {{ video.title|truncatechars:75 }}
+                            </div>
+
+                            <div class="tp-video-meta">
+                                📺 {{ video.channel_name|truncatechars:35 }}
+                            </div>
+
+                            <div class="d-flex justify-content-between flex-wrap gap-2 mt-3">
+                                <small>👁️ <span class="tp-number">{{ video.views }}</span></small>
+                                <small>❤️ <span class="tp-number">{{ video.likes }}</span></small>
+                                <small>💬 <span class="tp-number">{{ video.comments_count }}</span></small>
+                            </div>
+
+                            <div class="mt-3">
+                                {% if video.sentiment_label == "positive" %}
+                                    <span class="tp-badge tp-rising">Positive</span>
+                                {% elif video.sentiment_label == "negative" %}
+                                    <span class="tp-badge tp-declining">Negative</span>
+                                {% else %}
+                                    <span class="tp-badge tp-stable">Neutral</span>
+                                {% endif %}
+                            </div>
+
+                            <a href="{{ video.video_url }}" target="_blank" rel="noopener noreferrer"
+                               class="btn btn-sm btn-outline-primary w-100 mt-3">
+                                Watch Video ↗
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="col-12">
+                    <div class="tp-empty">
+                        No recently collected videos found.
+                        Click Refresh Live Data to collect videos.
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <!-- CHARTS -->
+
+    <div class="row g-3 mb-4">
+
+        <div class="col-12 col-lg-7">
+            <div class="tp-card">
+                <div class="tp-section-title">📈 Top Trending Keywords</div>
+                <div class="tp-section-subtitle">
+                    Most frequently detected keywords
+                </div>
+                <div class="tp-chart-box">
+                    <canvas id="trendsChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+            <div class="tp-card">
+                <div class="tp-section-title">🎯 Sentiment Analysis</div>
+                <div class="tp-section-subtitle">
+                    Distribution of positive, neutral and negative sentiment
+                </div>
+                <div class="tp-chart-box">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AI PREDICTION -->
+
+    <div class="tp-card mb-4">
+
+        <div class="tp-section-title">🤖 AI Trend Prediction</div>
+        <div class="tp-section-subtitle">
+            Latest prediction stored in the database
+        </div>
+
+        {% if latest_prediction %}
+
+            <div class="row g-3">
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="tp-kpi-label">Prediction Keyword</div>
+                    <div class="tp-prediction-value" id="predictionKeyword">
+                        {{ latest_prediction.keyword }}
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="tp-kpi-label">Predicted Engagement</div>
+                    <div class="tp-prediction-value tp-number" id="predictedEngagement">
+                        {{ latest_prediction.predicted_engagement }}
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="tp-kpi-label">Viral Probability</div>
+                    <div class="tp-prediction-value" id="viralProbability">
+                        {{ latest_prediction.viral_probability|floatformat:2 }}%
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-6 col-xl-3">
+                    <div class="tp-kpi-label">Confidence Score</div>
+                    <div class="tp-prediction-value" id="confidenceScore">
+                        {{ latest_prediction.confidence_score|floatformat:2 }}%
+                    </div>
+                </div>
+
+            </div>
+
+        {% else %}
+
+            <div class="tp-empty">
+                <div style="font-size:35px;">🤖</div>
+                <h5 class="mt-2">No prediction available</h5>
+                <p class="mb-0">
+                    Prediction data will appear here when a prediction is saved in the database.
+                </p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+    <!-- TREND INTELLIGENCE -->
+
+    <div class="tp-card mb-4">
+
+        <div class="tp-section-title">📊 Trend Intelligence</div>
+        <div class="tp-section-subtitle">
+            Growth rate, momentum index and trend lifecycle analysis
+        </div>
+
+        <div class="table-responsive">
+
+            <table class="table table-hover tp-table align-middle">
+
+                <thead>
+                    <tr>
+                        <th>Keyword</th>
+                        <th>Frequency</th>
+                        <th>Growth Rate</th>
+                        <th>Momentum</th>
+                        <th>Lifecycle</th>
+                        <th>Snapshots</th>
+                        <th>Viral Score</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in trend_intelligence %}
+
+                        <tr>
+
+                            <td><strong>{{ item.keyword }}</strong></td>
+
+                            <td>{{ item.frequency }}</td>
+
+                            <td>
+                                {% if item.growth_rate > 0 %}
+                                    <span class="text-success fw-bold">
+                                        +{{ item.growth_rate|floatformat:2 }}%
+                                    </span>
+                                {% elif item.growth_rate < 0 %}
+                                    <span class="text-danger fw-bold">
+                                        {{ item.growth_rate|floatformat:2 }}%
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">0%</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ item.momentum_index|floatformat:1 }}/100</td>
+
+                            <td>
+                                {% if item.lifecycle == "Rising" %}
+                                    <span class="tp-badge tp-rising">Rising</span>
+                                {% elif item.lifecycle == "Declining" %}
+                                    <span class="tp-badge tp-declining">Declining</span>
+                                {% elif item.lifecycle == "Peak" %}
+                                    <span class="tp-badge tp-peak">Peak</span>
+                                {% elif item.lifecycle == "Emerging" %}
+                                    <span class="tp-badge tp-emerging">Emerging</span>
+                                {% else %}
+                                    <span class="tp-badge tp-stable">{{ item.lifecycle }}</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ item.snapshots }}</td>
+
+                            <td>{{ item.viral_score }}</td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">
+                                No trend intelligence data available yet.
+                            </td>
+                        </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+    <!-- AI RECOMMENDATIONS -->
+
+    <div class="tp-card mb-4">
+
+        <div class="tp-section-title">💡 AI Content Recommendations</div>
+        <div class="tp-section-subtitle">
+            Content ideas based on the currently trending keywords
+        </div>
+
+        <div class="row g-3">
+
+            {% for item in recommendations %}
+
+                <div class="col-12 col-md-6">
+
+                    <div class="tp-recommendation">
+
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong>{{ item.keyword }}</strong>
+                            <span class="tp-badge tp-emerging">
+                                Viral Score: {{ item.viral_score }}
+                            </span>
+                        </div>
+
+                        <div class="tp-video-meta mt-2">
+                            Frequency: {{ item.frequency }}
+                            &nbsp; | &nbsp;
+                            Growth: {{ item.growth_rate|floatformat:2 }}%
+                        </div>
+
+                        <p class="mt-3 mb-0">
+                            💡 {{ item.idea }}
+                        </p>
+
+                    </div>
+
+                </div>
+
+            {% empty %}
+
+                <div class="col-12">
+                    <div class="tp-empty">
+                        No recommendations available yet.
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+    <div class="text-center text-muted small py-3">
+        TrendPulse AI · YouTube Trend Intelligence Dashboard
+    </div>
+
+</div>
+
+<!-- CHART DATA AND INITIALIZATION -->
+
+{{ trends_labels|json_script:"trend-labels-data" }}
+{{ trends_data|json_script:"trend-values-data" }}
+{{ sentiment_labels|json_script:"sentiment-labels-data" }}
+{{ sentiment_values|json_script:"sentiment-values-data" }}
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // Format large numbers
+    document.querySelectorAll(".tp-number").forEach(function (element) {
+        const raw = element.textContent.trim().replace(/,/g, "");
+        const number = Number(raw);
+
+        if (raw !== "" && Number.isFinite(number)) {
+            element.textContent = new Intl.NumberFormat("en-IN", {
+                notation: "compact",
+                maximumFractionDigits: 2
+            }).format(number);
+        }
+    });
+
+    // Read Django JSON data
+    const trendLabels = JSON.parse(
+        document.getElementById("trend-labels-data").textContent
+    );
+
+    const trendValues = JSON.parse(
+        document.getElementById("trend-values-data").textContent
+    );
+
+    const sentimentLabels = JSON.parse(
+        document.getElementById("sentiment-labels-data").textContent
+    );
+
+    const sentimentValues = JSON.parse(
+        document.getElementById("sentiment-values-data").textContent
+    );
+
+    // Check Chart.js
+    if (typeof Chart === "undefined") {
+        console.error("Chart.js could not be loaded.");
+        return;
+    }
+
+    // Trending Keywords Chart
+    const trendsCanvas = document.getElementById("trendsChart");
+
+    if (trendsCanvas) {
+        new Chart(trendsCanvas, {
+            type: "bar",
+            data: {
+                labels: trendLabels,
+                datasets: [{
+                    label: "Keyword Frequency",
+                    data: trendValues,
+                    backgroundColor: [
+                        "#635bff",
+                        "#827aff",
+                        "#a49eff",
+                        "#b8b3ff",
+                        "#d0ccff",
+                        "#5148d9",
+                        "#766ff0",
+                        "#938df7",
+                        "#b0abfa",
+                        "#cbc8ff"
+                    ],
+                    borderRadius: 7,
+                    borderSkipped: false
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: { precision: 0 }
+                    }
+                }
+            }
+        });
+    }
+
+    // Sentiment Doughnut Chart
+    const sentimentCanvas = document.getElementById("sentimentChart");
+
+    if (sentimentCanvas) {
+        new Chart(sentimentCanvas, {
+            type: "doughnut",
+            data: {
+                labels: sentimentLabels,
+                datasets: [{
+                    data: sentimentValues,
+                    backgroundColor: [
+                        "#16a34a",
+                        "#f59e0b",
+                        "#ef4444"
+                    ],
+                    borderWidth: 2,
+                    borderColor: "#ffffff"
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: "bottom"
+                    }
+                },
+                cutout: "65%"
+            }
+        });
+    }
+
+});
+</script>
+
+{% endblock %}
