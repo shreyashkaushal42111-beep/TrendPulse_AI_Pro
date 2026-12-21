@@ -146,18 +146,17 @@ python manage.py runserver
 
 Open [the local dashboard](http://127.0.0.1:8000/). A fresh installation defaults to SQLite and starts with an empty archive. You can try the sample CSV immediately. To enable public channel lookup and populate the archive, set `YOUTUBE_API_KEY` in the local environment and run `python youtube_collector.py`.
 
-Push to `main` to deploy. [Deploy to Railway](.github/workflows/railway-deploy.yml) automatically advances `render-deploy` to the same commit. Railway builds the app and checks [its health endpoint](https://trendpulseaipro-production.up.railway.app/health/) before switching traffic. See the [deployment guide](APPLICATION.md#automatic-deployments) for verification and recovery. The [YouTube refresh](.github/workflows/youtube-refresh.yml) runs separately.
+Every push to `main` starts [Deploy to Railway](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/railway-deploy.yml). GitHub runs the dashboard tests and checks Django against a temporary PostgreSQL database. It also builds static assets and loads the main pages through Gunicorn. Only the latest commit that passes both jobs can advance `render-deploy`. Railway then builds the release and checks [the health endpoint](https://trendpulseaipro-production.up.railway.app/health/). See the [deployment guide](APPLICATION.md#automatic-deployments) for recovery. The [YouTube refresh](.github/workflows/youtube-refresh.yml) runs separately.
 
 <details>
 <summary><strong>Run the dashboard tests</strong></summary>
 
-From the project root, run the Django dashboard tests with Python and the browser analytics tests with Node.js.
+From the project root, run the Django and dashboard suites with Python and Node.js 24.
 
 ```sh
-python manage.py test dashboard
-node --test dashboard/assistant.test.cjs dashboard/channel-compare.test.cjs dashboard/channel-report.test.cjs
-node dashboard/pulse.test.cjs
-node dashboard/creator.test.cjs
+python manage.py makemigrations --check --dry-run
+python manage.py test --noinput
+node --test "dashboard/*.test.cjs"
 ```
 
 </details>

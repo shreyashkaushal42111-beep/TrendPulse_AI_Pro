@@ -116,9 +116,18 @@ For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-sepa
 
 ## Automatic deployments
 
-Push or merge into `main`. The [Deploy to Railway workflow](.github/workflows/railway-deploy.yml) advances `render-deploy` to the same commit using GitHub's temporary token. Railway watches that branch and builds the service using `railway.toml`. No Railway credentials are stored in GitHub Actions.
+Push or merge into `main`. The [Deploy to Railway workflow](.github/workflows/railway-deploy.yml) runs two required jobs in parallel. Manual runs from `main` use the same checks.
 
-1. Check **Actions → Deploy to Railway** for the branch update. A successful workflow means the source is ready for Railway to build.
+| Job | Checks |
+| --- | --- |
+| Dashboard tests | Node.js 24 checks script syntax and runs every dashboard test file, including CSV analysis, chat, comparisons and PDF export. |
+| Django tests and production startup | Python 3.12 installs the production dependencies, checks migrations, migrates a fresh PostgreSQL database and runs the full Django suite. With debugging off, the job collects static files, starts Gunicorn and checks health, overview, discovery, channel analytics and comparison pages. |
+
+Both jobs have read-only repository access. They use a temporary database and need no production secrets. If either fails, is skipped or is cancelled, the deployment branch stays unchanged. Inspect the failed step under **Actions → Deploy to Railway**, fix the problem and push again. Retry a transient failure from the same run.
+
+Only **Update Railway source** can advance `render-deploy`. It checks that the tested commit is still the tip of `main` before updating the branch with GitHub's temporary token. Railway watches that branch and builds the service using `railway.toml`. Direct pushes to `render-deploy` bypass these checks, so make changes through `main`.
+
+1. Check **Actions → Deploy to Railway → Update Railway source** for the deployed commit. Superseded commits are skipped.
 2. Check the Railway status on the same commit for the deployment result. Open [Health](https://trendpulseaipro-production.up.railway.app/health/) and [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) to verify the app.
 3. If the branch update fails, retry **Run workflow** on `main`. The workflow skips outdated commits and refuses to overwrite independent changes on `render-deploy`. Merge any such changes into `main` first. If the branches already match and the build failed, check Railway's logs and redeploy there or push a fix to `main`.
 
