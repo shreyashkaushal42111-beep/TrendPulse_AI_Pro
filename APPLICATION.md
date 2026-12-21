@@ -114,6 +114,16 @@ Remove-Item Env:TRENDPULSE_SQLITE
 
 For deployment, set a stable random `SECRET_KEY`, `DEBUG=false` and a comma-separated `ALLOWED_HOSTS` list. Serve HTTPS, run `python manage.py check --deploy`, migrate the target database and run `python manage.py collectstatic --noinput`. Serve `staticfiles/` at `/static/` and use the `trendpulse.wsgi:application` entry point. The development server is for local use.
 
+## Automatic deployments
+
+Push or merge into `main`. The [Deploy to Railway workflow](.github/workflows/railway-deploy.yml) advances `render-deploy` to the same commit using GitHub's temporary token. Railway watches that branch and builds the service using `railway.toml`. No Railway credentials are stored in GitHub Actions.
+
+1. Check **Actions → Deploy to Railway** for the branch update. A successful workflow means the source is ready for Railway to build.
+2. Check the Railway status on the same commit for the deployment result. Open [Health](https://trendpulseaipro-production.up.railway.app/health/) and [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) to verify the app.
+3. If the branch update fails, retry **Run workflow** on `main`. The workflow skips outdated commits and refuses to overwrite independent changes on `render-deploy`. Merge any such changes into `main` first. If the branches already match and the build failed, check Railway's logs and redeploy there or push a fix to `main`.
+
+Keep application changes on `main`. To roll back a change, revert it on `main` and push the revert. Review database migration compatibility before rolling back.
+
 ## Railway Free with Neon PostgreSQL
 
 Use an empty Free project with one GitHub service. Grant access only to this repository and select `render-deploy`. Check that the account permits outbound connections to Neon. Stay on the no-card tier and do not add paid resources. Free compute can sleep or pause at the usage limit.

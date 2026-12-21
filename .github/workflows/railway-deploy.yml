@@ -1,0 +1,38 @@
+name: Deploy to Railway
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    if: github.repository == 'shreyashkaushal42111-beep/TrendPulse_AI_Pro' && github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Fast-forward the branch watched by Railway
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/git"
+          latest=$(gh api "$api/ref/heads/main" --jq .object.sha)
+          if [[ "$GITHUB_SHA" != "$latest" ]]; then
+            echo "Skipping a superseded main commit."
+            exit 0
+          fi
+          current=$(gh api "$api/ref/heads/render-deploy" --jq .object.sha)
+          if [[ "$current" == "$latest" ]]; then
+            echo "The Railway source branch is already current."
+            exit 0
+          fi
+          # A concurrent push or independent deployment must never be overwritten.
+          deployed=$(gh api --method PATCH "$api/refs/heads/render-deploy" \
+            -f sha="$latest" -F force=false --jq .object.sha)
+          [[ "$deployed" == "$latest" ]]
+          echo "Railway source updated to $deployed. Check the Railway status on this commit for the build result."

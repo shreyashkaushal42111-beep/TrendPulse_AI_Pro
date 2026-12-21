@@ -146,7 +146,7 @@ python manage.py runserver
 
 Open [the local dashboard](http://127.0.0.1:8000/). A fresh installation defaults to SQLite and starts with an empty archive. You can try the sample CSV immediately. To enable public channel lookup and populate the archive, set `YOUTUBE_API_KEY` in the local environment and run `python youtube_collector.py`.
 
-Railway deploys the [`render-deploy` branch](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/tree/render-deploy) with PostgreSQL. GitHub Actions runs the [scheduled refresh](.github/workflows/youtube-refresh.yml) from `main`. See the [application guide](APPLICATION.md#run-locally) for optional models, database configuration and deployment.
+Push to `main` to deploy. [Deploy to Railway](.github/workflows/railway-deploy.yml) automatically advances `render-deploy` to the same commit. Railway builds the app and checks [its health endpoint](https://trendpulseaipro-production.up.railway.app/health/) before switching traffic. See the [deployment guide](APPLICATION.md#automatic-deployments) for verification and recovery. The [YouTube refresh](.github/workflows/youtube-refresh.yml) runs separately.
 
 <details>
 <summary><strong>Run the dashboard tests</strong></summary>
