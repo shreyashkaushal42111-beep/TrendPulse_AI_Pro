@@ -12,7 +12,7 @@
   <div class="cx-panel cx-start">
     <form id="cx-lookup" method="post" action="{% url 'creator-lookup' %}">
       {% csrf_token %}
-      <label for="cx-input">Enter up to five YouTube @handles or channel links, separated by commas.</label>
+      <label for="cx-input">Compare 2–5 channels. Separate YouTube handles or links with commas.</label>
       <div class="cx-search">
         <input id="cx-input" type="text" placeholder="@channel1, @channel2, @channel3" required maxlength="1510" autocomplete="off">
         <button id="cx-add" type="submit">Compare</button>
@@ -24,6 +24,7 @@
         <button id="cx-public" type="button">YouTube</button>
         <button id="cx-archive" type="button">India archive</button>
         <button id="cx-csv" type="button">Studio CSVs</button>
+        <button id="cx-demo" type="button">Try demo</button>
       </div>
       <div id="cx-picker" hidden>
         <select id="cx-select" aria-label="Recorded channel"></select>
@@ -37,6 +38,15 @@
     </div>
     <p id="cx-source"></p>
     <div id="cx-chips" aria-label="Channels in comparison"></div>
+    <div class="cx-library">
+      <button type="button" id="cx-save" hidden>Save group</button>
+      <details id="cx-saved" hidden>
+        <summary>Saved groups</summary>
+        <p>Saved on this device. Reopen a group to load the latest available data.</p>
+        <div id="cx-groups"></div>
+      </details>
+      <span id="cx-saved-note" role="status"></span>
+    </div>
   </div>
   <p id="cx-empty" class="cx-panel" hidden></p>
   <div id="cx-results" hidden>
@@ -54,10 +64,12 @@
     </div>
     <div class="cx-focusbar" id="cx-focusbar" aria-label="Chart filters" role="group">
       <div class="cx-focus-tools">
-        <strong>Focus</strong>
+        <strong>Filter by channel</strong>
         <div id="cx-switches" role="group" aria-label="Include channels"></div>
         <button id="cx-unfocus" type="button" hidden>Clear selection ×</button>
         <a href="#cx-insights" id="cx-jump" hidden>Insights ↑</a>
+        <a href="#cx-charts" id="cx-goto">Charts ↓</a>
+        <button type="button" id="cx-ask">Ask AI</button>
       </div>
       <div class="cx-focus-summary">
         <button type="button" id="cx-weekday" hidden></button>
@@ -77,11 +89,11 @@
       <div id="cx-highlights"></div>
       <ul id="cx-findings" aria-live="polite"></ul>
       <div id="cx-profiles"></div>
-      <p class="cx-footnote" id="cx-method">Gaps are relative to the next channel. Rate gaps use percentage points (pp). A tie uses the displayed precision.</p>
+      <p class="cx-footnote" id="cx-method">Each card shows the leader and how far ahead it is. A 5% rate is 2 percentage points above 3%. Equal rounded values count as a tie.</p>
     </section>
     {% include "studio/assistant.html" %}
     <div id="cx-totals" class="cx-totals" hidden></div>
-    <div class="cx-head cx-heading">
+    <div id="cx-charts" class="cx-head cx-heading" tabindex="-1">
       <div><h2>Recent uploads</h2><p>Select a bar or line to filter by channel. Select a point to focus on one upload.</p></div>
       <select aria-label="Compare metric" id="cx-metric"></select>
     </div>
@@ -121,5 +133,6 @@
 <script defer src="{% static 'studio/channel-data.js' %}"></script>
 <script defer src="{% static 'studio/channel-insights.js' %}"></script>
 <script defer src="{% static 'studio/channel-report.js' %}"></script>
+<script defer src="{% static 'studio/channel-library.js' %}"></script>
 <script defer src="{% static 'studio/channel-compare.js' %}"></script>
 {% endblock %}

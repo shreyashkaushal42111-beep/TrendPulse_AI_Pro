@@ -25,6 +25,14 @@ The walkthrough starts with **60 public uploads** from three channels. Selecting
 
 [View the example PDF](assets/monday-comparison.pdf) · [Open the GIF](assets/compare-demo.gif) · [View dashboard screenshots](#dashboard-screenshots)
 
+### Try the app without an account
+
+[Open the interactive demo](https://trendpulseaipro-production.up.railway.app/channels/compare/?demo=1) to compare three fictional channels. Select **Charts** to filter by video, or **Ask AI** and try “Which channel has the highest average views?” Download a PDF of the current selection.
+
+On [Overview](https://trendpulseaipro-production.up.railway.app/), select a rising keyword to filter videos and see how its share of titles changed between the two latest India lists. In [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/), choose **Try sample data** to explore a single channel.
+
+Use **Save group** to revisit up to eight public or archived comparisons on the same browser. Reopening a group loads the latest available data. Only channel names and references are saved. CSV files, chat messages and filters stay out of saved groups.
+
 ### Try the same comparison
 
 1. Open [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/), paste `@GoogleDevelopers, @AndroidDevelopers, @Google` and select **Compare**.

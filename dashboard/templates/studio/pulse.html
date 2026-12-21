@@ -2,16 +2,30 @@
 <link rel="stylesheet" href="{% static 'studio/pulse.css' %}">
 <section id="pulse">
   <div class="ptop">
-    <div><span class="pflag">YOUTUBE &nbsp; / &nbsp; INDIA</span><h1>Trend intelligence</h1></div>
-    <a class="creatorJump" id="pjump" href="{% url 'creators' %}">Channel analytics ↗</a>
+    <div><span class="pflag">YOUTUBE &nbsp; / &nbsp; INDIA</span><h1>What’s trending in India?</h1></div>
     <form action="{% url 'discover' %}" class="psearch">
       <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
-      <input name="q" aria-label="Search term" placeholder="What are you tracking?" maxlength="120">
-      <button aria-label="Search collection">Search ↗</button>
+      <input name="q" aria-label="Search the archive" placeholder="What are you tracking?" maxlength="120" required>
+      <button>Search</button>
     </form>
   </div>
+  <nav class="pstart" aria-label="Start exploring">
+    <a id="pjump" href="{% url 'creators' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>
+      <span><strong id="pjump-label">Channel analytics</strong><small>Look up a channel or open a CSV</small></span>
+    </a>
+    <a href="{% url 'channel-compare' %}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9h5v11M14 20V4h5v16M2 20h20"/></svg>
+      <span><strong>Compare channels</strong><small>Compare 2–5 channels side by side</small></span>
+    </a>
+    <a href="{% url 'channel-compare' %}?demo=1">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l5-5 4 4 8-9m-6 0h6v6M4 20h16"/></svg>
+      <span><strong>Try the demo</strong><small>Explore charts and AI with sample data</small></span>
+    </a>
+  </nav>
   {% if archive %}
   <div id="pboard" hidden>
+    <div id="pquick" hidden><strong id="pquick-label"></strong><div id="pquick-items"></div></div>
     <div class="pcontrols">
       <input id="pquery" type="search" placeholder="Filter titles or channels" aria-label="Filter titles or channels">
       <select id="pchannel" aria-label="Channel"><option value="">All channels</option></select>
@@ -21,7 +35,7 @@
     </div>
     <div class="phead">
       <div id="pscope" role="status"></div>
-      <small>Latest archive update · {{ summary.latest|date:"d M Y · H:i T" }}</small>
+      <small>Updated {{ summary.latest|date:"d M Y · H:i T" }}</small>
     </div>
     {% include "studio/assistant.html" %}
     <div id="pkpis"></div>
@@ -31,7 +45,7 @@
           <h2>Keyword momentum</h2>
           <select id="pterm" aria-label="Keyword history"></select>
         </div>
-        <small>Share of all YouTube India list titles containing the keyword, by capture</small>
+        <small>How often this word appeared in video titles on each India list</small>
         <div id="ptrend"></div>
         <div class="phead">
           <div class="pstep">
@@ -39,18 +53,18 @@
             <button id="pnext" aria-label="Next capture">›</button>
             <span id="pdate" aria-live="polite"></span>
           </div>
-          <a id="pevidence" href="{% url 'collection-shifts' %}">Collection changes ↗</a>
+          <a id="pevidence" href="{% url 'collection-shifts' %}">See what changed ↗</a>
         </div>
       </article>
       <article class="pforecast">
-        <h2>Next collection</h2>
+        <h2>Next update forecast</h2>
         <div id="pestimate"></div>
         <a id="pbrief" href="{% url 'research' %}">{% if not user.is_authenticated %}Sign in to research{% else %}Research{% endif %} this keyword ↗</a>
       </article>
     </div>
     <div class="pgrid">
-      <article><h2>Title keywords</h2><small>Select a word to filter the dashboard</small><div id="pwords"></div></article>
-      <article><h2>Video ranking</h2><small>Select a bar to inspect similar titles</small><div id="pranks"></div></article>
+      <article><h2>Popular keywords</h2><small>Choose a word to filter the dashboard</small><div id="pwords"></div></article>
+      <article><h2>Top videos</h2><small>Choose a video to find similar titles</small><div id="pranks"></div></article>
       <article class="pmodel"><h2>✧ Pattern finder</h2><div id="pinsight"></div></article>
     </div>
     <article id="pmatches"></article>
@@ -64,5 +78,5 @@
   {{ archive|json_script:"pulse-data" }}
   {{ pulse_history|json_script:"pulse-history" }}
   <script defer src="{% static 'studio/pulse.js' %}"></script>
-  {% else %}<p>Awaiting the first collection. Charts will appear once videos arrive.</p>{% endif %}
+  {% else %}<p>Awaiting the first collection. <a href="{% url 'channel-compare' %}?demo=1">Try a sample comparison</a> or look up a YouTube channel to get started.</p>{% endif %}
 </section>

@@ -14,6 +14,16 @@ function topicSeries(history, word) {
     });
 }
 
+// Compare shares, since two India lists can contain different numbers of videos.
+function risingTopics(history, counts) {
+    const [before,now] = history.slice(-2);
+    if (!(before?.size > 0 && now?.size > 0)) return [];
+    return Object.keys(now.counts).filter(key=>counts.has(key) && now.counts[key]>=2).map(key=>{
+        const [start,end] = topicSeries([before,now],key).map(r=>r.share);
+        return {key,start,end,gain:end-start};
+    }).filter(t=>t.gain>=0.1).sort((a,b)=>b.gain-a.gain || b.end-a.end).slice(0,3);
+}
+
 // Fit the next share on the prior share in percentage points, with an
 // unpenalized intercept. Hold back the final three targets for rolling checks.
 function estimate(shares) {
@@ -148,13 +158,13 @@ function dashboard() {
         const forecast = estimate(shares);
         const result = el("pestimate");
         if (!forecast) {
-            result.replaceChildren(node("p","An estimate needs eight captures and three lists containing this keyword."),
-                node("small",shares.length+" captures · "+shares.filter(v=>v>0).length+" appearances"));
+            result.replaceChildren(node("p","We need 8 updates and at least 3 appearances to estimate this topic’s next share."),
+                node("small",shares.length+" updates · "+shares.filter(v=>v>0).length+" appearances"));
             return;
         }
         result.replaceChildren(node("strong",forecast.predicted.toFixed(1)+"%"),
-            node("span","estimated share for “"+keyword+"”"),
-            node("p",forecast.model+" · "+forecast.error.toFixed(1)+" percentage points mean absolute error over the last 3 checks."));
+            node("span","of titles may mention “"+keyword+"”"),
+            node("p","Our last 3 estimates were off by "+forecast.error.toFixed(1)+" percentage points on average."));
     }
     term.onchange = () => plot(term.value);
 
@@ -172,7 +182,7 @@ function dashboard() {
 
     function render(refreshTrend = true) {
         jump.href = channel.value ? creatorsURL+"?"+new URLSearchParams({channel:channel.value}) : creatorsURL;
-        jump.textContent = channel.value ? "View channel charts ↗" : "Channel analytics ↗";
+        el("pjump-label").textContent = channel.value ? "View this channel" : "Channel analytics";
         const q = query.value.trim().toLowerCase();
         const base = all.filter(r => (!channel.value || r.channel_name === channel.value)
             && (r.title+" "+r.channel_name).toLowerCase().includes(q));
@@ -195,7 +205,7 @@ function dashboard() {
         const sum = k => rows.reduce((s,r) => s+r[k],0);
         const views = sum("views"), interactions = sum("likes")+sum("comments_count");
         el("pscope").textContent = rows.length+" of "+all.length+" recent videos"+
-            (word ? " · Keyword: "+word+" · Select again to clear" : "");
+            (word ? " · Showing “"+word+"” · Reset to clear" : "");
         el("pexport").disabled = !rows.length;
         const stats = [["Videos",rows.length],["Channels",new Set(rows.map(r=>r.channel_name)).size],
             ["Recorded views",fmt.format(views)],["Interaction rate",views ? (100*interactions/views).toFixed(2)+"%" : "—"]];
@@ -207,10 +217,30 @@ function dashboard() {
         const keywords = [...counts].sort((a,b) => b[1]-a[1]);
         const top = keywords.slice(0,5);
         if (refreshTrend) {
+            const movers = risingTopics(history,counts);
+            const picks = movers.length ? movers : top.slice(0,3).map(([key,count])=>({key,count}));
+            el("pquick").hidden = !picks.length;
+            el("pquick-label").textContent = movers.length ? "Rising in India" : "Top keywords";
+            el("pquick-items").replaceChildren(...picks.map(({key,start,end,count},index)=>{
+                const item = node("button",key);
+                item.type = "button";
+                item.setAttribute("aria-pressed",String(word===key));
+                const show = n=>Number(n.toFixed(1))+"%";
+                item.append(node("span",count ? count+(count===1?" video":" videos") : show(start)+" → "+show(end)));
+                item.title = count ? "Filter by "+key : "Share of titles on the previous and latest India lists. Click to filter.";
+                item.onclick=()=>{
+                    word = word===key ? "" : key;
+                    focus = null;
+                    render();
+                    el("pquick-items").children[index]?.focus({preventScroll:true});
+                };
+                return item;
+            }));
             el("pmomentum").hidden = !top.length || !history.length;
             if (top.length && history.length) {
                 term.replaceChildren(...keywords.map(([w])=> new Option(w,w)));
-                term.value = word || top[0][0];
+                const latest = history.at(-1).counts;
+                term.value = word || movers[0]?.key || keywords.find(([k])=>Object.hasOwn(latest,k))?.[0] || top[0][0];
                 plot(term.value);
             }
         }
@@ -244,12 +274,12 @@ function dashboard() {
             (100*rows[0][key]/total).toFixed(1)+"% of selected "+label+"." : "No recorded "+label+" in this selection."));
         const unusual = anomaly(rows);
         if (unusual) {
-            const action = node("button","Inspect outlier ↓");
+            const action = node("button","See this video ↓");
             action.onclick = () => {inspect(unusual.row); matches.scrollIntoView({block:"nearest"});};
-            insight.append(node("small","NEAREST NEIGHBORS"),
-                node("p",unusual.row.channel_name+" has the most isolated video. Its "+unusual.feature+
-                    " are "+unusual.direction+" the selection’s geometric average."), action);
-        } else insight.append(node("p", rows.length<10 ? "Select at least 10 videos for pattern detection." : "No distinct outlier in this selection."));
+            insight.append(node("small","WHAT STANDS OUT"),
+                node("p","One video from "+unusual.row.channel_name+" stands out. Its "+unusual.feature+
+                    " are "+unusual.direction+" the typical level for these videos."), action);
+        } else insight.append(node("p", rows.length<10 ? "Select at least 10 videos to spot unusual results." : "No video stands out in this selection."));
         function card(title,row) {
             const box = node("div","");
             box.append(node("small",title),link(row));
@@ -282,5 +312,5 @@ function dashboard() {
     el("pboard").hidden = false;
 }
 
-if (typeof module !== "undefined") module.exports = {frequencies,related,anomaly,csvCell,topicSeries,estimate};
+if (typeof module !== "undefined") module.exports = {frequencies,related,anomaly,csvCell,topicSeries,estimate,risingTopics};
 else dashboard();

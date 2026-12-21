@@ -222,9 +222,12 @@ const ChannelData=((data,language,analysis)=>{
             let line=title+" — "+readings.join(" / ")+".";
             if ((high||low) && points.length>1 && points.length===within.length) {
                 const extremum=(low?Math.min:Math.max)(...points.map(p=>p.amount));
-                const matching=points.filter(p=>p.amount===extremum);
-                line+=" "+(low?"Lowest":"Highest")+" reported value · "+format(extremum,key)+" ("+
-                    matching.map(p=>p.label.split(" · ")[0]).join(", ")+").";
+                const displayed=format(extremum,key);
+                const matching=within.filter((c,i)=>format(points[i].amount,key)===displayed);
+                const winners=new Intl.ListFormat("en").format(matching.map(c=>clip(c.name)));
+                const rank=profile||count?(low?"fewest":"most"):(low?"lowest":"highest");
+                const verb=matching.length>1?" tie for the ":" has the ";
+                line=winners+verb+rank+" "+title.toLowerCase()+" ("+displayed+").\n"+readings.join("\n");
             }
             if (points.length===2 && within.length===2 && /\b(gap|difference|how much more)\b/.test(s)) {
                 const gap=Math.abs(points[0].amount-points[1].amount);
@@ -232,7 +235,7 @@ const ChannelData=((data,language,analysis)=>{
             }
             messages.push(line);
             if (profile) notes.add("YouTube channel totals ignore video filters.");
-            else if (!count) notes.add("Parentheses show measured uploads out of the matching selection.");
+            else if (!count) notes.add("“8 of 10” means 8 of the 10 selected videos reported this number.");
             if (points.length) result.charts.push({title,key,points,type:"bar"});
             else notes.add("No "+title.toLowerCase()+" values in this source.");
         }

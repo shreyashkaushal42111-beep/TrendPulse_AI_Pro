@@ -122,7 +122,7 @@ test("Hindi and Hinglish questions produce scoped results in English",()=>{
     for(const q of ["किस चैनल के सबसे ज्यादा सब्सक्राइबर हैं?", "sabse jyada subscribers kiske hain?","Who has more subscribers?"]){
         const result=ask(q,null,two);
         assert.deepEqual(points(result),[1000,2000]);
-        assert.match(result.text,/Highest reported value · 2,000/);
+        assert.ok(result.text.startsWith(two.channels[1].name+" has the most subscribers (2,000)."));
     }
     assert.deepEqual(points(ask("औसत व्यूज दिखाओ",null,two)),[450,900]);
     assert.ok(ask("Which one earns more money?").error);

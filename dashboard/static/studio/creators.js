@@ -40,6 +40,7 @@
             const compare=new URL(jump.href);
             compare.search="";
             if (source.publicChannel) compare.searchParams.set("handle",source.publicChannel.handle || source.publicChannel.url);
+            else if (source.demo) compare.searchParams.set("demo","1");
             else if (archive && source.name) compare.searchParams.set("archive",source.name);
             jump.href=compare.href;
         }
@@ -382,7 +383,7 @@
         get("print-title").textContent=[source.name, selected ? description(selected) : "",
             filter.value ? "Title filter “"+clip(filter.value,60)+"”" : "",period.selectedOptions[0].text,
             "Chart metric · "+labels[active]].filter(Boolean).join(" / ");
-        const dataset=source.publicChannel ? "YouTube public uploads" : source===original ? "YouTube India sample" : "Private CSV";
+        const dataset=source.demo ? "Demo · fictional data" : source.publicChannel ? "YouTube public uploads" : source===original ? "YouTube India sample" : "Private CSV";
         const dates=selection.map(r=>r.observed || r.date).filter(Boolean).sort();
         const last=dates.at(-1);
         const when=last ? (source===original?" · Last observed "+stamp(last):" · Through "+date(last)) : "";
@@ -451,6 +452,21 @@
         modal.showModal();
     };
     const lookup=get("lookup");
+    get("demo").onclick=async ()=>{
+        const ticket=++lookupId;
+        get("fetch").disabled=false;
+        get("feedback").textContent="Opening the sample channel…";
+        try {
+            const response=await fetch(get("demo").dataset.file,{mode:"same-origin"});
+            if (!response.ok) throw new Error();
+            const demo=importCSV(await response.text());
+            if (ticket!==lookupId) return;
+            useSource({...demo,name:"Sample channel",demo:true});
+            lookup.reset();
+        } catch {
+            if (ticket===lookupId) get("feedback").textContent="Could not load the sample. Try again or open your own CSV.";
+        }
+    };
     lookup.onsubmit=async event=>{
         event.preventDefault();
         const ticket=++lookupId;

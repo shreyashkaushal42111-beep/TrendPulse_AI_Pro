@@ -23,17 +23,20 @@
     const params=new URLSearchParams(location.search);
     const seed=samples.find(c=>c.name===params.get("archive"));
     const archive=seed?[seed,...samples.filter(c=>c!==seed)]:samples;
-    const sets={public:[],archive:archive.slice(0,2),csv:[]};
-    const modes={public:"YouTube public uploads",archive:"India archive",csv:"Private Studio files"};
-    let mode=params.has("handle")||!samples.length?"public":"archive";
+    const sets={public:[],archive:archive.slice(0,2),csv:[],demo:ChannelLibrary.demo()};
+    const modes={public:"YouTube public uploads",archive:"India archive",csv:"Private Studio files",demo:"Demo · fictional channels"};
+    let mode=params.get("demo")==="1"?"demo":params.has("handle")||samples.length<2?"public":"archive";
+    let saved=[];
+    try {saved=ChannelLibrary.read(localStorage.getItem(ChannelLibrary.key));} catch { /* Storage is optional. */ }
     let groups=[],busy=false,report=null,exporting=false;
     let selection={letters:[]},base=[],scope,sample;
     const query=get("filter"),size=get("size"),period=get("period"),metric=get("metric"),input=get("input");
     const lookup=get("lookup");
     if (params.get("handle")) input.value=params.get("handle").slice(0,300)+", ";
-    const titles={public:"Public totals and up to 20 recent uploads per channel. Results can be cached for 15 minutes.",
-        archive:"Example from the India archive. Channels are grouped by recorded name. Enter public handles above to start a separate comparison.",
-        csv:"Choose a separate Studio video table for each channel. Use distinct file names. Up to 8 MB and 20,000 rows per file. Files stay in this tab."};
+    const titles={public:"Compare up to 20 recent public videos per channel. Results may be up to 15 minutes old.",
+        archive:"These videos come from our India lists. Add an archived channel or enter handles above for a new comparison.",
+        demo:"Fictional travel channels. Try a chart, ask AI, or export a PDF. Select YouTube to compare real channels.",
+        csv:"Open one YouTube Studio video table per channel. Give each file a different name. Files stay in this tab. Each file can contain up to 8 MB and 20,000 rows."};
     const setMessage=message=>get("message").textContent=message;
     function select(next) {
         mode=next;
@@ -41,13 +44,17 @@
         for (const key of Object.keys(sets)) get(key).setAttribute("aria-pressed",String(key===mode));
         get("picker").hidden=mode!=="archive";
         get("upload").hidden=mode!=="csv";
+        lookup.hidden=mode==="demo" || mode==="csv";
+        get("clear").textContent=mode==="demo"?"Reset demo":"Clear list";
+        get("saved-note").textContent="";
         get("source").textContent=titles[mode];
         get("full").hidden=mode!=="csv";
         updateList();
     }
     function updateList() {
         const list=sets[mode];
-        get("clear").disabled=!list.length;
+        get("clear").disabled=mode!=="demo" && !list.length;
+        showSaved();
         get("add").textContent=sets.public.length?"Add to comparison":"Compare";
         get("chips").replaceChildren();
         for (const c of filter(list,{size:20}).groups) {
@@ -75,6 +82,62 @@
         metric.replaceChildren(...fields.map(k=>new Option(labels[k],k)));
         if (!fields.length) metric.add(new Option("Views","views"));
         reset();
+    }
+    function writeGroups(groups,message) {
+        try {
+            localStorage.setItem(ChannelLibrary.key,JSON.stringify(groups));
+            saved=groups;
+            showSaved();
+            get("saved-note").textContent=message;
+        } catch {
+            get("saved-note").textContent="This browser blocked saving. You can still download the PDF.";
+        }
+    }
+    function showSaved() {
+        const candidate=ChannelLibrary.group(mode,sets[mode]);
+        const exists=candidate && saved.some(g=>ChannelLibrary.same(g,candidate));
+        const save=get("save");
+        save.hidden=!candidate;
+        save.disabled=!!exists;
+        save.textContent=exists?"Group saved ✓":"Save group";
+        save.title="Save these channels on this device. Video data and chat are not saved.";
+        save.onclick=()=>{
+            if (!candidate || exists) return;
+            if (saved.length>=8) {
+                get("saved-note").textContent="You have 8 groups. Remove one to save another.";
+                return;
+            }
+            writeGroups([candidate,...saved],"Saved on this device.");
+        };
+        get("saved").hidden=!saved.length;
+        get("groups").replaceChildren(...saved.map(group=>{
+            const row=node("div");
+            const name=group.members.map(m=>m.name).join(" + ");
+            const open=node("button",name);
+            open.type="button";
+            open.append(node("small",group.mode==="public"?"Refresh from YouTube":"Open from India archive"));
+            open.onclick=async ()=>{
+                if (busy) return;
+                get("saved").open=false;
+                if (group.mode==="public") {
+                    await add("public",group.members.map(m=>m.ref),loadHandle,true);
+                    return;
+                }
+                const matches=group.members.map(m=>samples.find(c=>c.name===m.ref));
+                if (!matches.every(Boolean)) {
+                    setMessage("This group includes a channel outside the current archive. Try its YouTube handle.");
+                    return;
+                }
+                sets.archive=matches;
+                select("archive");
+            };
+            const remove=node("button","Remove");
+            remove.type="button";
+            remove.setAttribute("aria-label","Remove saved group "+name);
+            remove.onclick=()=>writeGroups(saved.filter(g=>g!==group),"Group removed.");
+            row.append(open,remove);
+            return row;
+        }));
     }
     function reset() {
         selection={letters:[]};
@@ -382,7 +445,7 @@
         const single=groups.length===1;
         get("insights-title").textContent=single?"AI insights · "+groups[0].name:"AI comparison insights";
         get("summary").textContent=single?(groups[0].rows.length===1?"Metrics for this upload.":"Averages for the selected uploads.")+
-            " Select a metric to inspect its chart.":"Highest averages in your selection. Select a metric to explore the videos.";
+            " Select a card to see its chart.":"See who leads on each measure. Select a card to see the videos behind it.";
         get("method").hidden=single;
         const cards=get("highlights");
         cards.replaceChildren();
@@ -393,7 +456,8 @@
             card.setAttribute("aria-pressed",String(metric.value===m.key));
             card.title="Measured uploads · "+m.coverage;
             if (m.leaders.length===1) card.style.setProperty("--channel",m.leaders[0].c.color);
-            card.append(node("small",m.title),node("strong",m.result),node("b",m.leader),node("small",m.gap));
+            const gap=m.gap.replace(" pp over "," percentage points ahead of ").replace(" over "," more than ");
+            card.append(node("small",m.title),node("strong",m.result),node("b",m.leader),node("small",gap));
             if (m.entries.some(x=>x.count<x.c.rows.length || !x.count)) {
                 card.append(node("small","Measured · "+m.coverage,"cx-coverage"));
             }
@@ -420,6 +484,7 @@
         get("results").hidden=!valid;
         get("empty").hidden=valid;
         get("empty").textContent=mode==="public"?"Enter at least two handles, or add another channel to the list above.":
+            mode==="demo"?"Choose Reset demo to bring back all three sample channels.":
             mode==="archive"?"Choose at least two recorded channels. You can also enter public handles or use Studio files.":
             "Open at least two CSV files, one per channel, with Video title and Views.";
         // Chart clicks reuse the sorted, manually filtered sample, including large Studio files.
@@ -432,6 +497,7 @@
         const subject=detail?(groups[0].rows.length===1?"Upload · "+groups[0].rows[0].title:"Chart · "+detail.caption):
             selection.letters.length?"Channels · "+groups.map(c=>c.letter).join(", "):"";
         const focus=[weekdays[selection.weekday],subject].filter(Boolean).join(" / ");
+        get("ask").disabled=!valid || !groups.some(c=>c.rows.length>0);
         const windowText=view.start?view.start+" to "+view.latest:period.value!=="0"?"No dated uploads":"All dates";
         get("scope").textContent=[windowText,...groups.map(c=>c.letter+" · "+c.rows.length+" of "+c.matched+" uploads")].join("   /   ");
         const latest=groups.reduce((date,c)=>c.rows[0]?.date>date?c.rows[0].date:date,"");
@@ -454,9 +520,9 @@
             } else el.disabled=el.dataset.wasDisabled==="true";
         }
     }
-    async function add(modeKey,inputs,load) {
+    async function add(modeKey,inputs,load,replace=false) {
         if (busy) return;
-        const list=sets[modeKey].slice();
+        const list=replace?[]:sets[modeKey].slice();
         const errors=[];
         if (inputs.length>limit-list.length) {
             setMessage("Choose up to "+limit+" channels at once. Remove one from this source to make room.");
@@ -475,7 +541,7 @@
                 }
             }
         } finally {lock(false);}
-        if (list.length>sets[modeKey].length) {
+        if (replace ? list.length>=2 : list.length>sets[modeKey].length) {
             sets[modeKey]=list;
             if (modeKey==="public") input.value="";
             select(modeKey);
@@ -522,8 +588,19 @@
         }
     };
     for (const key of Object.keys(sets)) get(key).onclick=()=>select(key);
-    get("clear").onclick=()=>{sets[mode]=[];setMessage("");updateList();};
+    get("clear").onclick=()=>{
+        sets[mode]=mode==="demo"?ChannelLibrary.demo():[];
+        setMessage("");
+        get("saved-note").textContent="";
+        updateList();
+    };
     get("reset").onclick=reset;
+    get("ask").onclick=()=>{
+        const toggle=document.getElementById("ask-toggle");
+        if (toggle.getAttribute("aria-expanded")!=="true") toggle.click();
+        document.getElementById("ask-input").focus({preventScroll:true});
+        document.getElementById("ask").scrollIntoView({block:"center"});
+    };
     period.onchange=size.onchange=query.oninput=()=>{
         sample=null;
         selection.detail=null;

@@ -15,8 +15,9 @@
   </div>
   <form id="cr-lookup" method="post" action="{% url 'creator-lookup' %}">
     {% csrf_token %}
-    <input type="text" name="creator" aria-label="YouTube handle or channel link" placeholder="@handle or YouTube channel link" maxlength="300" required autocomplete="off">
-    <button id="cr-fetch" type="submit">Find on YouTube ↗</button>
+    <input type="text" name="creator" aria-label="YouTube handle or channel link" placeholder="Enter @handle or paste a YouTube channel link" maxlength="300" required autocomplete="off">
+    <button id="cr-fetch" type="submit">Analyze channel</button>
+    <button id="cr-demo" type="button" class="cr-quiet" data-file="{% static 'studio/example-channel.csv' %}">Try sample data</button>
   </form>
   <div id="cr-feedback" role="status"></div>
   <div class="cr-strip">

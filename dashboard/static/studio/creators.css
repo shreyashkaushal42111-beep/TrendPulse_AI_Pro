@@ -204,3 +204,8 @@
     #creator .cr-context {margin:6px 0}
     #creator .cr-panel {overflow:visible}
 }
+@media screen and (max-width:670px){
+    #creator #cr-lookup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #creator #cr-lookup input[name=creator]{grid-column:1/-1;width:100%;min-width:0;padding:10px;font-size:13px}
+    #creator #cr-lookup button{font-size:13px;padding:10px 6px;width:100%;min-height:42px}
+}
