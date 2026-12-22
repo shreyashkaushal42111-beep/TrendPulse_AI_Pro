@@ -1,82 +1,123 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'studio/pulse.css' %}">
-<section id="pulse">
-  <div class="ptop">
-    <div><span class="pflag">YOUTUBE &nbsp; / &nbsp; INDIA</span><h1>What’s trending in India?</h1></div>
-    <form action="{% url 'discover' %}" class="psearch">
-      <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
-      <input name="q" aria-label="Search the archive" placeholder="What are you tracking?" maxlength="120" required>
-      <button>Search</button>
-    </form>
-  </div>
-  <nav class="pstart" aria-label="Start exploring">
-    <a id="pjump" href="{% url 'creators' %}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg>
-      <span><strong id="pjump-label">Channel analytics</strong><small>Look up a channel or open a CSV</small></span>
-    </a>
-    <a href="{% url 'channel-compare' %}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9h5v11M14 20V4h5v16M2 20h20"/></svg>
-      <span><strong>Compare channels</strong><small>Compare 2–5 channels side by side</small></span>
-    </a>
-    <a href="{% url 'channel-compare' %}?demo=1">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14l5-5 4 4 8-9m-6 0h6v6M4 20h16"/></svg>
-      <span><strong>Try the demo</strong><small>Explore charts and AI with sample data</small></span>
-    </a>
-  </nav>
+<section id="pulse" aria-label="YouTube performance report">
+  <header class="ptop">
+    <div>
+      <div class="peye"><i></i>YouTube India{% if summary.latest %}<span id="pupdated">Updated {{ summary.latest|date:"d M Y · H:i T" }}</span>{% endif %}</div>
+      <h1>Performance dashboard</h1>
+    </div>
+    <nav class="pstart" aria-label="Start exploring">
+      <a id="pjump" href="{% url 'creators' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M10 9l5 3-5 3z"/></svg><span id="pjump-label">Channel analytics</span></a>
+      <a href="{% url 'channel-compare' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9h5v11M14 20V4h5v16M2 20h20"/></svg>Compare channels</a>
+      <a href="{% url 'channel-compare' %}?demo=1">Try demo ↗</a>
+    </nav>
+  </header>
   {% if archive %}
   <div id="pboard" hidden>
-    <div id="pquick" hidden><strong id="pquick-label"></strong><div id="pquick-items"></div></div>
-    <div class="pcontrols">
-      <input id="pquery" type="search" placeholder="Filter titles or channels" aria-label="Filter titles or channels">
+    <div class="pcontrols" role="group" aria-label="Dashboard filters and exports">
+      <label class="pfind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="pquery" type="search" placeholder="Filter titles or channels" aria-label="Filter titles or channels" maxlength="120" autocomplete="off"></label>
       <select id="pchannel" aria-label="Channel"><option value="">All channels</option></select>
-      <select id="pmetric" aria-label="Rank by"><option value="views">Views</option><option value="likes">Likes</option><option value="comments_count">Comments</option></select>
-      <button id="preset">Reset</button>
-      <button id="pexport">Export CSV ↓</button>
+      <select id="pperiod" aria-label="Published"><option value="0">All publish dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom dates</option></select>
+      <button id="preset" type="button" title="Clear all filters">Reset</button>
+      <button id="pexport" type="button" title="Export filtered videos">CSV ↓</button>
+      <button id="ppdf" type="button" data-library="{% static 'studio/vendor/pdf-lib.min.js' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>Download PDF</button>
     </div>
-    <div class="phead">
-      <div id="pscope" role="status"></div>
-      <small>Updated {{ summary.latest|date:"d M Y · H:i T" }}</small>
+    <div id="pdates" hidden><label>From <input type="date" id="pfrom"></label><label>To <input type="date" id="pto"></label><span>Publish dates in India</span></div>
+    <div id="pstatus" role="status"></div>
+    <div class="pselection">
+      <span id="pscope" role="status"></span><div id="ptags" aria-label="Active filters"></div>
+      <button id="pundo" type="button" hidden>↶ Undo</button>
+      <small class="phint">Select a chart to filter the report</small>
     </div>
-    {% include "studio/assistant.html" %}
-    <div id="pkpis"></div>
-    <div id="pmomentum" hidden>
-      <article>
-        <div class="phead">
-          <h2>Keyword momentum</h2>
-          <select id="pterm" aria-label="Keyword history"></select>
-        </div>
-        <small>How often this word appeared in video titles on each India list</small>
-        <div id="ptrend"></div>
-        <div class="phead">
-          <div class="pstep">
-            <button id="pback" aria-label="Previous capture">‹</button>
-            <button id="pnext" aria-label="Next capture">›</button>
-            <span id="pdate" aria-live="polite"></span>
+    <div id="pkpis" role="group" aria-label="Select a measure to update the charts"></div>
+    <div class="preport-nav">
+      <div id="ppages" role="group" aria-label="Report pages">
+        <button type="button" data-page="summary" aria-controls="psummary">Overview</button>
+        <button type="button" data-page="topics" aria-controls="ptopics">Keyword trends</button>
+        <button type="button" data-page="table" aria-controls="ptable">Video table</button>
+      </div>
+      {% include "studio/assistant.html" %}
+    </div>
+    <div id="pempty" hidden><h2>No matching videos</h2><p>Try another date or remove a filter to see more results.</p><button id="pclear" type="button">Show all videos</button></div>
+    <div id="psummary" class="pview">
+      <div class="preport-grid">
+        <article class="ptime">
+          <div class="phead"><h2 id="pdaily-label">Views by publish date</h2>
+            <select id="pmetric" aria-label="Chart measure"><option value="views">Views</option><option value="likes">Likes</option><option value="comments_count">Comments</option><option value="rate">Interaction rate</option><option value="videos">Videos</option></select>
           </div>
-          <a id="pevidence" href="{% url 'collection-shifts' %}">See what changed ↗</a>
+          <div class="psub" id="pdaily-note"></div>
+          <div id="pdaily" role="group" aria-labelledby="pdaily-label"></div>
+          <div id="pdaily-read" class="pread" aria-live="polite"></div>
+        </article>
+        <article class="ptopchannels">
+          <div class="phead"><h2>Top channels</h2><small id="pchannelmetric"></small></div>
+          <div id="pchannelbars" class="pbars"></div>
+        </article>
+        <article class="preach">
+          <h2>Views per video</h2><div class="psub">Select a view range to filter the report</div>
+          <div id="pring"></div>
+        </article>
+        <article class="pwordchart">
+          <div class="phead"><h2>Popular keywords</h2><small>Videos</small></div>
+          <div id="pwords" class="pbars"></div>
+        </article>
+        <article class="pmodel">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3Q10 12 2 12Q10 12 10 21Q10 12 18 12Q10 12 10 3M19 1v6m-3-3h6"/></svg>Pattern finder</h2>
+          <div id="pinsight"></div>
+        </article>
+      </div>
+      <div id="pquick" hidden><strong id="pquick-label"></strong><div id="pquick-items"></div></div>
+      <article class="pleaders">
+        <div class="phead"><h2 id="pranks-label">Top videos</h2><button class="plink" id="pshowall" type="button">View table →</button></div>
+        <div id="pranks" class="pbars"></div>
+        <div id="pmatches"></div>
+      </article>
+    </div>
+    <div id="ptopics" class="pview" hidden>
+      <div id="pmomentum">
+        <article>
+          <div class="phead"><h2>Keyword momentum</h2><select id="pterm" aria-label="Keyword history"></select></div>
+          <div class="psub">Share of all titles on each India list. Choose a point to see matching videos in this report.</div>
+          <div id="ptrend"></div>
+          <div class="phead"><div class="pstep">
+            <button id="pback" aria-label="Previous capture">‹</button><button id="pnext" aria-label="Next capture">›</button>
+            <span id="pdate" aria-live="polite"></span>
+          </div><a id="pevidence" href="{% url 'collection-shifts' %}">See what changed ↗</a></div>
+        </article>
+        <article class="pforecast"><h2>Next update forecast</h2><div id="pestimate"></div>
+          <a id="pbrief" href="{% url 'research' %}">{% if not user.is_authenticated %}Sign in to research{% else %}Research{% endif %} this keyword ↗</a></article>
+      </div>
+      <p id="pnodata" hidden>There is no keyword history for this selection yet.</p>
+      <div id="pcapture"></div>
+    </div>
+    <div id="ptable" class="pview" hidden>
+      <article>
+        <div class="phead"><h2>Video details</h2><small>Select a title to filter the report, or ↗ to open its analysis.</small></div>
+        <div class="ptable-wrap" tabindex="0" aria-label="Video results">
+          <table><thead><tr id="pcolumns"></tr></thead><tbody id="prows"></tbody></table>
         </div>
-      </article>
-      <article class="pforecast">
-        <h2>Next update forecast</h2>
-        <div id="pestimate"></div>
-        <a id="pbrief" href="{% url 'research' %}">{% if not user.is_authenticated %}Sign in to research{% else %}Research{% endif %} this keyword ↗</a>
+        <div class="phead ppager"><button id="pprev">Previous</button><span id="pposition"></span><button id="pnextpage">Next</button></div>
       </article>
     </div>
-    <div class="pgrid">
-      <article><h2>Popular keywords</h2><small>Choose a word to filter the dashboard</small><div id="pwords"></div></article>
-      <article><h2>Top videos</h2><small>Choose a video to find similar titles</small><div id="pranks"></div></article>
-      <article class="pmodel"><h2>✧ Pattern finder</h2><div id="pinsight"></div></article>
-    </div>
-    <article id="pmatches"></article>
-    <details><summary>How the analysis works</summary>
-      <p>The dashboard uses up to 300 recently collected videos. Counts are recorded totals. Interaction rate is likes plus comments divided by views. Keyword bars count matching titles once per word and omit common words.</p>
-      <p>Keyword momentum uses the entire India list at each of the last 24 captures, even when the video selection is narrower. Each point represents one nonempty list. Capture intervals can vary. Select a point for its date and source list.</p>
-      <p>After eight captures and at least three appearances, we compare a one-lag ridge regression with repeating the latest share. Each of the last three predictions uses only earlier captures. The lower mean absolute error wins, with ties going to the latest share. These short checks are exploratory. The estimate concerns the next list, not views or search demand.</p>
-      <p>With 10 or more selected videos, a nearest-neighbor model looks for unusual combinations of views, likes and comments by average distance to five neighbors after log scaling and standardization. An unusual pattern can occur at low or high counts. Related titles use TF-IDF cosine similarity within the selection. A higher percentage indicates more word overlap.</p>
+    <details class="pnotes"><summary>How to read this report</summary>
+      <p>The overview covers up to 300 recently collected videos. Select a KPI to change the chart measure. Select a chart item to filter the other visuals, insights, chat, and exports. Its own chart keeps the other options visible for comparison. Select it again to clear.</p>
+      <p>Date filters use publish dates in India. Preset ranges end on the newest upload in the report. Charts show recorded totals grouped by publication date. They do not measure views earned on a particular day. Interaction rate is likes plus comments divided by views, shown as a percentage.</p>
+      <p>The keyword trend uses the last 24 India lists as a reference. A point selects videos in the current archive that appeared with the keyword at that update. Counts on those videos are the latest recorded totals. Older videos may have left the archive.</p>
+      <p>After eight captures and three appearances we compare a ridge regression with repeating the latest share. The smaller average error over three checks wins. The pattern finder compares views, likes and comments against five nearby videos. Related titles are ranked by shared keywords using TF-IDF.</p>
     </details>
   </div>
   {{ archive|json_script:"pulse-data" }}
   {{ pulse_history|json_script:"pulse-history" }}
+  <script defer src="{% static 'studio/channel-data.js' %}"></script>
+  <script defer src="{% static 'studio/channel-insights.js' %}"></script>
+  <script defer src="{% static 'studio/channel-report.js' %}"></script>
+  <script defer src="{% static 'studio/pulse-report.js' %}"></script>
   <script defer src="{% static 'studio/pulse.js' %}"></script>
   {% else %}<p>Awaiting the first collection. <a href="{% url 'channel-compare' %}?demo=1">Try a sample comparison</a> or look up a YouTube channel to get started.</p>{% endif %}
+  <form action="{% url 'discover' %}" class="psearch">
+    <label for="pfind-all">Search the full archive</label>
+    <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
+    <input id="pfind-all" name="q" placeholder="What are you tracking?" maxlength="120" required>
+    <button>Search</button>
+  </form>
 </section>

@@ -257,7 +257,7 @@ const ChannelReport=((data,insights,analysis)=>{
         a.remove();
         setTimeout(()=>URL.revokeObjectURL(url),30000);
     }
-    return {build,create,download};
+    return {build,create,download,writer,library};
 })(typeof module!=="undefined"?require("./creator-data.js"):CreatorData,
    typeof module!=="undefined"?require("./channel-insights.js"):ChannelInsights,
    typeof module!=="undefined"?require("./ask-analysis.js"):AskAnalysis);

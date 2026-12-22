@@ -29,7 +29,11 @@ The walkthrough starts with **60 public uploads** from three channels. Selecting
 
 [Open the interactive demo](https://trendpulseaipro-production.up.railway.app/channels/compare/?demo=1) to compare three fictional channels. Select **Charts** to filter by video, or **Ask AI** and try “Which channel has the highest average views?” Download a PDF of the current selection.
 
-On [Overview](https://trendpulseaipro-production.up.railway.app/), select a rising keyword to filter videos and see how its share of titles changed between the two latest India lists. In [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/), choose **Try sample data** to explore a single channel.
+On [Overview](https://trendpulseaipro-production.up.railway.app/), select a channel bar, then choose **Likes** to see which uploads earned the most likes. Use **Ask AI** to explore the filtered videos, or download a PDF with the charts and findings. Choose **Undo** to remove the last filter.
+
+The report covers up to 300 recently collected videos. Publication dates group recorded totals by the day a video was published. **Keyword trends** shows the share of titles on each India list. Pick a point to see the matching videos still in the report.
+
+In [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/), choose **Try sample data** to explore a single channel.
 
 Use **Save group** to revisit up to eight public or archived comparisons on the same browser. Reopening a group loads the latest available data. Only channel names and references are saved. CSV files, chat messages and filters stay out of saved groups.
 
@@ -50,7 +54,7 @@ The comparison walkthrough and screenshots use public data captured on December 
 
 | [Trend overview](assets/screenshots/overview.jpg) | [Channel analytics](assets/screenshots/channel.jpg) |
 | :---: | :---: |
-| [![YouTube India overview with archive counts, keyword history and a next-collection estimate](assets/screenshots/overview.jpg)](assets/screenshots/overview.jpg) | [![Android Developers video views, selected upload details and public channel totals](assets/screenshots/channel.jpg)](assets/screenshots/channel.jpg) |
+| [![YouTube India dashboard with linked KPIs, publish dates, channels, keywords and insights](assets/screenshots/overview.jpg)](assets/screenshots/overview.jpg) | [![Android Developers video views, selected upload details and public channel totals](assets/screenshots/channel.jpg)](assets/screenshots/channel.jpg) |
 | **[AI comparison insights](assets/screenshots/insights.jpg)** | **[Chat with the filtered data](assets/screenshots/chat.jpg)** |
 | [![Metric leaders and a warning that one video accounts for most of a channel's views](assets/screenshots/insights.jpg)](assets/screenshots/insights.jpg) | [![Monday chat answer comparing average interaction rates and comments with sample counts](assets/screenshots/chat.jpg)](assets/screenshots/chat.jpg) |
 
@@ -63,7 +67,7 @@ The comparison walkthrough and screenshots use public data captured on December 
 | [Interactive comparison](https://trendpulseaipro-production.up.railway.app/channels/compare/) | Compare two to five channels. Select a bar or line for one channel, a point for one upload, or a weekday across channels. Use the letter buttons to include several channels. |
 | Automatic insights | See leaders, gaps, ties and missing measurements. Compare average and median views, then check standout videos against uploads with similar reach. |
 | Dashboard assistant | Ask questions in English, Hindi or Hinglish and receive English answers with charts. Follow up with “And likes?” or “Show their comments”. Changing the selection starts a fresh conversation. |
-| Reports and research | Save a two-page comparison PDF or export selected rows from Channels or Overview. Sign in to save private research briefs with source links and follow-up questions. |
+| Reports and research | Download a one-page overview PDF, a two-page channel comparison or the filtered CSV. Sign in to save private research briefs with source links and follow-up questions. |
 
 <details>
 <summary><strong>Analyze your own Studio CSV</strong></summary>

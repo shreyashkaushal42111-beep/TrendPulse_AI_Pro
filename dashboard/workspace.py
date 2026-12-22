@@ -54,7 +54,7 @@ def page(request,section="overview"):
         workspace = profile(request)
         # Bound browser-side similarity work and expose only public fields.
         archive = list(YouTubePost.objects.order_by("-collected_date", "-pk").values(
-            "pk", "title", "channel_name", "views", "likes", "comments_count", "upload_date"
+            "pk", "video_id", "title", "channel_name", "views", "likes", "comments_count", "upload_date"
         )[:300])
         for row in archive:
             row["url"] = reverse("video-detail", args=[row["pk"]])

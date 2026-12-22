@@ -71,7 +71,7 @@ window.TrendChat=(()=>{
         signature=id;
         const {name,rows,daily,focus,dataset}=ctx;
         const scope=ctx.channels?name+" · "+dataset:[name||"No channel",rows.length+" "+(daily?(rows.length===1?"day":"days"):(rows.length===1?"video":"videos")),
-            focus?focus.title:dataset].join(" · ");
+            focus?focus.title:ctx.overview?null:dataset].filter(Boolean).join(" · ");
         get("scope").textContent=scope;
         get("scope").title=scope;
         get("all").hidden=!focus;

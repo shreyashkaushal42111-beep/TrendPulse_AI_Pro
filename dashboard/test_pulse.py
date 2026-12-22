@@ -16,10 +16,13 @@ class DashboardTests(TestCase):
         YouTubePost.objects.create(video_id="first", title="संगीत संगीत Trailer",
                                    channel_name="Channel", upload_date=now)
         CollectionSnapshot.objects.create(captured_at=now, videos=[
-            {"title": "संगीत संगीत"}, {"title": "Trailer TRAILER"}, {"title": "unrelated"}])
+            {"video_id": "first", "title": "संगीत संगीत"},
+            {"video_id": "outside", "title": "Trailer TRAILER"}, {"title": "unrelated"}])
         response = self.client.get("/")
         self.assertEqual(response.context["pulse_history"][0]["counts"], {"संगीत": 1, "trailer": 1})
         self.assertEqual(response.context["pulse_history"][0]["size"], 3)
+        self.assertEqual(response.context["pulse_history"][0]["matches"],
+                         {"संगीत": [response.context["archive"][0]["pk"]]})
         CollectionSnapshot.objects.create(captured_at=now+timedelta(hours=6), videos=[{"title":"unrelated"}])
         data = self.client.get("/").context["pulse_history"]
         self.assertEqual([s["size"] for s in data], [3, 1])
@@ -36,6 +39,9 @@ class DashboardTests(TestCase):
         ])
         response = self.client.get("/")
         self.assertContains(response, "Pattern finder")
+        self.assertContains(response, "Performance dashboard")
+        self.assertContains(response, "Download PDF")
+        self.assertContains(response, "pulse-report.js")
         self.assertContains(response, "Ask TrendPulse")
         self.assertContains(response, "Channel analytics")
         self.assertContains(response, "ask-language.js")
