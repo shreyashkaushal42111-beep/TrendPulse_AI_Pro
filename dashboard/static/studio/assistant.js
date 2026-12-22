@@ -103,14 +103,14 @@ window.TrendChat=(()=>{
                 label.rel="noopener noreferrer";
             }
             label.title=p.label;
-            const cross=p.letter && current.selectPoint;
+            const cross=p.letter ? current.selectPoint : (p.rows?.length || p.row) && current.filterPoint;
             const interactive=cross || (p.row && current.rows.length>1);
             const track=node(interactive?"button":"div","","ask-track");
             if (interactive) {
                 track.type="button";
                 track.title=(cross?"Filter the dashboard by ":"Focus on ")+p.label;
                 track.setAttribute("aria-label",track.title);
-                track.onclick=()=>cross?cross(p):focusRow(p.row,key);
+                track.onclick=()=>cross?cross(p,key):focusRow(p.row,key);
             }
             const fill=node("i");
             if (p.color) fill.style.background=p.color;
@@ -146,7 +146,8 @@ window.TrendChat=(()=>{
             dot.title=p.label+" · "+AskAnalysis.format(p.amount,key);
             dot.setAttribute("aria-label",dot.title);
             dot.onfocus=()=>select(i);
-            dot.onclick=p.letter && current.selectPoint?()=>current.selectPoint(p):dot.onfocus;
+            const cross=p.letter ? current.selectPoint : (p.rows?.length || p.row) && current.filterPoint;
+            dot.onclick=cross?()=>cross(p,key):dot.onfocus;
             dot.onkeydown=e=>{
                 if (["ArrowLeft","ArrowRight"].includes(e.key)) {
                     e.preventDefault();
@@ -189,9 +190,9 @@ window.TrendChat=(()=>{
             plots.append(figure);
         }
         if (plots.childElementCount) answer.append(plots);
-        if (current.selectPoint && plots.childElementCount)
+        if ((current.selectPoint || current.filterPoint) && result.charts.some(c=>c.points.some(p=>p.letter || p.row || p.rows?.length)))
             answer.append(node("small","Select a bar or point to filter the dashboard and start a new chat for that selection. "));
-        if (current.rows.length>1 && result.charts.some(c=>c.points.some(p=>p.row)))
+        if (!current.filterPoint && current.rows.length>1 && result.charts.some(c=>c.points.some(p=>p.row)))
             answer.append(node("small","Select a bar to start a new conversation about that "+(current.daily?"day":"video")+". "));
         if (result.note) answer.append(node("small",result.note));
         if (result.clarify && window.LanguageModel) offerParaphrase(question,answer);

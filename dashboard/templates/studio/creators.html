@@ -9,7 +9,7 @@
     <div class="cr-actions">
       <a href="{% url 'channel-compare' %}" id="cr-compare">Compare channels ↗</a>
       <button type="button" class="cr-quiet" id="cr-print">Print / PDF</button>
-      <button type="button" class="cr-quiet" id="cr-save">Export selection ↓</button>
+      <button type="button" class="cr-quiet" id="cr-save">Export CSV ↓</button>
       <button type="button" id="cr-file">↑ Open Studio CSV</button>
     </div>
   </div>
@@ -35,41 +35,65 @@
     </details>
     <input id="cr-filter" type="search" placeholder="Filter video titles" aria-label="Filter video titles" autocomplete="off">
     <select id="cr-period" aria-label="Publication window">
-      <option value="0">All dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
+      <option value="0">All dates</option><option value="custom">Custom dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
     </select>
     <button type="button" class="cr-quiet" id="cr-reset">Reset</button>
   </div>
+  <div id="cr-dates" hidden>
+    <label>From <input type="date" id="cr-from"></label>
+    <label>To <input type="date" id="cr-to"></label>
+    <span id="cr-date-error" role="alert"></span>
+  </div>
+  <div id="cr-profile" hidden></div>
   <div class="cr-context"><span id="cr-caption" role="status"></span><button id="cr-back" class="cr-link" hidden>Return to archive</button></div>
+  <div id="cr-filters">
+    <div id="cr-tags" role="group" aria-label="Remove filters"></div>
+    <button id="cr-undo" type="button" class="cr-link" hidden>↶ Undo</button>
+  </div>
   <div id="cr-print-title"></div>
-  {% include "studio/assistant.html" %}
+  <div id="cr-kpis" role="group" aria-label="Select a chart metric"></div>
+  <div class="cr-tools">
+    <div class="cr-how"><span aria-hidden="true">↳</span> Select a bar, slice or point to filter the dashboard.</div>
+    {% include "studio/assistant.html" %}
+  </div>
   <p id="cr-empty" hidden></p>
   <div id="cr-board" hidden>
-    <div id="cr-kpis" aria-label="Select a chart metric"></div>
     <div class="cr-grid">
       <article class="cr-panel cr-main">
         <div class="cr-head"><h2 id="cr-chart-title"></h2><button id="cr-clear" type="button" class="cr-link" hidden>All videos ×</button></div>
         <p class="cr-muted" id="cr-chart-note"></p>
-        <div id="cr-plot"></div>
+        <div id="cr-plot" role="group" aria-labelledby="cr-chart-title"></div>
         <div class="cr-inspector">
           <button id="cr-prev" class="cr-quiet" aria-label="Previous chart value">‹</button>
           <button id="cr-next" class="cr-quiet" aria-label="Next chart value">›</button>
           <div id="cr-reading" aria-live="polite"></div>
         </div>
       </article>
-      <article class="cr-panel"><h2 id="cr-ring-title"></h2><div id="cr-ring"></div></article>
-      <article class="cr-panel">
+      <article class="cr-panel cr-distribution">
+        <h2 id="cr-ring-title">Views per video</h2>
+        <p class="cr-muted" id="cr-band-note"></p>
+        <div id="cr-ring"></div>
+      </article>
+      <article class="cr-panel cr-ranking">
         <div class="cr-head"><h2 id="cr-rank-title">Top videos</h2><span class="cr-muted" id="cr-rank-by"></span></div>
         <p class="cr-muted" id="cr-rank-note"></p>
         <div id="cr-rank"></div>
         <div class="cr-pages" id="cr-pages"><button class="cr-quiet" id="cr-first">Previous</button><span id="cr-page"></span><button class="cr-quiet" id="cr-last">Next</button></div>
       </article>
-      <article class="cr-panel cr-advice"><h2 id="cr-advice-title">✧ Channel insights</h2><div id="cr-advice"></div></article>
+      <article class="cr-panel cr-breakdown">
+        <div class="cr-head"><h2 id="cr-week-title">Publish weekday</h2><small id="cr-week-by"></small></div>
+        <p class="cr-muted" id="cr-week-note"></p>
+        <div id="cr-week" role="group" aria-labelledby="cr-week-title"></div>
+      </article>
+      <article class="cr-panel cr-advice" aria-live="polite"><h2 id="cr-advice-title">✧ Channel insights</h2><div id="cr-advice"></div></article>
     </div>
     <details class="cr-method">
       <summary>What these charts measure</summary>
-      <p>Find on YouTube retrieves up to 20 recent public uploads for the exact handle. The channel card shows YouTube’s public channel totals. The metric cards show the current video. Hidden counts appear as a dash. Results can be cached for 15 minutes.</p>
+      <p>Enter a handle to load up to 20 recent public uploads. The cards total the selected uploads with available counts. The YouTube profile shows the channel’s lifetime figures separately. Hidden counts appear as a dash. Results may be cached for 15 minutes.</p>
       <p>Archive entries are a sample from YouTube India, grouped by recorded channel name. Different channels can use the same name. Only the latest 500 recorded uploads per name appear. Video totals are cumulative at their observation dates, which can differ. Archive analytics cannot measure the whole channel, audience retention or revenue.</p>
-      <p>Choose a metric card to rank the filtered videos. Select a bar to focus on one video. The time filter uses upload dates, or the dates in a daily export, ending at the most recent date in the dataset. Daily totals and upload counts measure different things. The last 24 collection lists provide video snapshot history where available.</p>
+      <p>Choose a metric card to change the timeline, ranking and weekday chart. Each chart filters the other charts, insights, chat and exports. Select the same item again or remove its filter above the cards. Undo restores your last selection.</p>
+      <p>The ring groups videos or days by views. Its ranges use the original channel data and keep equal view counts together. The weekday chart groups upload dates or the dates in a daily export. Date presets end at the latest date in the dataset.</p>
+      <p>For long series a bar selects all measured rows in its group. Selecting one archived video can show its last 24 observations. Choose a point to inspect the counts recorded at that time. A capture is a snapshot of totals, not the views gained that day.</p>
       <p>Interaction rate is likes plus comments per 100 views, using only complete rows with positive views. Unknown counts stay missing. Peer comparisons use the median rate of three to five other videos with similar view counts in your selection. Each video needs at least 100 views and peers must have between half and twice its views. Results suggest experiments, not causes.</p>
       <p>Title patterns compare the average interaction rates for uploads with and without a repeated word. Both groups need three videos with at least 100 views each. The ranking gives less weight to small groups. These comparisons are TrendPulse estimates.</p>
     </details>
@@ -88,5 +112,6 @@
 </section>
 {{ records|json_script:"cr-source" }}
 {{ selected_channel|json_script:"cr-channel" }}
+<script defer src="{% static 'studio/creator-selection.js' %}"></script>
 <script defer src="{% static 'studio/creators.js' %}"></script>
 {% endblock %}

@@ -79,7 +79,11 @@ const AskAnalysis = ((data,language) => {
                 const n=aggregate(batch,k,plan.stats);
                 const caption=captures?prettyDate(key.slice(0,10))+" · "+key.slice(11,16)+" IST":
                     group==="month"?key:(group==="week"?"Week of ":"")+prettyDate(key);
-                if (Number.isFinite(n)) points.push(point(caption,n,captures?rows:batch));
+                if (Number.isFinite(n)) {
+                    const entry=point(caption,n,captures?rows:batch);
+                    if (captures) entry.capture=batch[0];
+                    points.push(entry);
+                }
             }
             if (points.length<2) return problem("I need at least two distinct dates with measured "+metric(k)+". Try a wider selection.");
             const start=points[0],end=points.at(-1);

@@ -33,7 +33,7 @@ On [Overview](https://trendpulseaipro-production.up.railway.app/), select a chan
 
 The report covers up to 300 recently collected videos. Publication dates group recorded totals by the day a video was published. **Keyword trends** shows the share of titles on each India list. Pick a point to see the matching videos still in the report.
 
-In [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/), choose **Try sample data** to explore a single channel.
+Open the [interactive single-channel demo](https://trendpulseaipro-production.up.railway.app/channels/?demo=1). Under **Publish weekday**, select **Mon**. The two Monday uploads total **24,300 views**. Select **12,300+** in the ring to isolate the Mumbai itinerary. Choose **Undo** to bring both uploads back, then ask **“Compare views and likes”**. The chart, metric cards, insights, chat and exports share the selection.
 
 Use **Save group** to revisit up to eight public or archived comparisons on the same browser. Reopening a group loads the latest available data. Only channel names and references are saved. CSV files, chat messages and filters stay out of saved groups.
 
@@ -54,7 +54,7 @@ The comparison walkthrough and screenshots use public data captured on December 
 
 | [Trend overview](assets/screenshots/overview.jpg) | [Channel analytics](assets/screenshots/channel.jpg) |
 | :---: | :---: |
-| [![YouTube India dashboard with linked KPIs, publish dates, channels, keywords and insights](assets/screenshots/overview.jpg)](assets/screenshots/overview.jpg) | [![Android Developers video views, selected upload details and public channel totals](assets/screenshots/channel.jpg)](assets/screenshots/channel.jpg) |
+| [![YouTube India dashboard with linked KPIs, publish dates, channels, keywords and insights](assets/screenshots/overview.jpg)](assets/screenshots/overview.jpg) | [![Interactive single-channel report with views, upload dates, view ranges, weekday breakdown and insights](assets/screenshots/channel.jpg)](assets/screenshots/channel.jpg) |
 | **[AI comparison insights](assets/screenshots/insights.jpg)** | **[Chat with the filtered data](assets/screenshots/chat.jpg)** |
 | [![Metric leaders and a warning that one video accounts for most of a channel's views](assets/screenshots/insights.jpg)](assets/screenshots/insights.jpg) | [![Monday chat answer comparing average interaction rates and comments with sample counts](assets/screenshots/chat.jpg)](assets/screenshots/chat.jpg) |
 
@@ -63,7 +63,7 @@ The comparison walkthrough and screenshots use public data captured on December 
 | Workflow | What you can do |
 | --- | --- |
 | [Trend discovery](https://trendpulseaipro-production.up.railway.app/discover/) | Track recurring title words, inspect dated captures and find related videos. |
-| [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/) | Look up a public handle, explore archived uploads or open a Studio CSV. Select a video to inspect its metrics. |
+| [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/) | Explore up to 20 recent public uploads, archived videos or a Studio CSV. Select a bar, weekday, view range or historical point to filter the report. Lifetime channel figures stay separate from the selected upload totals. |
 | [Interactive comparison](https://trendpulseaipro-production.up.railway.app/channels/compare/) | Compare two to five channels. Select a bar or line for one channel, a point for one upload, or a weekday across channels. Use the letter buttons to include several channels. |
 | Automatic insights | See leaders, gaps, ties and missing measurements. Compare average and median views, then check standout videos against uploads with similar reach. |
 | Dashboard assistant | Ask questions in English, Hindi or Hinglish and receive English answers with charts. Follow up with “And likes?” or “Show their comments”. Changing the selection starts a fresh conversation. |

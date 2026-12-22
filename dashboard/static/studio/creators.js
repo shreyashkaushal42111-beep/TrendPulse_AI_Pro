@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-    const {labels, value, summary, ranking, rate, peers, titleSignal, selectRows, importCSV, csv} = CreatorData;
+    const {labels, value, summary, ranking, rate, peers, titleSignal, importCSV, csv} = CreatorData;
     const get = id => document.getElementById("cr-"+id);
     const create = (tag,text="",cls="") => {
         const element = document.createElement(tag);
@@ -23,7 +23,10 @@
         daily:false
     };
     let source=original, active="views", selected=null, page=0, fields=[], selection=[], visible=[], point=0;
-    let lookupId=0;
+    const model=CreatorSelection;
+    let s=model.empty(), view, ranges=[], printing=false;
+    const undo=[];
+    let lookupId=0, groupId=0;
     const pageSize=5;
     const units = count => source.daily ? (count===1?"day":"days") : (count===1?"video":"videos");
     const description = r => source.daily ? date(r.date) : r.title;
@@ -49,151 +52,210 @@
         get("back").hidden=archive;
         filter.hidden=source.daily;
         get("save").hidden=!!source.publicChannel;
-        get("advice-title").textContent=source.publicChannel?"Video details":"✧ Channel insights";
-        fields=source.publicChannel ? ["views","likes","comments"] :
-            Object.keys(labels).filter(k=>source.rows.some(r=>valid(value(r,k))));
+        fields=Object.keys(labels).filter(k=>source.rows.some(r=>valid(value(r,k))));
+        for (const k of ["views","likes","comments"]) {
+            if (source.publicChannel && !fields.includes(k)) fields.push(k);
+        }
         period.disabled=!source.rows.some(r=>r.date);
-        get("reset").click();
+        get("period").setAttribute("aria-label",source.daily?"Reporting dates":"Publish dates");
+        s=model.empty();
+        ranges=model.viewRanges(source.rows);
+        undo.length=0;
+        page=0;
+        active="views";
+        showProfile();
+        render();
     }
 
+    function showProfile() {
+        const box=get("profile"), info=source.publicChannel;
+        box.replaceChildren();
+        box.hidden=!info;
+        if (!info) return;
+        const link=create("a",(info.handle||"YouTube")+" ↗");
+        link.href=info.url;
+        box.append(link,create("strong","Channel totals"));
+        for(const [k,n] of [["subscribers",info.subscribers],["views",info.views],["public videos",info.videos]]) {
+            const span=create("span",fmt(n,k,true)+" "+k);
+            span.title=fmt(n,k)+" "+k;
+            box.append(span);
+        }
+        if (info.created) box.append(create("span","Joined "+date(info.created)));
+        box.append(create("small","Lifetime figures stay fixed"));
+    }
+
+    function change(part,remember=true) {
+        if (remember) {
+            undo.push({s,page,active});
+            if (undo.length>20) undo.shift();
+        }
+        s={...s,capture:null,...part};
+        if (!Object.hasOwn(part,"focus")) page=0;
+        render();
+    }
+    function selectGroup(items,label,chart) {
+        change({group:{members:new Set(items),label,chart,id:++groupId},focus:null});
+    }
+    function focus(row) {
+        page=row?Math.floor(Math.max(0,ranking(view.ranked,active).indexOf(row))/pageSize):0;
+        change({focus:row});
+    }
+    function tags() {
+        const list=[];
+        if (s.query) list.push(["Title · "+s.query,{query:""}]);
+        if (s.period!=="0") list.push([s.period==="custom"?
+            (s.from||"Start")+" – "+(s.to||"Latest"):period.selectedOptions[0].text,{period:"0",from:"",to:""}]);
+        if (s.day!=null) list.push([model.days[s.day],{day:null}]);
+        if (s.band) list.push([s.band.name+" views",{band:null}]);
+        if (s.group) list.push([s.group.label,{group:null}]);
+        if (s.focus) list.push([description(s.focus),{focus:null}]);
+        if (s.capture) list.push([stamp(s.capture.time),{capture:null}]);
+        return list;
+    }
+    function renderFilters() {
+        filter.value=s.query;
+        period.value=s.period;
+        get("dates").hidden=s.period!=="custom";
+        get("from").value=s.from;
+        get("to").value=s.to;
+        get("date-error").textContent="";
+        get("undo").hidden=!undo.length;
+        get("tags").replaceChildren(...tags().map(([text,remove])=>{
+            const b=create("button",text+"  ×");
+            b.type="button";
+            b.title="Remove "+text;
+            b.setAttribute("aria-label",b.title);
+            b.onclick=()=>change(remove);
+            return b;
+        }));
+        get("filters").hidden=!undo.length && !get("tags").children.length;
+    }
     function renderCards() {
         const cards=get("kpis");
         cards.replaceChildren();
-        for (const k of fields) {
-            const stat=source.publicChannel ? {amount:value(visible[0],k),count:1} : summary(visible,k);
-            const button=create("button","","cr-stat");
-            button.setAttribute("aria-pressed",String(active===k));
-            button.setAttribute("aria-label","Chart "+labels[k]);
-            button.title=labels[k]+" · "+fmt(stat.amount,k)+" · "+(source.publicChannel ? visible[0].title :
-                stat.count+" of "+visible.length+" measured");
-            const label=create("span",labels[k]);
-            const small=create("small",source.publicChannel ? (selected?"Selected video":"Latest matching video") :
-                stat.count<visible.length ? stat.count+" of "+visible.length+" measured" : active===k ? "Charted" : "View chart");
-            button.append(label,create("strong",fmt(stat.amount,k,true)),small);
-            button.onclick=()=>{
-                active=k;
-                page=0;
-                render();
+        const colors=["#b69aff","#67ddc3","#84b1ff","#f5bc7f","#de97e3","#78d6eb","#f6a29b"];
+        fields.forEach((k,i)=>{
+            const stat=summary(visible,k);
+            const b=create("button","","cr-stat");
+            b.type="button";
+            b.dataset.metric=k;
+            b.style.setProperty("--tone",colors[i]);
+            b.setAttribute("aria-pressed",String(active===k));
+            b.title=labels[k]+" · "+fmt(stat.amount,k)+" · "+stat.count+" of "+visible.length+" measured";
+            b.setAttribute("aria-label",b.title);
+            const caption=stat.count<visible.length?stat.count+" of "+visible.length+" measured":
+                k==="rate"?"Per 100 views":visible.length===1?(s.capture?"At capture":source.daily?"Selected day":"Selected video"):
+                fmt(stat.amount/stat.count,k,true)+" per "+units(1);
+            b.append(create("span",labels[k]),create("strong",fmt(stat.amount,k,true)),create("small",caption));
+            b.onclick=()=>{
+                active=k;page=0;render();
                 cards.querySelector('[aria-pressed="true"]').focus({preventScroll:true});
             };
-            cards.append(button);
-        }
+            cards.append(b);
+        });
     }
 
     function renderRing() {
         const target=get("ring");
-        target.replaceChildren();
-        if (source.publicChannel) {
-            const info=source.publicChannel;
-            get("ring-title").textContent="Channel totals";
-            if (info.handle || info.created)
-                target.append(create("small",[info.handle,info.created?"Joined "+date(info.created):""].filter(Boolean).join(" · "),"cr-muted"));
-            for (const [label,total] of [["Subscribers",info.subscribers],["Channel views",info.views],["Public videos",info.videos]]) {
-                const row=create("div","","cr-total");
-                const figure=create("b",fmt(total,"views",true));
-                figure.title=fmt(total,"views");
-                row.append(create("span",label),figure);
-                target.append(row);
-            }
-            const channel=create("a","Open channel on YouTube ↗");
-            channel.href=info.url;
-            target.append(create("p","YouTube · "+stamp(info.observed),"cr-muted"),channel);
-            return;
-        }
-        const complete=visible.filter(r=>valid(rate(r)));
-        let parts=[], label="", center="", note="";
-        if (complete.length) {
-            const likes=summary(complete,"likes").amount, comments=summary(complete,"comments").amount;
-            label="Interaction mix";
-            center="interactions";
-            parts=[["Likes",likes],["Comments",comments]];
-            note=fmt(summary(complete,"rate").amount,"rate")+" interaction rate · "+complete.length+" of "+visible.length+" "+units(visible.length)+" measured";
-        } else {
-            const items=ranking(visible,"views");
-            const rest=items.slice(2);
-            label="Share of views";
-            center="views";
-            parts=items.slice(0,2).map(r=>[description(r),r.views]);
-            if (rest.length) parts.push(["Other "+units(rest.length),summary(rest,"views").amount]);
-            note="Add Likes and Comments to see the interaction mix.";
-        }
-        get("ring-title").textContent=label;
-        const total=parts.reduce((s,p)=>s+p[1],0);
-        if (total<=0) {
-            target.append(create("p","No measurable "+center+" in this selection.","cr-muted"));
-            return;
-        }
-        const colors=["#b399ff","#58e3ca","#f4b16e"];
+        const list=printing?visible:view.byBand;
+        get("ring-title").textContent=source.daily?"Views per day":"Views per video";
+        get("band-note").textContent=s.capture?"Select the slice to return to latest counts":"Select a view range to filter the report";
         const circle=create("div","","cr-donut");
-        circle.setAttribute("aria-hidden","true");
-        const centerBox=create("div");
-        centerBox.append(create("strong",compact.format(total)),create("small",center));
-        circle.append(centerBox);
-        let start=0;
-        const gradients=[];
-        target.append(circle);
-        parts.forEach(([name,n],i)=>{
-            const end=start+360*n/total;
-            gradients.push(colors[i]+" "+start+"deg "+end+"deg");
-            start=end;
-            const legend=create("div","","cr-legend");
-            const dot=create("i");
-            dot.style.background=colors[i];
-            const key=create("span",name);
-            key.title=name;
-            legend.append(dot,key,create("b",full.format(n)),create("span",(100*n/total).toFixed(1)+"%"));
-            target.append(legend);
+        const graph=document.createElementNS("http://www.w3.org/2000/svg","svg");
+        graph.setAttribute("viewBox","0 0 120 120");
+        graph.setAttribute("aria-hidden","true");
+        const center=create("div");
+        center.append(create("strong",full.format(visible.length)),create("small",units(visible.length)));
+        circle.append(graph,center);
+        const legend=create("div","","cr-key");
+        const colors=["#88aeff","#b299ff","#67dfc7","#f3ba71"];
+        let offset=0;
+        (s.capture?model.viewRanges(visible):ranges).forEach((band,i)=>{
+            const count=list.filter(r=>band.includes(r.views)).length;
+            const percent=100*count/list.length;
+            const apply=()=>s.capture?change({capture:null}):change({band:s.band===band?null:band});
+            const btn=create("button","","cr-legend");
+            btn.type="button";
+            btn.style.setProperty("--tone",colors[i]);
+            btn.append(create("i"),create("span",band.name),create("b",full.format(count)));
+            btn.disabled=!count;
+            btn.title=band.name+" views · "+count+" "+units(count)+" · "+percent.toFixed(1)+"%";
+            btn.setAttribute("aria-label",btn.title);
+            btn.setAttribute("aria-pressed",String(!!s.capture || s.band===band));
+            btn.onclick=apply;
+            legend.append(btn);
+            if (!count) return;
+            const arc=document.createElementNS(graph.namespaceURI,"circle");
+            const length=percent===100?100:Math.max(percent*.8,percent-.8);
+            const attrs={cx:60,cy:60,r:47,pathLength:100,fill:"none",stroke:colors[i],
+                "stroke-width":s.band===band?21:17,"stroke-dasharray":length+" "+(100-length),
+                "stroke-dashoffset":-offset,opacity:s.capture||!s.band||s.band===band?1:.28,transform:"rotate(-90 60 60)"};
+            for (const [key,v] of Object.entries(attrs)) arc.setAttribute(key,v);
+            const title=document.createElementNS(graph.namespaceURI,"title");
+            title.textContent=btn.title;arc.append(title);
+            arc.onclick=apply;
+            graph.append(arc);
+            offset+=percent;
         });
-        circle.style.background="conic-gradient("+gradients.join(",")+")";
-        target.append(create("small",note,"cr-muted"));
+        target.replaceChildren(circle,legend);
     }
 
-    // Keep the timeline legible without dropping rows from the totals.
+    function renderWeek() {
+        const groups=model.week(printing?visible:view.byDay,active);
+        const max=Math.max(1,...groups.map(g=>Math.abs(g.amount||0)));
+        get("week-title").textContent=source.daily?"Day of week":"Publish weekday";
+        get("week-by").textContent=labels[active];
+        get("week-note").textContent=s.capture?"Select the day to return to latest counts":source.daily?"Grouped by reporting date":"Grouped by upload date";
+        get("week").replaceChildren(...groups.map(g=>{
+            const btn=create("button","","cr-day");
+            btn.type="button";
+            btn.dataset.day=g.id;
+            btn.title=g.name+" · "+g.items.length+" "+units(g.items.length)+" · "+fmt(g.amount,active)+" "+labels[active].toLowerCase();
+            btn.setAttribute("aria-label",btn.title);
+            btn.disabled=!g.items.length;
+            btn.setAttribute("aria-pressed",String(s.day===g.id));
+            btn.style.setProperty("--length",100*Math.abs(g.amount||0)/max+"%");
+            if(g.amount<0) btn.classList.add("negative");
+            btn.append(create("span",g.id===7?g.name:g.name.slice(0,3)),create("i"),create("b",fmt(g.amount,active,true)));
+            btn.onclick=()=>s.capture?change({capture:null}):change({day:s.day===g.id?null:g.id});
+            return btn;
+        }));
+    }
+
     function chartData() {
-        const single=visible.length===1 ? visible[0] : null;
-        if (single && single.history.length) {
+        const single=view.single;
+        if (single?.history?.length>1 && !(printing && s.capture)) {
             const captures=single.history.filter(sample=>valid(value(sample,active)));
-            const reference = single.reference?.[active];
-            if (captures.length===1 && reference && valid(value(single,active))) return {
-                title:labels[active]+" vs list median", line:false,
-                note:"One observation · "+stamp(single.observed)+" · "+reference.n+" videos with data",
-                points:[
-                    {text:"Median across the same India list",short:"List median",amount:reference.median},
-                    {text:single.title,short:"This video",amount:value(single,active)}
-                ]
-            };
             if (captures.length) return {
                 title:labels[active]+" by capture", line:true,
-                note:"Recorded snapshots · "+clip(single.title),
-                points:captures.map(r=>({text:stamp(r.time),short:r.time.slice(5,10),amount:value(r,active)}))
+                note:"Select a point to see recorded counts · "+clip(single.title,52),
+                points:captures.map(sample=>({text:stamp(sample.time),short:stamp(sample.time).replace(/ \d{4}| IST/g,""),
+                    amount:value(sample,active),chosen:sample===s.capture,
+                    pick:()=>change({capture:s.capture===sample?null:sample})}))
             };
         }
-        const records=visible.filter(r=>valid(value(r,active)));
-        const dated=records.every(r=>r.date);
-        if (dated) records.sort((a,b)=>a.date.localeCompare(b.date));
-        const size=Math.max(1,Math.ceil(records.length/24));
-        const points=[];
-        for (let i=0;i<records.length;i+=size) {
-            const batch=records.slice(i,i+size), first=batch[0], last=batch.at(-1);
+        const {points,dated,step}=model.batches(printing?visible:view.byDate,active);
+        for (const entry of points) {
+            const {items,start}=entry, first=items[0], last=items.at(-1);
             const range=dated ? date(first.date)+(last.date!==first.date?" – "+date(last.date):"")
-                : "Rows "+(i+1)+"–"+(i+batch.length);
-            const text=batch.length>1 ? range+" · "+batch.length+" "+units(batch.length)
+                : "Rows "+start+"–"+(start+items.length-1);
+            entry.text=items.length>1 ? range+" · "+items.length+" "+units(items.length)
                 : (dated && !source.daily ? date(first.date)+" · " : "")+description(first);
-            points.push({text,short:dated ? date(first.date).split(" ").slice(0,2).join(" ") : "#"+(i+1),
-                         amount:summary(batch,active).amount,
-                         row:batch.length===1 && size===1 && records.length>1 ? first : null});
+            entry.short=dated?date(first.date).split(" ").slice(0,2).join(" "):"#"+start;
+            entry.chosen=s.group?.chart==="timeline" && items.every(r=>s.group.members.has(r));
+            entry.pick=()=>entry.chosen?change({group:null}):selectGroup(items,entry.text,"timeline");
         }
         const title=labels[active]+(source.daily ? " by date" : " by video");
-        const note=dated ? source.daily ? "Daily totals in date order" : "Video totals in publication order" : "Video totals in source order";
-        return {title,line:false,points,note:note+(size>1?" · Groups of up to "+size:"")+" · Select a bar for details"};
+        const note=dated ? source.daily ? "Daily totals in date order" : "Recorded totals in publication order" : "Recorded totals in file order";
+        return {title,line:false,points,note:note+(step>1?" · Up to "+step+" "+units(step)+" per bar":"")};
     }
 
     function renderChart() {
         const {points,title,line,note}=chartData(), chart=get("plot");
         get("chart-title").textContent=title;
         get("chart-note").textContent=points.length ? note : "No recorded values for this metric.";
-        get("clear").hidden=!selected;
-        get("clear").textContent=source.daily?"All days ×":"All videos ×";
+        get("clear").hidden=!(s.capture || s.focus || s.group);
+        get("clear").textContent=s.capture?"Latest counts ×":"Clear selection ×";
         chart.replaceChildren();
         get("reading").replaceChildren();
         get("next").disabled=get("prev").disabled=true;
@@ -233,14 +295,9 @@
             btn.title=entry.text+" · "+fmt(entry.amount,active)+" "+labels[active];
             btn.setAttribute("aria-label",btn.title);
             btn.append(mark);
-            btn.onclick=()=>{
-                if (entry.row) {
-                    selected=entry.row;
-                    page=Math.floor(ranking(selection,active).indexOf(selected)/pageSize);
-                    render();
-                    get("clear").focus({preventScroll:true});
-                } else show(i);
-            };
+            btn.setAttribute("aria-pressed",String(!!entry.chosen));
+            btn.onclick=entry.pick;
+            btn.onfocus=btn.onmouseenter=()=>show(i);
             btn.onkeydown=e=>{
                 if (!["ArrowRight","ArrowLeft"].includes(e.key)) return;
                 e.preventDefault();
@@ -253,7 +310,7 @@
         function show(i) {
             point=Math.max(0,Math.min(points.length-1,i));
             buttons.forEach((btn,index)=>{
-                btn.setAttribute("aria-pressed",String(point===index));
+                btn.classList.toggle("reading",point===index);
                 btn.tabIndex=point===index?0:-1;
             });
             const current=points[point];
@@ -265,33 +322,43 @@
         const end=create("small",points.at(-1).short,"cr-end");
         chart.append(start);
         if (points.length>1) chart.append(end);
+        if (!line && points.length>=6) {
+            const step=Math.ceil(points.length/4);
+            for(let i=step;i<points.length-1;i+=step) {
+                const tick=create("small",points[i].short,"cr-mid");
+                tick.style.left=x(i)+"%";
+                chart.append(tick);
+            }
+        }
         get("prev").onclick=()=>show(point-1);
         get("next").onclick=()=>show(point+1);
-        show(points.length-1);
+        const index=points.findIndex(p=>p.chosen);
+        show(index<0?points.length-1:index);
     }
 
     function renderRanking() {
-        const ranked=ranking(selection,active);
+        const ranked=ranking(printing?visible:view.ranked,active);
         const target=get("rank");
         target.replaceChildren();
         get("rank-title").textContent=source.daily?"Top days":"Top videos";
         get("rank-by").textContent=labels[active];
-        get("rank-note").textContent=ranked.length?"Select a bar to focus the charts. Select it again to clear.":"No values for this metric.";
+        get("rank-note").textContent=s.capture?"Select the video to return to latest counts.":ranked.length?"Select a bar to focus the charts. Select it again to clear.":"No values for this metric.";
         const maximum=Math.max(1,...ranked.map(r=>Math.abs(value(r,active))));
         const pages=Math.ceil(ranked.length/pageSize);
+        if (printing) page=0;
         page=Math.min(page,Math.max(0,pages-1));
         ranked.slice(page*pageSize,(page+1)*pageSize).forEach((row,i)=>{
             const btn=create("button","","cr-row");
             const count=value(row,active);
             btn.style.setProperty("--length",100*Math.abs(count)/maximum+"%");
+            if(count<0) btn.classList.add("negative");
             btn.title=description(row)+" · "+fmt(count,active);
             btn.append(create("span",String(page*pageSize+i+1)),create("span",description(row)),create("b",fmt(count,active,true)));
-            btn.setAttribute("aria-pressed",String(selected===row));
+            btn.setAttribute("aria-pressed",String(s.focus===row || !!s.capture));
             btn.onclick=()=>{
-                selected=selected===row ? null : row;
-                render();
+                if (s.capture) change({capture:null});
+                else focus(s.focus===row?null:row);
                 get("rank").children[i]?.focus({preventScroll:true});
-                get("kpis").scrollIntoView({block:"nearest"});
             };
             target.append(btn);
         });
@@ -300,7 +367,6 @@
         get("last").disabled=page>=pages-1;
         get("page").textContent=(page+1)+" / "+pages;
     }
-
     function renderInsights() {
         const box=get("advice");
         box.replaceChildren();
@@ -309,36 +375,44 @@
             row.append(create("small",label),create("p",text));
             box.append(row);
         };
-        if (source.publicChannel) {
-            const current=visible[0];
-            item(selected?"Selected video":"Latest matching upload",current.title);
-            item("Published",date(current.date));
-            const video=create("a","Watch on YouTube ↗");
-            video.href=current.url;
-            box.append(video);
-            item("Explore","Select another bar to see its public counts. Open a Studio CSV to compare engagement across your own uploads.");
-            return;
+        const order=ranking(visible,active);
+        const metric=labels[active].toLowerCase();
+        const totals=summary(visible,active);
+        if (!order.length) {
+            item("Missing counts","No "+metric+" were reported for this selection. Pick a different metric.");
+        } else if (visible.length===1) {
+            const r=visible[0];
+            const text=source.daily?date(r.date):clip(r.title,85)+(r.date?" · "+date(r.date):"");
+            item(s.capture?"As of "+stamp(s.capture.time):source.daily?"Selected day":"Selected upload",text);
+            const score=rate(r);
+            if (score!==null) item("Interaction rate",fmt(score,"rate")+" · "+fmt(r.likes,"likes")+" likes and "+fmt(r.comments,"comments")+" comments on "+fmt(r.views,"views")+" views.");
+        } else {
+            const first=order[0], n=value(first,active);
+            const share=totals.amount>0 && active!=="rate" && active!=="subscribers"?
+                " ("+(100*n/totals.amount).toFixed(1)+"% of measured "+metric+")":"";
+            item("Highest "+metric,clip(description(first))+" · "+fmt(n,active)+share+".");
+            if (order.length<visible.length) item("Coverage",totals.count+" of "+visible.length+" "+units(visible.length)+" reported "+metric+".");
         }
         const viewed=ranking(visible,"views");
         const leader=viewed[0] || visible[0];
         const total=summary(viewed,"views").amount;
-        if (viewed.length>1 && total>0) {
+        if (active!=="views" && viewed.length>1 && total>0) {
             const share=100*leader.views/total;
             item("Reach",clip(description(leader))+" accounted for "+share.toFixed(1)+"% of recorded views in this selection.");
-        } else if (leader.history.length>=2) {
+        } else if (visible.length===1 && leader.history?.length>=2) {
             const measured=leader.history.filter(s=>valid(s.views));
             if (measured.length>=2) {
                 const first=measured[0],last=measured.at(-1);
                 item("Recorded change",full.format(last.views-first.views)+" net views from "+stamp(first.time)+" to "+stamp(last.time)+".");
             }
-        } else if (leader.reference?.views && valid(leader.views)) {
+        } else if (visible.length===1 && leader.reference?.views && valid(leader.views)) {
             const ref=leader.reference.views;
             item("Same collection",full.format(leader.views)+" views for this video. The median was "+full.format(ref.median)+
                 " across "+ref.n+" videos on the same list. Upload ages may differ.");
         }
         const rated=ranking(visible,"rate").filter(r=>r.views>=100);
         const focus=selected || rated[0] || leader;
-        const comparison=peers(selection,focus);
+        const comparison=s.capture?null:peers(selection,focus);
         if (comparison) {
             const direction=comparison.gap>0?"above":"below";
             const diff=Math.abs(comparison.gap);
@@ -360,31 +434,49 @@
             item("Try next","The most viewed upload and the interaction leader differ. Keep the topic fixed and test two opening hooks. Compare interactions per 100 views after equal time.");
         } else if (visible.length>1 && total>0) {
             item("Try next","Use the leading upload as a reference. Test one change to the title or thumbnail and compare click-through rates in Studio over the same time window.");
+        } else if (s.capture) {
+            item("Snapshot","These are recorded counts at the selected time. Choose a different point to compare observations.");
         } else if (selected && selection.length>1) {
             item("Next step","Compare this upload with another in the ranking. Similar view counts make interaction rates easier to interpret.");
         } else {
             item("More evidence needed","One upload or missing counts cannot establish a pattern. Try a longer date range or a Studio export with several videos.");
         }
         if (leader.url) {
-            const link=create("a",selected?"Open video analytics ↗":"Inspect leading video ↗");
+            const link=create("a",source.publicChannel?"Watch on YouTube ↗":selected?"Open video analytics ↗":"Inspect leading video ↗");
             link.href=leader.url;
             box.append(link);
         }
     }
 
+
+    function filterPoint(p,key) {
+        if (fields.includes(key)) active=key;
+        if (p.capture && view.single?.history.includes(p.capture)) {
+            change({capture:p.capture});
+        } else if (s.capture) {
+            // Chat only has one historical row in this mode.
+            render();
+        } else if (p.row && visible.includes(p.row)) focus(p.row);
+        else if (p.rows?.length) {
+            const picked=new Set(p.rows);
+            const items=visible.filter(row=>picked.has(row));
+            if (items.length) selectGroup(items,p.label,"chat");
+        }
+        get("kpis").scrollIntoView({block:"nearest"});
+    }
     function render() {
-        selection=selectRows(source.rows,filter.value,Number(period.value));
-        if (!selection.includes(selected)) selected=null;
-        visible=selected ? [selected] : selection;
-        get("board").hidden=!visible.length;
+        view=model.select(source.rows,s);
+        selection=view.ranked;
+        visible=view.visible;
+        selected=s.focus || s.capture ? visible[0] : null;
+        renderFilters();
+        get("board").hidden=get("kpis").hidden=!visible.length;
         get("empty").hidden=!!visible.length;
         get("save").disabled=!visible.length;
         get("print").disabled=!visible.length;
-        get("print-title").textContent=[source.name, selected ? description(selected) : "",
-            filter.value ? "Title filter “"+clip(filter.value,60)+"”" : "",period.selectedOptions[0].text,
-            "Chart metric · "+labels[active]].filter(Boolean).join(" / ");
+        get("print-title").textContent=[source.name,...tags().map(t=>t[0]),"Chart metric · "+labels[active]].filter(Boolean).join(" / ");
         const dataset=source.demo ? "Demo · fictional data" : source.publicChannel ? "YouTube public uploads" : source===original ? "YouTube India sample" : "Private CSV";
-        const dates=selection.map(r=>r.observed || r.date).filter(Boolean).sort();
+        const dates=visible.map(r=>r.observed || r.date).filter(Boolean).sort();
         const last=dates.at(-1);
         const when=last ? (source===original?" · Last observed "+stamp(last):" · Through "+date(last)) : "";
         const warnings=[];
@@ -393,44 +485,59 @@
         const undated=source.rows.filter(r=>!r.date).length;
         if (undated) warnings.push(undated+" undated");
         get("caption").textContent=[dataset+" · "+visible.length+" of "+source.rows.length+" "+units(source.rows.length)+when,...warnings].join(" · ");
-        window.TrendChat?.update({
+        if (!printing) window.TrendChat?.update({
             source, name:source.name, rows:visible, daily:source.daily, publicChannel:source.publicChannel,
-            metric:active, focus:selected, dataset, filters:[filter.value,period.value],
-            focusRow(row,key) {
-                if (row && !selection.includes(row)) return;
-                if (fields.includes(key)) active=key;
-                selected=row;
-                page=row?Math.floor(Math.max(0,ranking(selection,active).indexOf(row))/pageSize):0;
-                render();
+            metric:active, focus:selected, dataset, filters:[active,s.query,s.period,s.from,s.to,s.day,s.band?.name,s.group?.id,s.capture?.time],
+            filterPoint, focusRow(row) {
+                if (!row && s.capture) change({capture:null});
+                else if (!row || selection.includes(row)) focus(row);
             }
         });
         if (!visible.length) {
-            get("empty").textContent=source.rows.length?"No matching videos. Reset filters or try another title.":
+            get("empty").textContent=source.rows.length?"No matching "+units(2)+". Remove a filter or choose Reset.":
                 "This channel has no recorded videos here. Choose a channel or open a Studio CSV.";
             return;
         }
         renderCards();
         renderChart();
         renderRing();
+        renderWeek();
         renderRanking();
         renderInsights();
     }
 
-    function resetFilter() {
-        selected=null;
-        page=0;
-        render();
-    }
     get("reset").onclick=()=>{
-        filter.value="";
-        period.value="0";
-        active="views";
-        resetFilter();
+        if (tags().length || active!=="views") undo.push({s,page,active});
+        s=model.empty();active="views";page=0;
+        render();
     };
-    get("clear").onclick=()=>{selected=null;render();};
+    get("undo").onclick=()=>{
+        if (!undo.length) return;
+        ({s,page,active}=undo.pop());
+        render();
+    };
+    get("clear").onclick=()=>change(s.capture?{capture:null}:s.focus?{focus:null}:{group:null});
     get("first").onclick=()=>{page--;renderRanking();};
     get("last").onclick=()=>{page++;renderRanking();};
-    filter.oninput=period.onchange=resetFilter;
+    filter.oninput=()=>change({query:filter.value,focus:null},!s.query || !filter.value || !!s.focus);
+    period.onchange=()=>{
+        const dates=source.rows.map(r=>r.date).filter(Boolean).sort();
+        const custom=period.value==="custom";
+        change({period:period.value,from:custom?dates[0]:"",to:custom?dates.at(-1):"",focus:null});
+    };
+    for (const id of ["from","to"]) get(id).onchange=()=>{
+        const from=get("from").value,to=get("to").value;
+        if (from && to && from>to) {
+            get("date-error").textContent="The end date must be on or after the start date.";
+            get(id).value=s[id];
+        } else change({from,to,focus:null});
+    };
+    let savedPage=0;
+    window.addEventListener("beforeprint",()=>{
+        if (printing) return;
+        savedPage=page;printing=true;render();
+    });
+    window.addEventListener("afterprint",()=>{printing=false;page=savedPage;render();});
     const search=get("find");
     search.oninput=()=>{
         const q=search.value.toLowerCase().trim();
@@ -514,4 +621,5 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     useSource(original);
+    if (new URLSearchParams(location.search).get("demo")==="1") get("demo").click();
 })();
