@@ -15,7 +15,9 @@
 
 **[Compare channels](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Download app ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/main.zip) · [Run locally](#run-locally)
 
-**[Download the project presentation (.pptx)](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/raw/refs/heads/main/assets/TrendPulse-AI-Pro.pptx)** · 11 slides covering the project goals, dashboard screenshots, system architecture and AI models.
+**Project presentation** · [Download PowerPoint (.pptx)](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/raw/refs/heads/main/assets/TrendPulse-AI-Pro.pptx) · [Download PDF](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/raw/refs/heads/main/assets/TrendPulse-AI-Pro.pdf)
+
+The 11 slides cover the project goals, dashboard screenshots, system architecture and AI models.
 
 ## Start here
 
