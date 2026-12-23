@@ -16,11 +16,11 @@ class CreatorAnalyticsTests(TestCase):
         self.assertContains(response,"Ask TrendPulse")
         self.assertContains(response,"channel-data.js")
         self.assertContains(response,"channel-library.js")
-        self.assertContains(response,'id="cx-demo"')
+        self.assertNotContains(response,'id="cx-demo"')
         self.assertContains(response,'id="cx-ask"')
         self.assertContains(response,'id="cx-save"')
-        self.assertContains(self.client.get("/"),'href="/channels/compare/?demo=1"')
-        self.assertContains(self.client.get("/channels/"),'id="cr-demo"')
+        self.assertNotContains(self.client.get("/"),"?demo=")
+        self.assertNotContains(self.client.get("/channels/"),'id="cr-demo"')
         self.assertContains(response,'action="/channels/lookup/"')
         self.assertEqual(response.context["sample"],[])
         self.assertContains(self.client.get("/channels/"),'href="/channels/compare/"')
@@ -39,6 +39,22 @@ class CreatorAnalyticsTests(TestCase):
         self.assertEqual([len(one["rows"]),len(two["rows"])],[20,3])
         self.assertEqual([row["views"] for row in one["rows"]],list(range(20)))
         self.assertTrue(all(row["url"].startswith("/videos/") for row in one["rows"]))
+
+    def test_data_sources_are_chosen_explicitly(self):
+        YouTubePost.objects.create(video_id="one", title="A real upload",
+                                   channel_name="First", upload_date=timezone.now())
+        page = self.client.get("/channels/")
+        self.assertEqual(page.context["records"], [])
+        self.assertEqual(page.context["selected_channel"], "")
+        for path in ["/channels/", "/channels/compare/"]:
+            with self.subTest(path=path):
+                self.assertRedirects(self.client.get(path+"?demo=1"), path)
+                response = self.client.get(path)
+                self.assertNotContains(response, "example-channel.csv")
+                self.assertNotContains(response, "Try demo")
+                self.assertContains(response, "present.js")
+        self.assertRedirects(self.client.get("/channels/?channel=First&demo=1"), "/channels/?channel=First")
+        self.assertRedirects(self.client.get("/channels/compare/?demo=1&archive=First"), "/channels/compare/?archive=First")
 
     def test_channel_paths_and_private_chat(self):
         page = self.client.get("/channels/")

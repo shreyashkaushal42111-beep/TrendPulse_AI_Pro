@@ -3,7 +3,7 @@ from collections import defaultdict
 from statistics import median
 
 from django.db.models import Count, Sum
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET
@@ -11,9 +11,18 @@ from django.views.decorators.http import require_GET
 from api.models import CollectionSnapshot, YouTubePost
 
 
+def _current_url(request, view):
+    # Preserve channel links bookmarked with the retired query parameter.
+    params = request.GET.copy()
+    params.pop("demo", None)
+    return redirect(reverse(view, query=params))
+
+
 @require_GET
 def compare_channels(request):
-    """A bounded public example. Handle lookups are initiated by the visitor."""
+    """Only show comparisons the visitor has chosen."""
+    if "demo" in request.GET:
+        return _current_url(request, "channel-compare")
     archive = {}
     recent = YouTubePost.objects.exclude(channel_name="").order_by(
         "-upload_date", "-pk"
@@ -71,6 +80,8 @@ def _histories(ids):
 
 @require_GET
 def creators(request):
+    if "demo" in request.GET:
+        return _current_url(request, "creators")
     channels = list(
         YouTubePost.objects.exclude(channel_name="").values("channel_name")
         .annotate(n=Count("pk"), reach=Sum("views"))
@@ -78,8 +89,6 @@ def creators(request):
     )
     chosen = request.GET.get("channel", "")
     names = {c["channel_name"] for c in channels}
-    if not chosen and channels:
-        chosen = channels[0]["channel_name"]
     records = []
     if chosen in names:
         videos = list(

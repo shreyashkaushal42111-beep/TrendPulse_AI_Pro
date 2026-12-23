@@ -161,7 +161,7 @@
 @media (max-width:520px) {
     #creator #cr-compare{width:100%}
     #creator #cr-lookup {flex-wrap:wrap}
-    #creator #cr-lookup input {flex:1 1 210px}
+    #creator #cr-lookup input {flex:none}
     #creator #cr-fetch {flex-grow:1}
     #creator .cr-panel {padding:15px}
     #creator .cr-actions {width:100%;gap:6px}
@@ -332,7 +332,7 @@ main:has(#creator){max-width:1520px;padding:20px clamp(14px,3.4vw,52px)}
 }
 @media screen and (max-width:450px){
     #creator .cr-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-    #creator .cr-actions:has(#cr-save[hidden]) #cr-file{grid-column:1/-1}
+    #creator .cr-actions:has(#cr-save[hidden],#cr-compare[hidden]) #cr-back{grid-column:1/-1}
     #creator .cr-actions :is(button,#cr-compare){min-height:34px;padding:7px 5px;font-size:12px}
     #creator #cr-plot .cr-scale{font-size:11px}
     #creator .cr-stat span:before{display:none}

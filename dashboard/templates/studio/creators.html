@@ -4,35 +4,64 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/creators.css' %}">
 <section id="creator">
-  <div class="cr-head">
-    <div><span class="cr-label">TrendPulse &nbsp; / &nbsp; YouTube</span><h1>Channel analytics</h1></div>
-    <div class="cr-actions">
+  <div class="cr-head report-head">
+    <div><span class="cr-label" id="cr-eyebrow">YouTube analytics</span>
+      <h1 id="cr-name">Channel analytics</h1></div>
+    <div id="cr-actions" class="cr-actions" hidden>
+      <button type="button" class="cr-quiet" id="cr-back" aria-expanded="false" aria-controls="cr-start">Change channel</button>
       <a href="{% url 'channel-compare' %}" id="cr-compare">Compare channels ↗</a>
       <button type="button" class="cr-quiet" id="cr-print">Print / PDF</button>
       <button type="button" class="cr-quiet" id="cr-save">Export CSV ↓</button>
-      <button type="button" id="cr-file">↑ Open Studio CSV</button>
     </div>
   </div>
-  <form id="cr-lookup" method="post" action="{% url 'creator-lookup' %}">
-    {% csrf_token %}
-    <input type="text" name="creator" aria-label="YouTube handle or channel link" placeholder="Enter @handle or paste a YouTube channel link" maxlength="300" required autocomplete="off">
-    <button id="cr-fetch" type="submit">Analyze channel</button>
-    <button id="cr-demo" type="button" class="cr-quiet" data-file="{% static 'studio/example-channel.csv' %}">Try sample data</button>
-  </form>
-  <div id="cr-feedback" role="status"></div>
-  <div class="cr-strip">
-    <details id="cr-picker">
-      <summary aria-label="Choose a channel"><span class="cr-avatar" aria-hidden="true"></span><span id="cr-name"></span><span aria-hidden="true">⌄</span></summary>
-      <div class="cr-options">
-        <input type="search" id="cr-find" placeholder="Search recorded channels" aria-label="Search recorded channels" autocomplete="off">
-        <div id="cr-options">
-          {% for c in channels %}
-            <a href="?channel={{ c.channel_name|urlencode:"" }}" {% if c.channel_name == selected_channel %}aria-current="true"{% endif %}><span>{{ c.channel_name }}</span><small>{{ c.n }} video{{ c.n|pluralize }}</small></a>
-          {% endfor %}
-        </div>
-        <p id="cr-none" hidden>No recorded channel matches. Use your own Studio CSV to analyze other channels.</p>
+  <div id="cr-start" class="source-panel">
+    <p class="intro-line">Find a channel to see its most watched videos, audience interactions and publishing patterns.</p>
+    <div class="source-tabs" role="group" aria-label="Channel source">
+      <button id="cr-public" type="button" aria-pressed="true">YouTube</button>
+      <button id="cr-archive" type="button" aria-pressed="false">India archive</button>
+      <button id="cr-csv" type="button" aria-pressed="false">Studio CSV</button>
+    </div>
+    <form id="cr-lookup" method="post" action="{% url 'creator-lookup' %}">
+      {% csrf_token %}
+      <label for="cr-handle">YouTube handle or channel link</label>
+      <div class="lookup-row">
+        <input id="cr-handle" type="text" name="creator" placeholder="Enter @handle or paste a channel link" maxlength="300" required autocomplete="off">
+        <button id="cr-fetch" type="submit">Analyze channel →</button>
       </div>
-    </details>
+      <small>See up to 20 recent public uploads. No sign-in needed.</small>
+    </form>
+    <div id="cr-picker" hidden>
+      <input type="search" id="cr-find" placeholder="Search recorded channels" aria-label="Search recorded channels" autocomplete="off">
+      <div id="cr-options">
+        {% for c in channels %}
+          <a href="?channel={{ c.channel_name|urlencode:"" }}" {% if c.channel_name == selected_channel %}aria-current="true"{% endif %}><span>{{ c.channel_name }}</span><small>{{ c.n }} video{{ c.n|pluralize }}</small></a>
+        {% endfor %}
+      </div>
+      <p id="cr-none" {% if channels %}hidden{% endif %}>No recorded channel matches. Search YouTube by handle or open a Studio CSV.</p>
+    </div>
+    <div id="cr-import" hidden>
+      <p>Choose a YouTube Studio video table or daily totals file. Your file stays in this tab.</p>
+      <input type="file" id="cr-upload" accept=".csv,text/csv" hidden>
+      <button type="button" id="cr-file">Open Studio CSV</button>
+      <details><summary>Which columns do I need?</summary>
+        <p>Use English headers with <b>Views</b> and either <b>Video title</b> or <b>Date</b>. Include Likes and Comments for interaction rates. Extract ZIP files first. Maximum 8 MB and 20,000 rows.</p>
+      </details>
+      <p id="cr-upload-error" role="alert"></p>
+    </div>
+    <div id="cr-feedback" role="status"></div>
+  </div>
+  {% if channels %}
+  <section class="quick-archive" id="cr-recent" aria-label="Recorded channels">
+    <div class="quick-head"><h2>From the India archive</h2><button type="button" id="cr-browse">Browse all →</button></div>
+    <div class="quick-list">
+      {% for c in channels|slice:":4" %}
+        <a href="?channel={{ c.channel_name|urlencode:"" }}"><span class="quick-icon" aria-hidden="true">{{ c.channel_name|first|upper }}</span><span><b>{{ c.channel_name }}</b><small>{{ c.n }} recorded video{{ c.n|pluralize }}</small></span><i aria-hidden="true">↗</i></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+  <div id="cr-report" hidden>
+  <div class="cr-strip">
     <input id="cr-filter" type="search" placeholder="Filter video titles" aria-label="Filter video titles" autocomplete="off">
     <select id="cr-period" aria-label="Publication window">
       <option value="0">All dates</option><option value="custom">Custom dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
@@ -45,7 +74,7 @@
     <span id="cr-date-error" role="alert"></span>
   </div>
   <div id="cr-profile" hidden></div>
-  <div class="cr-context"><span id="cr-caption" role="status"></span><button id="cr-back" class="cr-link" hidden>Return to archive</button></div>
+  <div class="cr-context"><span id="cr-caption" role="status"></span></div>
   <div id="cr-filters">
     <div id="cr-tags" role="group" aria-label="Remove filters"></div>
     <button id="cr-undo" type="button" class="cr-link" hidden>↶ Undo</button>
@@ -98,17 +127,8 @@
       <p>Title patterns compare the average interaction rates for uploads with and without a repeated word. Both groups need three videos with at least 100 views each. The ranking gives less weight to small groups. These comparisons are TrendPulse estimates.</p>
     </details>
   </div>
+  </div>
   <noscript>Enable JavaScript to interact with the charts. The archive is also available in <a href="{% url 'discover' %}?view=videos">Explore</a>.</noscript>
-  <dialog id="cr-import" aria-labelledby="cr-import-title">
-    <div class="cr-head"><h2 id="cr-import-title">Analyze your Studio export</h2><button id="cr-close" class="cr-quiet" aria-label="Close CSV import">×</button></div>
-    <p>In YouTube Studio, export Analytics as CSV. Extract the ZIP first, then choose the table of videos or a daily totals file.</p>
-    <p>Use English headers with <b>Views</b> and either <b>Video title</b> or <b>Date</b>. Optional columns include Likes, Comments, Video publish time, Watch time (hours), Subscribers and Impressions.</p>
-    <label for="cr-upload">Choose one channel’s CSV · Up to 8 MB and 20,000 rows</label>
-    <input type="file" id="cr-upload" accept=".csv,text/csv">
-    <p id="cr-upload-error" role="alert"></p>
-    <p class="cr-private">Your file stays in this tab. Reloading clears it.</p>
-    <a href="{% static 'studio/example-channel.csv' %}" download>Download a sample CSV with fictional data ↓</a>
-  </dialog>
 </section>
 {{ records|json_script:"cr-source" }}
 {{ selected_channel|json_script:"cr-channel" }}

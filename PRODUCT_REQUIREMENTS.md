@@ -32,7 +32,7 @@ A user should be able to choose a question, inspect the underlying observations 
 | Evidence and reporting | Private saved briefs include measured facts, sources, suggested actions and tool steps. | Collection and video outcome reports include snapshot links. Saved brief retrieval includes provenance and plain-text downloads. Keep private content out of the shared semantic index. |
 | Automation | A management command produces watchlist digests. | A Windows task installer and portable scheduler command cover six-hour UTC collection slots. Retry state is persisted. Staff can inspect missing runs, failures and overdue work in Django admin. Installation and operational verification on the deployment machine remain pending. |
 | API and mobile | REST collection, research, preferences and watchlist endpoints exist. | Read-only collection comparisons and historical video outcomes are available. The authenticated research endpoint saves private growth briefs. Native Android/iOS is a later client. Mobile session/token strategy and API versioning are still decisions. |
-| Portfolio and release | Modular Django project, README, architecture diagram, unit/integration tests and initial retrieval/forecast diagnostics exist. | Label fixture metrics, measure retrieval and agent results on representative queries, prepare screenshots/demo and document deployment. Public hosting and GitHub publication remain release actions. |
+| Portfolio and release | Modular Django project, README, architecture diagram, unit/integration tests and initial retrieval/forecast diagnostics exist. | Label fixture metrics, measure retrieval and agent results on representative queries, prepare current screenshots and document deployment. Public hosting and GitHub publication remain release actions. |
 
 ## Measurement contract
 
@@ -50,7 +50,7 @@ A user should be able to choose a question, inspect the underlying observations 
 2. **Grounded research and reports** — combine relevant sources, make old reports retrievable only by their owner and offer portable cited outputs.
 3. **Operational monitoring** — reliably collect at a known cadence, refresh the index, generate private digests and expose failures. Historical depth accrues from actual collections.
 4. **Predictive modeling and evaluation** — define outcomes, compare against simple baselines and publish dates, sample counts, coverage, errors and calibration.
-5. **Portfolio release** — validate the assembled product, capture a representative demo, and package reproducible setup and deployment instructions.
+5. **Portfolio release** — validate the assembled product, capture current dashboards, and package reproducible setup and deployment instructions.
 
 ## Technology decisions
 

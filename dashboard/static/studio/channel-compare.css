@@ -164,9 +164,6 @@
 #cx-groups button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
 #cx-groups small{display:block;font-size:12px;font-weight:400}
 #cx-groups button:last-child{background:transparent;color:#dbcfff}
-#cx .cx-modes #cx-demo{color:var(--cx-mint)}
-#cx .cx-modes #cx-demo[aria-pressed=true]{background:#1c423e;border-color:#428779}
-#cx .cx-start:has(#cx-demo[aria-pressed=true]) .cx-actions{margin-top:0}
 #cx #cx-goto{color:#d6c6ff;font-size:13px;font-weight:600;margin:0 5px}
 #cx #cx-charts{scroll-margin-top:125px}
 #cx #cx-ask{font-size:13px}

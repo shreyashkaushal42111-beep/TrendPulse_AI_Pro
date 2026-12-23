@@ -5,7 +5,7 @@ const fs=require("node:fs");
 const {join}=require("node:path");
 const {summary,importCSV}=require("./static/studio/creator-data.js");
 const {empty,viewRanges,select,batches,week}=require("./static/studio/creator-selection.js");
-const {rows}=importCSV(fs.readFileSync(join(__dirname,"static/studio/example-channel.csv"),"utf8"));
+const {rows}=importCSV(fs.readFileSync(join(__dirname,"testdata/channel.csv"),"utf8"));
 
 test("A weekday and a view slice filter KPIs while other choices stay available",()=>{
     const days=week(rows,"views");

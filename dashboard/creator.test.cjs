@@ -2,7 +2,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {importCSV,dateKey,rate,summary,ranking,selectRows,peers,titleSignal,csv}=require("./static/studio/creator-data.js");
-const fixture=fs.readFileSync(path.join(__dirname,"static/studio/example-channel.csv"),"utf8");
+const fixture=fs.readFileSync(path.join(__dirname,"testdata/channel.csv"),"utf8");
 const {rows}=importCSV(fixture);
 assert.equal(rows.length,8);
 assert.equal(rows[1].title,"Sample • Mumbai, one day itinerary");

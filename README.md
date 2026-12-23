@@ -1,7 +1,7 @@
 [![TrendPulse AI Pro | YouTube India trend research and channel analytics](assets/trendpulse.jpg)](https://trendpulseaipro-production.up.railway.app/)
 
 <p align="center">
-  <a href="https://trendpulseaipro-production.up.railway.app/channels/compare/"><img alt="Launch the live comparison dashboard" src="https://img.shields.io/badge/Live_Demo-6D46C8?style=flat-square&amp;logo=railway&amp;logoColor=white"></a>
+  <a href="https://trendpulseaipro-production.up.railway.app/channels/compare/"><img alt="Launch the live comparison dashboard" src="https://img.shields.io/badge/Live_App-6D46C8?style=flat-square&amp;logo=railway&amp;logoColor=white"></a>
   <a href="https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/youtube-refresh.yml"><img alt="YouTube collection workflow status" src="https://img.shields.io/github/actions/workflow/status/shreyashkaushal42111-beep/TrendPulse_AI_Pro/youtube-refresh.yml?branch=main&amp;style=flat-square&amp;label=Collection&amp;logo=githubactions&amp;logoColor=white"></a>
   <a href="#run-locally"><img alt="Python 3.12 or 3.13" src="https://img.shields.io/badge/Python-3.12_%7C_3.13-3776AB?style=flat-square&amp;logo=python&amp;logoColor=white"></a>
   <a href="requirements.txt"><img alt="Django 6.1" src="https://img.shields.io/badge/Django-6.1-11664D?style=flat-square&amp;logo=django&amp;logoColor=white"></a>
@@ -13,50 +13,29 @@
 
 **Which YouTube channel gets the most interaction per view?** Compare up to five channels, see when one popular video skews the average, and ask questions about the uploads behind each chart. You can also explore changing topics in YouTube India or analyze a private YouTube Studio export.
 
-**[Open the live demo](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Download app ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/main.zip) · [Run locally](#run-locally)
+**[Compare channels](https://trendpulseaipro-production.up.railway.app/channels/compare/)** · [Explore India trends](https://trendpulseaipro-production.up.railway.app/) · [Analyze one channel](https://trendpulseaipro-production.up.railway.app/channels/) · [Download app ZIP](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/main.zip) · [Run locally](#run-locally)
 
-## Watch the demo
+## Start here
 
-The walkthrough starts with **60 public uploads** from three channels. Selecting **Monday** narrows the comparison to **12 uploads**. The charts, AI insights, chat and downloadable report all use that selection.
+| What do you want to do? | Where to start |
+| --- | --- |
+| Find popular topics in India | Open [Overview](https://trendpulseaipro-production.up.railway.app/) and select a keyword or date to narrow the charts. |
+| Understand one channel | Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and enter a YouTube handle, choose a recorded channel or open a Studio CSV. |
+| Compare channels | Open [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) and enter two handles. Use commas to include up to five channels, or select channels from the India archive. |
 
-[![TrendPulse walkthrough showing public channel lookup, interaction rates, a Monday chart filter, a chat answer with two graphs and the two-page PDF](assets/compare-demo.gif)](https://trendpulseaipro-production.up.railway.app/channels/compare/)
+**Present a report** by selecting **Present** when the charts are visible. The setup controls disappear and the charts remain interactive. Choose **Reset** to clear filters or **Exit** to return to your workspace. The report stays in the tab when the browser does not allow full screen.
 
-**Android Developers** had the highest average interaction rate, **2.98%** across seven Monday uploads. **Google for Developers** led on comments, averaging **87.5** across just two Monday uploads. The sample is too small to draw a conclusion about the best day to publish.
-
-[View the example PDF](assets/monday-comparison.pdf) · [Open the GIF](assets/compare-demo.gif) · [View dashboard screenshots](#dashboard-screenshots)
-
-### Try the app without an account
-
-[Open the interactive demo](https://trendpulseaipro-production.up.railway.app/channels/compare/?demo=1) to compare three fictional channels. Select **Charts** to filter by video, or **Ask AI** and try “Which channel has the highest average views?” Download a PDF of the current selection.
-
-On [Overview](https://trendpulseaipro-production.up.railway.app/), select a channel bar, then choose **Likes** to see which uploads earned the most likes. Use **Ask AI** to explore the filtered videos, or download a PDF with the charts and findings. Choose **Undo** to remove the last filter.
-
-The report covers up to 300 recently collected videos. Publication dates group recorded totals by the day a video was published. **Keyword trends** shows the share of titles on each India list. Pick a point to see the matching videos still in the report.
-
-Open the [interactive single-channel demo](https://trendpulseaipro-production.up.railway.app/channels/?demo=1). Under **Publish weekday**, select **Mon**. The two Monday uploads total **24,300 views**. Select **12,300+** in the ring to isolate the Mumbai itinerary. Choose **Undo** to bring both uploads back, then ask **“Compare views and likes”**. The chart, metric cards, insights, chat and exports share the selection.
-
-Use **Save group** to revisit up to eight public or archived comparisons on the same browser. Reopening a group loads the latest available data. Only channel names and references are saved. CSV files, chat messages and filters stay out of saved groups.
-
-See the [database recovery guide](BACKUPS.md) for the backup schedule, automatic restore checks and recovery procedures.
-
-### Try the same comparison
-
-1. Open [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/), paste `@GoogleDevelopers, @AndroidDevelopers, @Google` and select **Compare**.
-2. Choose **Interaction rate** under **Recent uploads**. Select **Mon** in **Uploads by weekday** to compare Monday releases.
-3. Open **Ask AI** and ask “Compare interaction rates and comments”. Select a bar in the answer to inspect the underlying data.
-4. Choose **Download PDF** to save the current selection. **Clear selection** removes chart filters and keeps the date, title and upload limits.
-
-The comparison walkthrough and screenshots use public data captured on December 20, 2026. Live values change as channels publish and viewers respond.
+Select a bar or weekday to update the charts and insights. Open **Ask AI** to explore the selection. **Save group** stores public or archived channel references on this device so you can reopen a comparison with fresh data.
 
 ## Dashboard screenshots
 
-[![Three channel averages next to per-upload interaction rates and a weekday heatmap for 60 videos](assets/screenshots/comparison.jpg)](assets/screenshots/comparison.jpg)
+[![Side-by-side channel metrics and interactive upload charts](assets/screenshots/comparison.jpg)](assets/screenshots/comparison.jpg)
 
 | [Trend overview](assets/screenshots/overview.jpg) | [Channel analytics](assets/screenshots/channel.jpg) |
 | :---: | :---: |
 | [![YouTube India dashboard with linked KPIs, publish dates, channels, keywords and insights](assets/screenshots/overview.jpg)](assets/screenshots/overview.jpg) | [![Interactive single-channel report with views, upload dates, view ranges, weekday breakdown and insights](assets/screenshots/channel.jpg)](assets/screenshots/channel.jpg) |
 | **[AI comparison insights](assets/screenshots/insights.jpg)** | **[Chat with the filtered data](assets/screenshots/chat.jpg)** |
-| [![Metric leaders and a warning that one video accounts for most of a channel's views](assets/screenshots/insights.jpg)](assets/screenshots/insights.jpg) | [![Monday chat answer comparing average interaction rates and comments with sample counts](assets/screenshots/chat.jpg)](assets/screenshots/chat.jpg) |
+| [![Insights calculated from public uploads](assets/screenshots/insights.jpg)](assets/screenshots/insights.jpg) | [![Answers and charts for the selected channels](assets/screenshots/chat.jpg)](assets/screenshots/chat.jpg) |
 
 ## Features
 
@@ -72,20 +51,11 @@ The comparison walkthrough and screenshots use public data captured on December 
 <details>
 <summary><strong>Analyze your own Studio CSV</strong></summary>
 
-Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and choose **Open Studio CSV**. Try the [fictional sample CSV](https://raw.githubusercontent.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/main/dashboard/static/studio/example-channel.csv) and ask “Compare Jaipur vs Mumbai by views”. The two Jaipur videos total 26,000 views and the two Mumbai videos total 23,800.
+Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and choose **Studio CSV**. Select **Open Studio CSV** and load a video table or daily totals file. Include **Views** and either **Video title** or **Date**.
 
 For comparisons, choose **Studio CSVs** and open one distinctly named video table per channel. Each file needs `Video title` and `Views`. Add `Video publish time` for weekday filters and `Likes` and `Comments` for interaction rates. The limit is 8 MB and 20,000 rows per file.
 
 Studio files and dashboard chat questions stay in the browser. Check the file names and video titles included in a report before sharing it.
-
-</details>
-
-<details>
-<summary><strong>Watch a topic investigation</strong></summary>
-
-[![Explore a rising keyword, inspect its capture history and open a related video](assets/trendpulse.gif)](https://trendpulseaipro-production.up.railway.app/discover/)
-
-Choose **Rising** in Explore, select a keyword, then inspect **Related videos** and **Snapshots**. In this earlier recording, the word “song” rose from 18 to 23 mentions between captures.
 
 </details>
 
@@ -133,7 +103,7 @@ flowchart TD
 
 ## Run locally
 
-Use Python 3.12 or 3.13. The default `main` branch includes the Django application, migrations, dashboards, tests, sample data and deployment configuration.
+Use Python 3.12 or 3.13. The default `main` branch includes the Django application, migrations, dashboards, tests and deployment configuration.
 
 **Download ZIP** from GitHub’s **Code** menu or [download the complete project](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/archive/refs/heads/main.zip). Extract it and open a terminal in `TrendPulse_AI_Pro-main`.
 
@@ -158,7 +128,7 @@ python manage.py migrate --noinput
 python manage.py runserver
 ```
 
-Open [the local dashboard](http://127.0.0.1:8000/). A fresh installation defaults to SQLite and starts with an empty archive. You can try the sample CSV immediately. To enable public channel lookup and populate the archive, set `YOUTUBE_API_KEY` in the local environment and run `python youtube_collector.py`.
+Open [the local dashboard](http://127.0.0.1:8000/). A fresh installation defaults to SQLite and starts with an empty archive. You can analyze a private Studio CSV immediately. To enable public channel lookup and populate the archive, set `YOUTUBE_API_KEY` in the local environment and run `python youtube_collector.py`.
 
 Every push to `main` starts [Deploy to Railway](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/actions/workflows/railway-deploy.yml). GitHub tests the dashboard, Django, PostgreSQL migrations and recovery logic. It also checks the production build through Gunicorn. Only the latest commit that passes both jobs can ship.
 

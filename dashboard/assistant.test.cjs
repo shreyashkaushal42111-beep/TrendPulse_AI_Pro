@@ -7,7 +7,7 @@ const {answer,similar}=require("./static/studio/ask-analysis.js");
 const {classify}=require("./static/studio/ask-language.js");
 const {paraphrase}=require("./static/studio/ask-model.js");
 const {importCSV,selectRows}=require("./static/studio/creator-data.js");
-const fixture=fs.readFileSync(path.join(__dirname,"static/studio/example-channel.csv"),"utf8");
+const fixture=fs.readFileSync(path.join(__dirname,"testdata/channel.csv"),"utf8");
 const csv={...importCSV(fixture),name:"Sample",metric:"views"};
 const {rows}=csv;
 const pub={...csv,rows:rows.map(({title,date,views,likes,comments},i)=>({

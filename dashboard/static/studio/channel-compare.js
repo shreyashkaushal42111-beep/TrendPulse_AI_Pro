@@ -19,24 +19,22 @@
         }
         return el;
     };
-    const samples=JSON.parse(get("sample").textContent);
+    const samples=JSON.parse(get("records").textContent);
     const params=new URLSearchParams(location.search);
     const seed=samples.find(c=>c.name===params.get("archive"));
-    const archive=seed?[seed,...samples.filter(c=>c!==seed)]:samples;
-    const sets={public:[],archive:archive.slice(0,2),csv:[],demo:ChannelLibrary.demo()};
-    const modes={public:"YouTube public uploads",archive:"India archive",csv:"Private Studio files",demo:"Demo · fictional channels"};
-    let mode=params.get("demo")==="1"?"demo":params.has("handle")||samples.length<2?"public":"archive";
+    const sets={public:[],archive:seed?[seed]:[],csv:[]};
+    const modes={public:"YouTube public uploads",archive:"India archive",csv:"Private Studio files"};
+    let mode=seed?"archive":"public";
     let saved=[];
     try {saved=ChannelLibrary.read(localStorage.getItem(ChannelLibrary.key));} catch { /* Storage is optional. */ }
     let groups=[],busy=false,report=null,exporting=false;
     let selection={letters:[]},base=[],scope,sample;
     const query=get("filter"),size=get("size"),period=get("period"),metric=get("metric"),input=get("input");
     const lookup=get("lookup");
-    if (params.get("handle")) input.value=params.get("handle").slice(0,300)+", ";
-    const titles={public:"Compare up to 20 recent public videos per channel. Results may be up to 15 minutes old.",
-        archive:"These videos come from our India lists. Add an archived channel or enter handles above for a new comparison.",
-        demo:"Fictional travel channels. Try a chart, ask AI, or export a PDF. Select YouTube to compare real channels.",
-        csv:"Open one YouTube Studio video table per channel. Give each file a different name. Files stay in this tab. Each file can contain up to 8 MB and 20,000 rows."};
+    if (params.get("handle")) input.value=params.get("handle").slice(0,300);
+    const titles={public:"Up to 20 recent uploads per channel. To compare more, separate handles with commas.",
+        archive:"Choose channels recorded on YouTube India. Each includes up to 20 recent uploads.",
+        csv:"Choose one video table per channel with Video title and Views. Files stay in this tab. Maximum 8 MB and 20,000 rows each."};
     const setMessage=message=>get("message").textContent=message;
     function select(next) {
         mode=next;
@@ -44,18 +42,34 @@
         for (const key of Object.keys(sets)) get(key).setAttribute("aria-pressed",String(key===mode));
         get("picker").hidden=mode!=="archive";
         get("upload").hidden=mode!=="csv";
-        lookup.hidden=mode==="demo" || mode==="csv";
-        get("clear").textContent=mode==="demo"?"Reset demo":"Clear list";
+        lookup.hidden=mode!=="public";
         get("saved-note").textContent="";
         get("source").textContent=titles[mode];
         get("full").hidden=mode!=="csv";
         updateList();
     }
+    function edit(open) {
+        get("start").hidden=!open;
+        get("edit").textContent=open?"Done":"Change channels";
+        get("edit").setAttribute("aria-expanded",String(open));
+    }
+    get("edit").onclick=()=>edit(get("start").hidden);
+    function addRecorded(c) {
+        if (busy || !c || sets.archive.length>=limit || sets.archive.some(item=>id(c)===id(item))) return;
+        sets.archive.push(c);
+        select("archive");
+    }
+    get("browse").onclick=()=>{select("archive");get("select").focus();};
     function updateList() {
         const list=sets[mode];
-        get("clear").disabled=mode!=="demo" && !list.length;
+        get("clear").hidden=!list.length;
+        get("edit").hidden=list.length<2;
+        edit(list.length<2);
+        get("second-label").hidden=sets.public.length>0;
+        get("first-label").textContent=sets.public.length?"Add another channel":"First channel";
+        get("add").textContent=sets.public.length?"Add channel":"Compare →";
+        get("add").disabled=sets.public.length>=limit;
         showSaved();
-        get("add").textContent=sets.public.length?"Add to comparison":"Compare";
         get("chips").replaceChildren();
         for (const c of filter(list,{size:20}).groups) {
             const chip=node("div","","cx-chip");
@@ -77,6 +91,18 @@
         const available=samples.filter(c=>!selected.has(id(c))).sort((a,b)=>a.name.localeCompare(b.name));
         get("select").replaceChildren(...available.map(c=>new Option(c.name+" ("+c.rows.length+")",c.name)));
         get("pick").disabled=!available.length || list.length>=limit;
+        if (!available.length) get("select").add(new Option("No other recorded channels",""));
+        const quick=mode==="archive"?samples.filter(c=>!selected.has(id(c))):samples;
+        get("recent").hidden=mode==="csv" || (mode==="public" && (list.length>0 || !!input.value || !!get("second").value)) || list.length>=2 || !quick.length;
+        get("recorded").replaceChildren(...quick.slice(0,4).map(c=>{
+            const b=node("button"), info=node("span");
+            b.type="button";
+            info.append(node("b",c.name),node("small",c.rows.length+" recorded video"+(c.rows.length===1?"":"s")));
+            b.append(node("span",Array.from(c.name)[0].toUpperCase(),"quick-icon"),info,node("i","+"));
+            b.title="Add "+c.name+" from the India archive";
+            b.onclick=()=>addRecorded(c);
+            return b;
+        }));
         get("open").disabled=list.length>=limit;
         const fields=Object.keys(labels).filter(k=>list.some(c=>c.rows.some(r=>Number.isFinite(value(r,k)))));
         metric.replaceChildren(...fields.map(k=>new Option(labels[k],k)));
@@ -482,11 +508,9 @@
     function render() {
         const list=sets[mode],valid=list.length>=2;
         get("results").hidden=!valid;
-        get("empty").hidden=valid;
-        get("empty").textContent=mode==="public"?"Enter at least two handles, or add another channel to the list above.":
-            mode==="demo"?"Choose Reset demo to bring back all three sample channels.":
-            mode==="archive"?"Choose at least two recorded channels. You can also enter public handles or use Studio files.":
-            "Open at least two CSV files, one per channel, with Video title and Views.";
+        get("empty").hidden=valid || !list.length;
+        get("empty").textContent=mode==="public"?"Add one more YouTube channel to see the comparison.":
+            mode==="archive"?"Choose one more channel from the India archive.":"Open another video table to compare channels.";
         // Chart clicks reuse the sorted, manually filtered sample, including large Studio files.
         const view=sample??=filter(list,{query:query.value,days:Number(period.value),size:Number(size.value)});
         base=byWeekday(view.groups,selection.weekday);
@@ -513,7 +537,7 @@
     function lock(state) {
         busy=state;
         syncExport();
-        for (const el of document.querySelectorAll("#cx .cx-start input:not([type=hidden]), #cx .cx-start select, #cx .cx-start button")) {
+        for (const el of document.querySelectorAll("#cx .cx-start input:not([type=hidden]), #cx .cx-start select, #cx .cx-start button, #cx-manage button, #cx-recent button, #cx-edit")) {
             if (state) {
                 el.dataset.wasDisabled=String(el.disabled);
                 el.disabled=true;
@@ -543,7 +567,7 @@
         } finally {lock(false);}
         if (replace ? list.length>=2 : list.length>sets[modeKey].length) {
             sets[modeKey]=list;
-            if (modeKey==="public") input.value="";
+            if (modeKey==="public") input.value=get("second").value="";
             select(modeKey);
         }
         setMessage(errors.join(" "));
@@ -565,8 +589,14 @@
     }
     lookup.onsubmit=async e=>{
         e.preventDefault();
-        const items=[...new Set(input.value.split(/[,;\s]+/).filter(Boolean))];
-        if (!items.length) {setMessage("Enter a YouTube handle.");return;}
+        const raw=[input.value,sets.public.length?"":get("second").value].join(",");
+        const items=[...new Set(raw.split(/[,;\s]+/).filter(Boolean))];
+        if (!items.length) {setMessage("Enter a YouTube handle or channel link.");input.focus();return;}
+        if (!sets.public.length && items.length<2) {
+            setMessage("Enter two different YouTube channels to compare them.");
+            (input.value?get("second"):input).focus();
+            return;
+        }
         await add("public",items,loadHandle);
     };
     get("open").onclick=()=>get("file").click();
@@ -580,16 +610,11 @@
             return {...imported,name:file.name};
         });
     };
-    get("pick").onclick=()=>{
-        const c=samples.find(entry=>entry.name===get("select").value);
-        if (c && sets.archive.length<limit && !sets.archive.includes(c)) {
-            sets.archive.push(c);
-            updateList();
-        }
-    };
+    get("pick").onclick=()=>addRecorded(samples.find(c=>c.name===get("select").value));
     for (const key of Object.keys(sets)) get(key).onclick=()=>select(key);
     get("clear").onclick=()=>{
-        sets[mode]=mode==="demo"?ChannelLibrary.demo():[];
+        sets[mode]=[];
+        if (mode==="public") input.value=get("second").value="";
         setMessage("");
         get("saved-note").textContent="";
         updateList();

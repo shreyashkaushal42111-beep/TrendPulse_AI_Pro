@@ -17,23 +17,24 @@ test("Rising words compare title share across unequal lists and respect current 
     assert.deepEqual(risingTopics(history.slice(1),counts),[]);
 });
 
-test("Demo produces useful comparisons without a lookup and supports real chart filters",()=>{
-    const sample=library.demo();
-    const {groups}=filter(sample);
-    assert.deepEqual(groups.map(c=>c.rows.length),[12,12,12]);
+test("Archive groups use measured rows in the charts, report and chat",()=>{
+    const list=["Alpha","Beta","Gamma"].map((name,i)=>({name,rows:[
+        {title:"Launch",views:[60000,30000,12000][i],likes:100,comments:10},
+        {title:"Review",views:[60100,45000,14000][i],likes:120,comments:10}
+    ]}));
+    const {groups}=filter(list);
     assert.equal(measure(groups[0].rows,"views").amount,60050);
-    const report=snapshot(groups,{mode:"demo",source:"Demo",metric:"views"});
+    const report=snapshot(groups,{mode:"archive",source:"India archive",metric:"views"});
     assert.equal(report.canExport,true);
-    assert.equal(report.metrics.find(m=>m.key==="views").leaders[0].c.name,"Weekend Routes");
-    assert.equal(report.metrics.find(m=>m.key==="rate").leaders[0].c.name,"Street Plate");
-    const ask=()=>answer({mode:"demo",channels:groups,metric:"views"},"Which channel has the highest average views?");
-    assert.ok(ask().text.startsWith("Weekend Routes has the highest average views (60,050)."));
+    assert.equal(report.metrics.find(m=>m.key==="views").leaders[0].c.name,"Alpha");
+    assert.equal(report.metrics.find(m=>m.key==="rate").leaders[0].c.name,"Gamma");
+    const ask=()=>answer({mode:"archive",channels:groups,metric:"views"},"Which channel has the highest average views?");
+    assert.ok(ask().text.startsWith("Alpha has the highest average views (60,050)."));
     groups[1].rows=groups[0].rows;
-    assert.match(ask().text,/Weekend Routes and Street Plate tie for the highest average views/);
+    assert.match(ask().text,/Alpha and Beta tie for the highest average views/);
     groups[2].rows=[];
     assert.doesNotMatch(ask().text,/has the highest|tie for the highest/);
-    assert.ok(filter(sample,{query:"Jaipur"}).groups.every(c=>c.rows.length===1));
-    assert.equal(library.group("demo",sample),null);
+    assert.ok(filter(list,{query:"Launch"}).groups.every(c=>c.rows.length===1));
 });
 
 test("Saved groups keep only channel references and never retain CSV rows or chat",()=>{

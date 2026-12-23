@@ -4,41 +4,44 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/channel-compare.css' %}">
 <section id="cx">
-  <div class="cx-head">
-    <div><small class="cx-tag">TrendPulse &nbsp; / &nbsp; YouTube</small>
-      <h1>Compare channels</h1></div>
-    <a href="{% url 'creators' %}">Single channel ↗</a>
+  <div class="cx-head report-head">
+    <div><small class="cx-tag">YouTube analytics</small><h1>Compare channels</h1></div>
+    <button id="cx-edit" type="button" aria-controls="cx-start" aria-expanded="true" hidden>Change channels</button>
   </div>
-  <div class="cx-panel cx-start">
+  <div id="cx-start" class="cx-start source-panel">
+    <p class="intro-line">Compare 2–5 channels to see who leads on views, likes and comments.</p>
+    <div class="source-tabs" role="group" aria-label="Comparison source">
+      <button id="cx-public" type="button">YouTube</button>
+      <button id="cx-archive" type="button">India archive</button>
+      <button id="cx-csv" type="button">Studio CSVs</button>
+    </div>
     <form id="cx-lookup" method="post" action="{% url 'creator-lookup' %}">
       {% csrf_token %}
-      <label for="cx-input">Compare 2–5 channels. Separate YouTube handles or links with commas.</label>
-      <div class="cx-search">
-        <input id="cx-input" type="text" placeholder="@channel1, @channel2, @channel3" required maxlength="1510" autocomplete="off">
-        <button id="cx-add" type="submit">Compare</button>
+      <div class="lookup-row">
+        <label><span id="cx-first-label">First channel</span>
+          <input id="cx-input" type="text" placeholder="@handle or channel link" maxlength="1510" autocomplete="off">
+        </label>
+        <label id="cx-second-label">Second channel
+          <input id="cx-second" type="text" placeholder="@handle or channel link" maxlength="1510" autocomplete="off">
+        </label>
+        <button id="cx-add" type="submit">Compare →</button>
       </div>
     </form>
-    <div id="cx-message" role="status" aria-live="polite"></div>
-    <div class="cx-actions">
-      <div class="cx-modes" aria-label="Data source">
-        <button id="cx-public" type="button">YouTube</button>
-        <button id="cx-archive" type="button">India archive</button>
-        <button id="cx-csv" type="button">Studio CSVs</button>
-        <button id="cx-demo" type="button">Try demo</button>
-      </div>
-      <div id="cx-picker" hidden>
-        <select id="cx-select" aria-label="Recorded channel"></select>
-        <button id="cx-pick" type="button">Add channel</button>
-      </div>
-      <div id="cx-upload" hidden>
-        <input id="cx-file" type="file" accept=".csv,text/csv" multiple hidden>
-        <button id="cx-open" type="button">Open CSV files</button>
-      </div>
-      <button id="cx-clear" type="button">Clear list</button>
+    <div id="cx-picker" hidden>
+      <select id="cx-select" aria-label="Recorded channel"></select>
+      <button id="cx-pick" type="button">Add channel</button>
+    </div>
+    <div id="cx-upload" hidden>
+      <input id="cx-file" type="file" accept=".csv,text/csv" multiple hidden>
+      <button id="cx-open" type="button">Open CSV files</button>
     </div>
     <p id="cx-source"></p>
+  </div>
+  <div id="cx-message" role="status" aria-live="polite"></div>
+  <div id="cx-manage">
     <div id="cx-chips" aria-label="Channels in comparison"></div>
     <div class="cx-library">
+      <button id="cx-clear" type="button" hidden>Clear list</button>
       <button type="button" id="cx-save" hidden>Save group</button>
       <details id="cx-saved" hidden>
         <summary>Saved groups</summary>
@@ -48,7 +51,11 @@
       <span id="cx-saved-note" role="status"></span>
     </div>
   </div>
-  <p id="cx-empty" class="cx-panel" hidden></p>
+  <p id="cx-empty" hidden></p>
+  <section class="quick-archive" id="cx-recent" hidden>
+    <div class="quick-head"><h2>From the India archive</h2><button type="button" id="cx-browse">Browse all →</button></div>
+    <div class="quick-list" id="cx-recorded"></div>
+  </section>
   <div id="cx-results" hidden>
     <div class="cx-controls">
       <input type="search" aria-label="Filter titles across channels" id="cx-filter" placeholder="Filter video titles">
@@ -64,7 +71,7 @@
     </div>
     <div class="cx-focusbar" id="cx-focusbar" aria-label="Chart filters" role="group">
       <div class="cx-focus-tools">
-        <strong>Filter by channel</strong>
+        <strong>Channels</strong>
         <div id="cx-switches" role="group" aria-label="Include channels"></div>
         <button id="cx-unfocus" type="button" hidden>Clear selection ×</button>
         <a href="#cx-insights" id="cx-jump" hidden>Insights ↑</a>
@@ -89,7 +96,7 @@
       <div id="cx-highlights"></div>
       <ul id="cx-findings" aria-live="polite"></ul>
       <div id="cx-profiles"></div>
-      <p class="cx-footnote" id="cx-method">Each card shows the leader and how far ahead it is. A 5% rate is 2 percentage points above 3%. Equal rounded values count as a tie.</p>
+      <p class="cx-footnote" id="cx-method">Select a metric card to update the charts.</p>
     </section>
     {% include "studio/assistant.html" %}
     <div id="cx-totals" class="cx-totals" hidden></div>
@@ -100,14 +107,14 @@
     <div class="cx-grid">
       <article class="cx-panel"><h2 id="cx-bar-title"></h2><p id="cx-bar-note"></p><div id="cx-bars"></div></article>
       <article class="cx-panel"><h2 id="cx-line-title"></h2>
-        <p>Latest upload on the right. Hover or use arrow keys to preview. Select again to undo.</p>
+        <p>Newest on the right. Select a point to see that upload.</p>
         <div id="cx-lines"></div><div id="cx-read" aria-live="polite"></div>
       </article>
     </div>
     <article id="cx-calendar" class="cx-panel" hidden>
       <div class="cx-head">
         <div><h2>Uploads by weekday</h2>
-          <p>Choose a day to compare it across channels. Brighter cells mean more uploads. Undated videos are excluded.</p></div>
+          <p>Select a day to filter the report. Brighter cells show more uploads.</p></div>
         <span id="cx-calendar-scale"></span>
       </div>
       <div id="cx-week" role="group" aria-label="Filter by publication weekday"></div>
@@ -119,17 +126,17 @@
     <details><summary>How to read the comparison</summary>
       <p>Click any bar, line or point to filter the dashboard. The chart you clicked keeps the other results dimmed for context. Use the letter buttons to add or remove channels. You can also hold Ctrl or Command while selecting bars. A second click on the selected point returns to the previous channel selection.</p>
       <p>Clear selection restores all channels and keeps your title, date and upload limits. Reset filters restores the starting view. Changing the title, date or limit releases an upload selection. Switching the metric keeps it.</p>
-      <p>Weekdays are based on the recorded publication date. Choose a day to narrow the current sample after the per-channel limit. Choose the same day again to restore the sample.</p>
+      <p>Weekdays are based on the recorded publication date. Choose a day to narrow the selected uploads. Choose the same day again to clear it.</p>
       <p>Profile figures are channel-wide and stay fixed when you filter videos. Each average uses measured values from one channel. A dash means the count was unavailable. An interaction rate uses likes plus comments per 100 views on complete rows with positive views.</p>
       <p>The publication window ends on the newest upload in the current set. Filters run before the per-channel limit. The lines align uploads by position, using at most the latest 20 each. Each point shows the recorded total for one upload. Upload ages can differ, so the slopes cannot establish audience growth.</p>
       <p>Chat uses these same filters. Name a channel, use an @handle or refer to A, B and C. Changing the selection clears the conversation. Each data source keeps its own list in this tab.</p>
-      <p>The insights compare measured averages and flag incomplete coverage. When possible, the local nearest-neighbor model checks a high-interaction video against three to five other selected uploads on the same channel with similar view counts. These observations describe the sample and cannot explain what caused the differences.</p>
+      <p>The insights compare measured averages and flag incomplete coverage. When possible, the local nearest-neighbor model checks a high-interaction video against three to five other selected uploads on the same channel with similar view counts. These figures describe the selected uploads.</p>
       <p>The two-page PDF includes the active filters, reported metrics, insights, charts and the highest upload per channel for the selected metric. It is generated in this tab. Check file names and video titles before sharing a private report.</p>
     </details>
   </div>
   <noscript>Enable JavaScript to load the comparison charts and chat.</noscript>
 </section>
-{{ sample|json_script:"cx-sample" }}
+{{ sample|json_script:"cx-records" }}
 <script defer src="{% static 'studio/channel-data.js' %}"></script>
 <script defer src="{% static 'studio/channel-insights.js' %}"></script>
 <script defer src="{% static 'studio/channel-report.js' %}"></script>

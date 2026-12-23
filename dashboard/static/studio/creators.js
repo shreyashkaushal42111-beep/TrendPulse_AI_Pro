@@ -30,7 +30,7 @@
     const pageSize=5;
     const units = count => source.daily ? (count===1?"day":"days") : (count===1?"video":"videos");
     const description = r => source.daily ? date(r.date) : r.title;
-    const filter=get("filter"), period=get("period"), picker=get("picker"), modal=get("import");
+    const filter=get("filter"), period=get("period"), picker=get("picker");
 
     function useSource(next) {
         lookupId++;
@@ -43,13 +43,23 @@
             const compare=new URL(jump.href);
             compare.search="";
             if (source.publicChannel) compare.searchParams.set("handle",source.publicChannel.handle || source.publicChannel.url);
-            else if (source.demo) compare.searchParams.set("demo","1");
             else if (archive && source.name) compare.searchParams.set("archive",source.name);
             jump.href=compare.href;
         }
-        get("name").textContent=source.name || "Choose a channel";
-        picker.querySelector(".cr-avatar").textContent=Array.from(source.name)[0]?.toUpperCase() || "▶";
-        get("back").hidden=archive;
+        const ready=source.rows.length>0;
+        get("name").textContent=ready?source.name:"Channel analytics";
+        get("eyebrow").textContent=ready?"Channel analytics":"YouTube analytics";
+        get("actions").hidden=get("report").hidden=!ready;
+        get("start").hidden=ready;
+        get("back").setAttribute("aria-expanded","false");
+        get("back").textContent="Change channel";
+        get("compare").hidden=!archive && !source.publicChannel;
+        get("upload-error").textContent="";
+        showSource("public");
+        if (!ready) {
+            if (source.name) get("feedback").textContent="This channel is no longer in the archive. Look it up on YouTube.";
+            return;
+        }
         filter.hidden=source.daily;
         get("save").hidden=!!source.publicChannel;
         fields=Object.keys(labels).filter(k=>source.rows.some(r=>valid(value(r,k))));
@@ -475,7 +485,7 @@
         get("save").disabled=!visible.length;
         get("print").disabled=!visible.length;
         get("print-title").textContent=[source.name,...tags().map(t=>t[0]),"Chart metric · "+labels[active]].filter(Boolean).join(" / ");
-        const dataset=source.demo ? "Demo · fictional data" : source.publicChannel ? "YouTube public uploads" : source===original ? "YouTube India sample" : "Private CSV";
+        const dataset=source.publicChannel ? "YouTube public uploads" : source===original ? "India archive" : "Private CSV";
         const dates=visible.map(r=>r.observed || r.date).filter(Boolean).sort();
         const last=dates.at(-1);
         const when=last ? (source===original?" · Last observed "+stamp(last):" · Through "+date(last)) : "";
@@ -548,32 +558,23 @@
         }
         get("none").hidden=count>0;
     };
-    picker.ontoggle=()=>{if(picker.open){search.value="";search.oninput();search.focus();}};
-    picker.onkeydown=event=>{
-        if (event.key==="Escape"){picker.open=false;picker.querySelector("summary").focus();}
-        if (event.target===search && event.key==="Enter") get("options").querySelector("a:not([hidden])")?.click();
-    };
-    document.addEventListener("click",event=>{if(!picker.contains(event.target)) picker.open=false;});
-    get("file").onclick=()=>{
-        get("upload-error").textContent="";
-        modal.showModal();
-    };
     const lookup=get("lookup");
-    get("demo").onclick=async ()=>{
-        const ticket=++lookupId;
+    function showSource(mode) {
+        for(const key of ["public","archive","csv"]) get(key).setAttribute("aria-pressed",String(key===mode));
+        lookup.hidden=mode!=="public";
+        picker.hidden=mode!=="archive";
+        get("import").hidden=mode!=="csv";
+        if(get("recent")) get("recent").hidden=!!source.rows.length || mode!=="public";
+        get("feedback").textContent="";
+        if (mode==="archive") {search.value="";search.oninput();search.focus();}
+    }
+    for(const key of ["public","archive","csv"]) get(key).onclick=()=>{
+        lookupId++;
         get("fetch").disabled=false;
-        get("feedback").textContent="Opening the sample channel…";
-        try {
-            const response=await fetch(get("demo").dataset.file,{mode:"same-origin"});
-            if (!response.ok) throw new Error();
-            const demo=importCSV(await response.text());
-            if (ticket!==lookupId) return;
-            useSource({...demo,name:"Sample channel",demo:true});
-            lookup.reset();
-        } catch {
-            if (ticket===lookupId) get("feedback").textContent="Could not load the sample. Try again or open your own CSV.";
-        }
+        showSource(key);
     };
+    if(get("browse")) get("browse").onclick=()=>get("archive").click();
+    get("file").onclick=()=>get("upload").click();
     lookup.onsubmit=async event=>{
         event.preventDefault();
         const ticket=++lookupId;
@@ -595,22 +596,29 @@
             if (ticket===lookupId) get("fetch").disabled=false;
         }
     };
-    get("close").onclick=()=>modal.close();
     get("upload").onchange=async event=>{
         const file=event.target.files[0];
         if (!file) return;
         event.target.value="";
+        const ticket=++lookupId;
         try {
             if (file.size>8*1024*1024) throw new Error("Use a CSV up to 8 MB.");
             const data=importCSV(await file.text());
-            if (!modal.open) return;
+            if (ticket!==lookupId) return;
             useSource({...data,name:file.name});
-            modal.close();
         } catch (error) {
             get("upload-error").textContent=error.message;
         }
     };
-    get("back").onclick=()=>useSource(original);
+    get("back").onclick=()=>{
+        lookupId++;
+        get("fetch").disabled=false;
+        const opening=get("start").hidden;
+        get("start").hidden=!opening;
+        get("back").setAttribute("aria-expanded",String(opening));
+        get("back").textContent=opening?"Close":"Change channel";
+        if (opening) {showSource("public");get("handle").focus();}
+    };
     get("print").onclick=()=>window.print();
     get("save").onclick=()=>{
         const text=csv(visible,fields,source.daily);
@@ -621,5 +629,4 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     useSource(original);
-    if (new URLSearchParams(location.search).get("demo")==="1") get("demo").click();
 })();

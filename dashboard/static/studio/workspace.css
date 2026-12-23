@@ -1,0 +1,145 @@
+/* Source selection and presentation controls shared by the three reports. */
+.topbar{padding-inline:clamp(14px,3.4vw,52px)}
+.topbar .menu{z-index:12}
+.topbar #present:not([hidden])+.menu{margin-left:0}
+#present[hidden],#stage[hidden]{display:none}
+#present,#stage button{border:1px solid #484664;background:#27253c;color:#ebe4ff;font:600 13px "Segoe UI",sans-serif;border-radius:9px;padding:8px 13px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
+#present:hover,#stage button:hover{border-color:#b79bff}
+#present svg{color:#bfabff}
+main:has(#cx){max-width:1520px;padding:22px clamp(14px,3.4vw,52px)}
+main:has(#cr-report[hidden]),main:has(#cx-results[hidden]){
+    max-width:990px;margin-inline:auto;padding-top:clamp(36px,8vh,96px)
+}
+main :is(#cx,#creator) .report-head{margin:0 0 20px;gap:12px}
+main :is(#cx,#creator) .report-head h1{font-size:clamp(28px,3vw,38px);line-height:1.2;margin:5px 0 0;letter-spacing:-1.1px}
+main :is(#cx,#creator) .source-panel{
+    padding:clamp(18px,2.6vw,32px);border:1px solid #45445f;border-radius:19px;
+    background:radial-gradient(ellipse at 100% 0%,#362e544d,transparent 62%),#191c2b;
+    box-shadow:0 14px 60px #07081c20
+}
+main :is(#cx,#creator) .source-panel .intro-line{margin:0 0 20px;font-size:16px;line-height:1.5;color:#ececfc}
+main :is(#cx,#creator) .source-tabs{display:flex;gap:22px;border-bottom:1px solid #373a50;margin-bottom:21px}
+main :is(#cx,#creator) .source-tabs button{
+    font-size:14px;padding:0 3px 11px;border:0;border-bottom:2px solid transparent;background:none;
+    border-radius:0;font-weight:600;color:#b9bed8;cursor:pointer
+}
+main :is(#cx,#creator) .source-tabs button:is(:hover,[aria-pressed=true]){color:#cfbaff;border-color:#bda0ff}
+main #creator #cr-start #cr-lookup{display:block;margin:0}
+main :is(#cx,#creator) .source-panel .lookup-row{display:flex;align-items:end;gap:11px}
+main #creator #cr-lookup .lookup-row{margin-top:7px}
+main #creator #cr-name{white-space:normal;overflow-wrap:anywhere}
+main #creator .report-head>div:first-child{min-width:0}
+main #cx .source-panel .lookup-row label{flex:1;min-width:0}
+main :is(#cx,#creator) .source-panel label{font-size:13px;font-weight:600;color:#e5e6f3}
+main #cx .source-panel .lookup-row input{display:block;margin-top:7px}
+main :is(#cx,#creator) .source-panel :is(.lookup-row,#cx-picker,#cr-picker) :is(input,select){
+    padding:11px 14px;height:46px;background:#111522;border:1px solid #454b66;border-radius:10px;width:100%;font-size:14px;color:#f4f4ff
+}
+main :is(#cx,#creator) .source-panel input::placeholder{color:#9ca3bf}
+main :is(#cx,#creator) .source-panel :is(#cx-add,#cr-fetch,#cr-file,#cx-pick,#cx-open){
+    min-height:46px;padding:10px 20px;background:#c1a7ff;border:1px solid #c1a7ff;color:#211737;font-weight:700;white-space:nowrap;cursor:pointer;font-size:14px
+}
+main :is(#cx,#creator) .source-panel :is(#cx-add,#cr-fetch,#cr-file,#cx-pick,#cx-open):hover{background:#d3c2ff}
+main :is(#cx,#creator) .source-panel :is(#cx-source,#cr-lookup small){display:block;color:#acb3cf;margin:12px 0 0;font-size:13px}
+main #creator #cr-start #cr-import{width:100%;padding:0;border:none;background:none}
+main #creator #cr-import p{margin:0 0 12px;font-size:14px}
+main #creator #cr-import details{margin-top:16px;color:#d1c3fa}
+main #creator #cr-import details p{margin-top:8px}
+main #creator #cr-upload-error:not(:empty){margin-top:10px}
+#creator #cr-options{margin-top:5px}
+main #creator .cr-strip{margin-top:14px}
+main #creator .cr-strip #cr-filter{max-width:460px}
+main #creator #cr-report .cr-context{margin:11px 0}
+main :is(#cx,#creator) .quick-archive{margin:32px auto 0}
+main :is(#cx,#creator) .quick-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+main :is(#cx,#creator) .quick-head h2{font-size:16px;font-weight:600;letter-spacing:0}
+main :is(#cx,#creator) .quick-head button{padding:4px 0;border:none;background:none;color:#86dfcd;font-size:13px;cursor:pointer}
+.quick-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+main :is(#cx,#creator) .quick-list>:is(button,a){
+    display:flex;align-items:center;gap:12px;min-width:0;text-align:left;background:#1a1d2c;
+    border:1px solid #32374e;border-radius:13px;padding:15px;color:#f4f5ff;cursor:pointer;font:14px/1.5 "Segoe UI",sans-serif
+}
+main :is(#cx,#creator) .quick-list>:is(button,a):hover{border-color:#9d80e8;text-decoration:none;background:#22253b}
+.quick-list .quick-icon{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:12px;background:#393052;color:#d5c6ff;font-weight:700;font-size:17px}
+.quick-list>:nth-child(2) .quick-icon{background:#1d3d40;color:#83ecce}
+.quick-list>:nth-child(3) .quick-icon{background:#253955;color:#98c1ff}
+.quick-list>:nth-child(4) .quick-icon{background:#483449;color:#f4bfe9}
+.quick-list span:nth-child(2){min-width:0}
+.quick-list b{display:block;font-weight:600;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.quick-list i{margin-left:auto;font-style:normal;color:#bec6e2;font-size:18px}
+main #cx #cx-picker{display:flex;gap:10px;align-items:center}
+main #cx #cx-picker #cx-select{max-width:none;min-width:0}
+main #cx #cx-edit,main #cx #cx-manage .cx-library>button{font:600 13px "Segoe UI",sans-serif;border:1px solid #414460;background:#26293d;color:#e6e5fa;border-radius:9px;padding:9px 13px;cursor:pointer}
+main #cx #cx-manage{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 14px}
+main #cx #cx-manage:has(.cx-chip){margin-top:12px}
+main #cx #cx-chips{min-width:0;margin:0}
+main #cx #cx-manage .cx-library>*{margin-top:0}
+main #cx #cx-manage #cx-clear{border-color:transparent;color:#c6bfdf;background:none}
+main #cx #cx-empty{color:#88e2cc}
+main #cx #cx-saved[open]{padding:12px;border-radius:12px;background:#1e2030}
+main #cx #cx-saved{margin-top:8px}
+main #cx #cx-results #ask:has(#ask-body[hidden]){display:none}
+main #cx #cx-results #cx-insights{margin-bottom:10px}
+main #cx .cx-heading p{max-width:75ch}
+main #cx :is(.cx-head select,.cx-controls input,.cx-controls select,.cx-controls button){font-size:13px}
+main :is(#creator,#cx):has(.source-panel:not([hidden])) .quick-list small{display:block;font-size:12px;color:#b5bcd4}
+
+#stage{display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:20;background:#151724;border-bottom:1px solid #34364a;padding:10px clamp(12px,3.4vw,52px)}
+#stage strong{color:#cbb7ff;font-size:18px;letter-spacing:-.6px}
+#stage-title{font-size:14px;color:#e2e4f5;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#stage button{white-space:nowrap}
+#stage kbd{font:11px "Segoe UI",sans-serif;color:#ccc8ee}
+.presenting .topbar,.presenting main>.notice,.presenting main:has(#pulse)>:not(#pulse),
+.presenting #pulse :is(.ptop,.pcontrols,#pdates,.pnotes,.psearch,.phint,#pquick),
+.presenting #creator :is(.report-head,#cr-start,.cr-strip,#cr-dates,#cr-profile,.cr-context,.cr-method,.cr-how),
+.presenting #cx :is(.report-head,#cx-start,#cx-manage,#cx-message,#cx-recent,.cx-controls,#cx-pdf,#cx-method,#cx-results>details){display:none!important}
+.presenting main{padding-top:10px!important;max-width:1680px!important}
+.presenting #creator .cr-tools{display:block}
+.presenting #cx .cx-focusbar{top:61px;margin-top:0}
+.presenting #cx :is(#cx-charts,#cx-insights){scroll-margin-top:195px}
+.presenting #cx .cx-heading{margin-top:12px}
+.presenting #cx #cx-profiles,.presenting #cx #cx-summary{display:none}
+.presenting #cx #cx-insights .cx-head{margin-bottom:10px}
+.presenting #cx #cx-insights{padding-block:14px}
+.presenting #pulse .pselection{padding-top:0}
+.presenting #creator #cr-kpis{scroll-margin-top:70px}
+@media(max-width:930px){
+    .topbar nav{display:none}
+    .topbar #present{margin-left:auto}
+}
+@media(max-width:700px){
+    .topbar{gap:13px}
+    .topbar #present{padding:7px 9px}
+    main:has(#cr-report[hidden]),main:has(#cx-results[hidden]){padding:25px 14px}
+    main :is(#cx,#creator) .source-panel .lookup-row{flex-direction:column;align-items:stretch}
+    main :is(#cx,#creator) .source-tabs{gap:14px;margin-bottom:16px}
+    main :is(#cx,#creator) .source-tabs button{font-size:13px;white-space:nowrap;padding-inline:0}
+    main :is(#cx,#creator) .source-panel .intro-line{font-size:14px}
+    main :is(#cx,#creator) .source-panel :is(#cx-add,#cr-fetch,#cr-file,#cx-pick,#cx-open){padding-inline:10px}
+    main :is(#cx,#creator) .source-panel .lookup-row input,main #creator #cr-start #cr-handle{flex:none;font-size:16px;height:46px}
+    main #creator #cr-report .cr-strip{display:grid;grid-template-columns:minmax(0,1fr) auto}
+    main #creator #cr-report .cr-strip #cr-filter{grid-column:1/-1;max-width:none}
+    main :is(#cx,#creator) .quick-archive{margin-top:22px}
+    .quick-list{grid-template-columns:minmax(0,1fr);gap:8px}
+    main :is(#cx,#creator) .quick-list>:is(button,a){padding:11px}
+    main #cx #cx-picker{flex-direction:column;align-items:stretch}
+    main #cx #cx-picker #cx-select{flex:none}
+    #stage{gap:7px}
+    #stage strong,#stage kbd{display:none}
+    #stage button{padding:7px 9px;font-size:12px}
+    .presenting #cx .cx-focusbar{top:55px}
+}
+@media(max-width:520px){
+    #present span{display:none}
+    .topbar{gap:10px;padding-inline:11px}
+    .topbar .brand{font-size:18px;gap:6px}
+    .topbar .brand small{display:none}
+}
+@media(max-width:370px){
+    .topbar .brand{font-size:16px}
+    .topbar .login,.topbar .menu summary{font-size:12px}
+    main :is(#cx,#creator) .source-tabs{justify-content:space-between;gap:4px}
+    main :is(#cx,#creator) .source-tabs button{font-size:12px}
+    main :is(#cx,#creator) .quick-head h2{font-size:14px}
+}
+@media print{#stage,#present,.quick-archive,.source-panel{display:none!important}}

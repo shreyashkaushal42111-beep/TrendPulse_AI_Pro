@@ -10,15 +10,19 @@ The [product requirements](PRODUCT_REQUIREMENTS.md) map the six user roles, feat
 
 | Source | What you can inspect |
 | --- | --- |
-| Recorded channel | Search the channel picker for a YouTube India sample. Select a video to see its recorded history or a comparison with the median from the same collection when only one capture is available. Channel names can overlap. |
+| Recorded channel | Search the India archive for a channel. Select a video to see its recorded history or a comparison with the median from the same collection when only one capture is available. Channel names can overlap. |
 | Public YouTube handle | Enter an @handle, channel ID or channel link. Inspect public channel totals and up to 20 recent uploads, then select an upload for its views, likes and comments. |
-| Private Studio CSV | Open a video table or daily totals file. The browser processes the file locally and clears it on reload. [Try the fictional example](dashboard/static/studio/example-channel.csv). |
+| Private Studio CSV | Open a video table or daily totals file. The browser processes the file locally and clears it on reload. |
 
 Choose a metric card to reorder the bars. Select a video to update the charts and inspect its details. In the archive and CSV modes, compare videos with similar reach, look for recurring title terms and export the selected rows.
 
 For a CSV, use English headers with **Views** and either **Video title** or **Date**. You can also include **Video publish time**, **Likes**, **Comments**, **Watch time (hours)**, **Subscribers** and **Impressions**. Use one channel per file, up to 8 MB and 20,000 data rows. The date filter ends at the newest date in the source.
 
 Public lookup uses the configured server-side `YOUTUBE_API_KEY` and the YouTube Data API for [channels](https://developers.google.com/youtube/v3/docs/channels/list), [uploads](https://developers.google.com/youtube/v3/docs/playlistItems/list) and [video statistics](https://developers.google.com/youtube/v3/docs/videos/list). It never adds lookup results to the India archive. Results are cached for 15 minutes. The lookup budget is 12 cache misses per UTC hour per cache backend, per worker with local memory. The dashboard works with archive records and CSV files even without a key.
+
+## Presentation mode
+
+Once you have results on Overview, Channels or Compare, select **Present**. Your current selection stays active. Choose **Reset** for the whole report, or press **Esc** to leave the presentation. The browser may keep the report inside the tab if full screen is unavailable.
 
 ## Compare channels
 
@@ -32,9 +36,9 @@ KPIs, charts, video lists, AI insights, chat and PDF export use the same selecti
 
 **Download PDF** saves a two-page report with the active filters, sample sizes, metric leaders, insights, average charts and top videos. The selected metric drives the per-channel lines. Each line uses a separate scale so an unusually popular upload on one channel cannot obscure another channel’s data. Use the bars for direct comparisons. Private Studio exports are processed in the browser. Review video titles and file names before sharing.
 
-[Open the comparison dashboard](https://trendpulseaipro-production.up.railway.app/channels/compare/). Enter two to five public @handles or channel links, separated by commas. You can add more channels or remove one using its chip. The comparison keeps successful lookups when another fails, rejects duplicates by channel ID, and uses the same 15-minute cache and lookup budget as the single-channel page.
+[Open the comparison dashboard](https://trendpulseaipro-production.up.railway.app/channels/compare/). Enter one public @handle or channel link in each field. Add more by separating handles with commas, up to five channels. You can add more channels or remove one using its chip. The comparison keeps successful lookups when another fails, rejects duplicates by channel ID, and uses the same 15-minute cache and lookup budget as the single-channel page.
 
-Use one source at a time. The archive starts with two recorded names from the latest 1,500 uploads, up to 20 per channel. Studio mode accepts separate video-table CSVs named for their channels. Your files and chat stay in this tab.
+Use one source at a time. Choose two to five channel names from the latest 1,500 archived uploads. The report includes up to 20 per channel. Studio mode accepts separate video-table CSVs named for their channels. Your files and chat stay in this tab.
 
 Profile totals remain channel-wide. The publication window ends on the newest upload in the selected set, followed by a common per-channel limit. The lines align each channel’s latest uploads on the right, so a slope describes different uploads. Measuring growth requires repeated observations. Missing counts stay missing.
 
@@ -46,7 +50,7 @@ On the [overview](https://trendpulseaipro-production.up.railway.app/) or [channe
 
 - Explore the selection with “Top 3 by views” followed by “Compare their comments”. Select a bar to inspect that result or a title to open the original record.
 - After a public lookup, ask “Channel profile” or “When was this channel created?” for the channel’s [reported details](https://developers.google.com/youtube/v3/docs/channels). You can mention its @handle in a question. To switch channels, use the search box.
-- Ask “Compare Jaipur vs Mumbai by views” with the fictional CSV. Use double quotes around specific title fragments, especially dates or words such as “views”.
+- Use double quotes around specific title fragments, especially dates or words such as “views”.
 - Try “Which topics get the most comments?” for repeated title terms. Each word needs two measured examples, and one video can match several terms. A comparison alone cannot establish cause.
 - Try “Show monthly views” or “Compare last 7 days vs previous 7 days”. A time window ends on the latest available date. A month in a rolling window uses 30 days, while named calendar months use the recorded dates. A video table groups cumulative counts by publication date. Only repeated captures or daily exports support observations over time.
 
