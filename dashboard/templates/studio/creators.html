@@ -4,6 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/creators.css' %}">
 <link rel="stylesheet" href="{% static 'studio/earnings.css' %}">
+<link rel="stylesheet" href="{% static 'studio/channel-picker.css' %}">
 <section id="creator">
   <div class="cr-head report-head">
     <div><span class="cr-label" id="cr-eyebrow">YouTube analytics</span>
@@ -23,14 +24,15 @@
       <button id="cr-csv" type="button" aria-pressed="false">Studio CSV</button>
       <button id="cr-manual" type="button" aria-pressed="false">Earnings calculator</button>
     </div>
-    <form id="cr-lookup" method="post" action="{% url 'creator-lookup' %}">
+    <form id="cr-lookup" method="post" action="{% url 'creator-lookup' %}" data-search="{% url 'creator-search' %}">
       {% csrf_token %}
-      <label for="cr-handle">YouTube handle or channel link</label>
+      <label for="cr-handle">Find a YouTube channel</label>
       <div class="lookup-row">
-        <input id="cr-handle" type="text" name="creator" placeholder="Enter @handle or paste a channel link" maxlength="300" required autocomplete="off">
-        <button id="cr-fetch" type="submit">Analyze channel →</button>
+        <input id="cr-handle" type="text" name="creator" placeholder="Channel name, @handle or link" maxlength="300" required autocomplete="off" spellcheck="false">
+        <button id="cr-fetch" type="submit">Search →</button>
       </div>
-      <small>See up to 20 recent public uploads. No sign-in needed.</small>
+      <small>Type part of a name and choose a channel to analyze its latest 20 public uploads.</small>
+      {% include "studio/channel_picker.html" %}
     </form>
     <div id="cr-picker" hidden>
       <input type="search" id="cr-find" placeholder="Search recorded channels" aria-label="Search recorded channels" autocomplete="off">
@@ -39,7 +41,7 @@
           <a href="?channel={{ c.channel_name|urlencode:"" }}" {% if c.channel_name == selected_channel %}aria-current="true"{% endif %}><span>{{ c.channel_name }}</span><small>{{ c.n }} video{{ c.n|pluralize }}</small></a>
         {% endfor %}
       </div>
-      <p id="cr-none" {% if channels %}hidden{% endif %}>No recorded channel matches. Search YouTube by handle or open a Studio CSV.</p>
+      <p id="cr-none" {% if channels %}hidden{% endif %}>No recorded channel matches. Search YouTube by name or open a Studio CSV.</p>
     </div>
     <div id="cr-import" hidden>
       <p>Open a YouTube Studio video table or daily totals file. Include <b>Estimated revenue</b> or <b>RPM</b> for earnings, and <b>Content type</b> and <b>Engaged views</b> for Shorts. Your file stays in this tab.</p>
@@ -130,7 +132,7 @@
     </div>
     <details class="cr-method">
       <summary>What these charts measure</summary>
-      <p>Enter a handle to load up to 20 recent public uploads. The cards total the selected uploads with available counts. The YouTube profile shows the channel’s lifetime figures separately. Hidden counts appear as a dash. Results may be cached for 15 minutes.</p>
+      <p>Choose a channel by name, handle or link to load up to 20 recent public uploads. The cards total the selected uploads with available counts. The YouTube profile shows the channel’s lifetime figures separately. Hidden counts appear as a dash. Search results may be cached for an hour and upload data for 15 minutes.</p>
       <p>Archive entries are a sample from YouTube India, grouped by recorded channel name. Different channels can use the same name. Only the latest 500 recorded uploads per name appear. Video totals are cumulative at their observation dates, which can differ. Archive analytics cannot measure the whole channel, audience retention or revenue.</p>
       <p>Choose a metric card to change the timeline, ranking and weekday chart. Each chart filters the other charts, insights, chat and exports. Select the same item again or remove its filter above the cards. Undo restores your last selection.</p>
       <p>The ring groups videos or days by views. Its ranges use the original channel data and keep equal view counts together. The weekday chart groups upload dates or the dates in a daily export. Date presets end at the latest date in the dataset.</p>
@@ -147,5 +149,6 @@
 <script defer src="{% static 'studio/creator-selection.js' %}"></script>
 <script defer src="{% static 'studio/earnings.js' %}"></script>
 <script defer src="{% static 'studio/earnings-ui.js' %}"></script>
+<script defer src="{% static 'studio/channel-picker.js' %}"></script>
 <script defer src="{% static 'studio/creators.js' %}"></script>
 {% endblock %}

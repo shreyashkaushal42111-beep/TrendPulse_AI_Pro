@@ -28,8 +28,8 @@ The report compares two channels, explains the engagement metrics and keyword fo
 | What do you want to do? | Where to start |
 | --- | --- |
 | Find popular topics in India | Open [Overview](https://trendpulseaipro-production.up.railway.app/) and select a keyword or date to narrow the charts. |
-| Understand one channel | Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and enter a YouTube handle, choose a recorded channel or open a Studio CSV. |
-| Compare channels | Open [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) and enter two handles. Use commas to include up to five channels, or select channels from the India archive. |
+| Understand one channel | Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and type part of a name. Check the profile photo, handle and public counts, then select a channel. You can also paste a channel link or open a Studio CSV. |
+| Compare channels | Use [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) to select two channels by name. Add up to five channels or paste multiple @handles separated by commas. |
 
 **Present a report** by selecting **Present** when the charts are visible. The setup controls disappear and the charts remain interactive. Choose **Reset** to clear filters or **Exit** to return to your workspace. The report stays in the tab when the browser does not allow full screen.
 
@@ -85,7 +85,11 @@ Public and archived channel data cannot establish earnings. The **#Shorts in tit
 
 ## Project architecture
 
-A scheduled GitHub Actions workflow triggers a YouTube India refresh every six hours. Public handle lookups run on demand. Studio files go directly to the browser’s analysis code.
+A scheduled GitHub Actions workflow triggers a YouTube India refresh every six hours. Studio files go directly to the browser’s analysis code.
+
+**Channel search** starts after three characters and a short pause. Press Enter to search for a shorter name. Use the arrow keys and Enter to select a result, or open its YouTube profile in another tab first. Similar names remain separate because the dashboard opens the selected channel ID. Recorded India archive suggestions are labelled separately and grouped by recorded name.
+
+Public name queries go to YouTube via the Django server. Search results are cached for up to an hour, and direct profile lookups for 15 minutes. If YouTube limits name searches, try a channel link, ID or exact @handle. The India archive and Studio CSV tools work independently.
 
 ```mermaid
 flowchart TD

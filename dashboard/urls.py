@@ -8,7 +8,7 @@ from .collection_views import shifts, shifts_api, video_themes
 from .growth import outcomes, outcomes_api
 from .report_download import download_brief
 from .creators import creators, compare_channels
-from .channel_lookup import lookup
+from .channel_lookup import lookup, search as channel_search
 
 urlpatterns = [
     path("ops/database-backup/", backup_database, name="scheduled-database-backup"),
@@ -16,6 +16,7 @@ urlpatterns = [
     path("channels/", creators, name="creators"),
     path("channels/compare/", compare_channels, name="channel-compare"),
     path("channels/lookup/", lookup, name="creator-lookup"),
+    path("channels/search/", channel_search, name="creator-search"),
     # Existing bookmarks and clients can still use the original paths.
     path("creators/", creators),
     path("creators/lookup/", lookup),

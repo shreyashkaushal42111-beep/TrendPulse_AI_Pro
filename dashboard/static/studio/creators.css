@@ -192,12 +192,12 @@
 @media screen and (max-width:670px){
     #creator #cr-lookup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     #creator #cr-lookup input[name=creator]{grid-column:1/-1;width:100%;min-width:0;padding:10px;font-size:13px}
-    #creator #cr-lookup button{font-size:13px;padding:10px 6px;width:100%;min-height:42px}
+    #creator #cr-lookup .lookup-row button{font-size:13px;padding:10px 6px;width:100%;min-height:42px}
 }
 main:has(#creator){max-width:1520px;padding:20px clamp(14px,3.4vw,52px)}
 #creator h1{font-size:clamp(27px,2.5vw,36px);line-height:1.22}
 #creator .cr-actions{gap:7px}
-#creator :is(.cr-actions,.cr-strip,#cr-lookup) :is(button,input,select,#cr-compare){padding:9px 13px;font-size:13px;min-height:40px}
+#creator :is(.cr-actions,.cr-strip,#cr-lookup .lookup-row) :is(button,input,select,#cr-compare){padding:9px 13px;font-size:13px;min-height:40px}
 #creator #cr-lookup{margin-top:15px}
 #creator #cr-lookup input{font-size:14px}
 #creator .cr-strip{margin-top:9px;gap:9px}

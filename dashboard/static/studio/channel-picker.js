@@ -1,0 +1,273 @@
+"use strict";
+
+const ChannelPicker=(()=>{
+    const clean=s=>s.normalize("NFC").trim().replace(/\s+/g," ");
+    const compact=s=>s.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}\p{M}]/gu,"");
+    const isHandle=s=>/^@[\p{L}\p{M}\p{N}._·-]{1,64}$/u.test(s);
+    const isDirect=s=>isHandle(s)||/^UC[\w-]{22}$/.test(s)||/^(?:https?:\/\/|(?:www\.|m\.)?youtube\.com\/)\S+$/i.test(s);
+    // A space inside a channel name must never turn it into several lookups.
+    function directList(value,multiple=false) {
+        const raw=clean(value);
+        if (!raw) return [];
+        if (multiple) {
+            const parts=raw.split(/[,;\s]+/).filter(Boolean);
+            if (parts.length>1 && (parts.every(isDirect) ||
+                (/[,;]/.test(raw) && parts.every(p=>isDirect(p)||isHandle("@"+p)) &&
+                 raw.split(/[,;]/).every(p=>!/\s/.test(p.trim()))))) return parts;
+        }
+        return isDirect(raw)?[raw]:null;
+    }
+
+    // Allow one mistyped, missing or extra letter in a recorded name's prefix.
+    function near(q,name) {
+        if (q.length<4 || name.length<q.length-1) return false;
+        let i=0;
+        while (i<q.length && q[i]===name[i]) i++;
+        return name.startsWith(q.slice(i+1),i+1) || name.startsWith(q.slice(i+1),i) ||
+            name.startsWith(q.slice(i),i+1) ||
+            (q[i]===name[i+1] && q[i+1]===name[i] && name.startsWith(q.slice(i+2),i+2));
+    }
+    function match(name,query) {
+        const key=compact(query), candidate=compact(name);
+        if (!key) return 0;
+        if (key===candidate) return 4;
+        if (candidate.startsWith(key)) return 3;
+        if (candidate.includes(key)) return 2;
+        return near(key,candidate)?1:0;
+    }
+    const node=(tag,text="",cls="")=>{
+        const n=document.createElement(tag);
+        n.textContent=text;
+        if (cls) n.className=cls;
+        return n;
+    };
+    const button=(text,cls,action)=>{
+        const el=node("button",text,cls);
+        el.type="button";el.onclick=action;
+        return el;
+    };
+    const count=n=>n.toLocaleString("en-US");
+    const channelURL=id=>"https://www.youtube.com/channel/"+encodeURIComponent(id);
+    function facts(c) {
+        const items=[];
+        if (Number.isFinite(c.subscribers)) items.push(count(c.subscribers)+" subscribers");
+        if (Number.isFinite(c.videos)) items.push(count(c.videos)+" videos");
+        if (c.country) items.push(c.country);
+        if (c.created) items.push("Joined "+c.created.slice(0,4));
+        return items.join(" · ");
+    }
+    function mount(form,inputs,{onPick,onEdit,recorded,alreadyAdded=()=>false}) {
+        const panel=form.querySelector(".cp-panel"),status=panel.querySelector(".cp-status");
+        const list=panel.querySelector("[role=listbox]"),archive=panel.querySelector(".cp-recorded");
+        const other=panel.querySelector(".cp-other"),multiple=inputs.length>1;
+        const selected=new Map(),cache=new Map();
+        let active=null,timer=null,ticket=0,request=null,index=-1,currentQuery="",choices=[];
+        function close() {
+            clearTimeout(timer);
+            ticket++;
+            request?.abort();
+            request=null;
+            if (active) {
+                active.removeAttribute("aria-activedescendant");
+                active.setAttribute("aria-expanded","false");
+            }
+            active=null;
+            index=-1;
+            currentQuery="";
+            panel.hidden=true;
+            list.replaceChildren();
+            choices=[];
+        }
+        function clear() {
+            close();
+            selected.clear();
+            for (const input of inputs) {
+                input.value="";
+                input.removeAttribute("title");
+            }
+        }
+        function pick(input,c) {
+            if (input.disabled || form.hidden) return;
+            const query=currentQuery;
+            close();
+            const text=c.name+(c.handle?" · "+c.handle:"");
+            input.value=text;
+            input.title=text+" · "+facts(c);
+            selected.set(input,{text,id:c.id,query});
+            onPick(input);
+        }
+        function values(input) {
+            const saved=selected.get(input);
+            return saved && saved.text===input.value ? [saved.id] : directList(input.value,multiple);
+        }
+        function step(next) {
+            if (!choices.length) return;
+            index=(next+choices.length)%choices.length;
+            choices.forEach((option,i)=>option.setAttribute("aria-selected",String(i===index)));
+            const choice=choices[index];
+            active.setAttribute("aria-activedescendant",choice.id);
+            choice.scrollIntoView({block:"nearest"});
+        }
+        function render(input,items) {
+            list.replaceChildren();
+            choices=[];
+            index=-1;
+            input.removeAttribute("aria-activedescendant");
+            status.textContent=items.length?"YouTube · Choose a channel":
+                "No YouTube channels found. Try a shorter name or a different spelling.";
+            items.forEach((c,i)=>{
+                const line=node("div","","cp-row");
+                line.setAttribute("role","presentation");
+                const option=button("","cp-option",()=>pick(input,c));
+                option.id="cp-channel-"+i;
+                option.setAttribute("role","option");
+                option.setAttribute("aria-selected","false");
+                option.tabIndex=-1;
+                const icon=node("span",Array.from(c.name)[0],"cp-avatar");
+                if (c.thumbnail) {
+                    const img=node("img");
+                    img.alt="";img.referrerPolicy="no-referrer";
+                    img.onerror=()=>img.remove();
+                    img.src=c.thumbnail;
+                    icon.append(img);
+                }
+                const copy=node("span","","cp-copy"),name=node("span","","cp-name");
+                name.append(node("strong",c.name),node("span",c.handle||c.id));
+                copy.append(name);
+                const info=facts(c);
+                if (info) copy.append(node("span",info,"cp-facts"));
+                if (c.description) copy.append(node("span",c.description,"cp-description"));
+                option.append(icon,copy);
+                option.title=c.name+" · "+(c.handle||c.id)+(c.description?"\n"+c.description:"");
+                const url=channelURL(c.id);
+                const duplicate=alreadyAdded(url)||inputs.some(el=>el!==input && values(el)?.includes(c.id));
+                if (duplicate) {
+                    option.disabled=true;
+                    option.setAttribute("aria-disabled","true");
+                    name.append(node("em","Already selected"));
+                } else choices.push(option);
+                const link=node("a","YouTube ↗","cp-link");
+                link.href=url;link.target="_blank";link.rel="noopener noreferrer";
+                link.setAttribute("aria-label","Open "+c.name+" "+(c.handle||c.id)+" on YouTube in a new tab");
+                line.append(option,link);
+                list.append(line);
+            });
+            list.scrollTop=0;
+        }
+        function more(input,q) {
+            other.replaceChildren();
+            if (!q.startsWith("@") && isHandle("@"+q)) {
+                other.append(button("Use exact handle @"+q,"cp-small",()=>{
+                    close();selected.delete(input);
+                    input.value="@"+q;
+                    onPick(input);
+                }));
+            }
+            other.hidden=!other.children.length;
+            archive.replaceChildren();
+            const names=recorded().map(c=>({...c,score:match(c.name,q)}))
+                .filter(c=>c.score).sort((a,b)=>b.score-a.score).slice(0,3);
+            if (names.length) {
+                archive.append(node("strong","India archive"));
+                for (const c of names) archive.append(button(c.name+" · "+c.count+" recorded","cp-small",()=>{
+                    close();
+                    c.open();
+                }));
+            }
+            archive.hidden=!names.length;
+        }
+        async function load(input,q,token) {
+            if (token!==ticket) return;
+            const key=q.toLowerCase(),saved=cache.get(key);
+            if (saved?.until>Date.now()) return render(input,saved.items);
+            status.textContent="Searching YouTube…";
+            const body=new FormData();
+            body.set("q",q);
+            body.set("csrfmiddlewaretoken",form.elements.csrfmiddlewaretoken.value);
+            const controller=new AbortController();
+            request=controller;
+            const timeout=setTimeout(()=>controller.abort(),15500);
+            try {
+                const response=await fetch(form.dataset.search,{method:"POST",body,mode:"same-origin",signal:controller.signal});
+                const data=await response.json();
+                if (token!==ticket) return;
+                if (!response.ok) {
+                    status.textContent=data.error||"Search unavailable. Try an @handle or channel link.";
+                    return;
+                }
+                if (cache.size>=30) cache.delete(cache.keys().next().value);
+                cache.set(key,{until:Date.now()+(data.items.length?600000:90000),items:data.items});
+                render(input,data.items);
+            } catch {
+                if (token===ticket) status.textContent="Search timed out or lost connection. Press Enter to retry or use an @handle.";
+            } finally {
+                clearTimeout(timeout);
+                if (request===controller) request=null;
+            }
+        }
+        function show(input,now=false) {
+            const q=clean(input.value);
+            if (active===input && currentQuery===q && (request || choices.length)) return;
+            close();
+            const direct=values(input);
+            if (form.hidden || input.disabled || !q || (direct && (!isHandle(q) || selected.has(input)))) return;
+            active=input;currentQuery=q;
+            panel.hidden=false;
+            input.setAttribute("aria-expanded","true");
+            more(input,q);
+            const size=Array.from(q.replace(/^@/,"")).length;
+            if (!size || size>100) {
+                status.textContent="Enter up to 100 characters of a channel name.";
+                return;
+            }
+            if (!now && size<3) {
+                status.textContent="Keep typing or press Enter to search YouTube.";
+                return;
+            }
+            const token=ticket;
+            status.textContent="Finding channels…";
+            if (now || cache.get(q.toLowerCase())?.until>Date.now()) load(input,q,token);
+            else timer=setTimeout(()=>load(input,q,token),q.startsWith("@")?1100:650);
+        }
+        function find(input) {
+            input.focus();
+            show(input,true);
+        }
+        for (const input of inputs) {
+            input.setAttribute("role","combobox");
+            input.setAttribute("aria-autocomplete","list");
+            input.setAttribute("aria-controls",list.id);
+            input.setAttribute("aria-expanded","false");
+            input.addEventListener("input",e=>{
+                selected.delete(input);
+                input.removeAttribute("title");
+                onEdit(input);
+                if (e.isComposing) close();
+                else show(input);
+            });
+            input.addEventListener("compositionend",()=>show(input));
+            input.addEventListener("focus",()=>show(input));
+            input.addEventListener("keydown",e=>{
+                if (e.isComposing) return;
+                if (e.key==="ArrowDown" || e.key==="ArrowUp") {
+                    e.preventDefault();
+                    if (active!==input || !choices.length) show(input,true);
+                    else step(e.key==="ArrowDown"?index+1:index<0?choices.length-1:index-1);
+                } else if (e.key==="Enter" && active===input && index>=0) {
+                    e.preventDefault();choices[index].click();
+                } else if (e.key==="Escape" && active===input) {
+                    e.preventDefault();close();
+                }
+            });
+        }
+        panel.querySelector(".cp-close").onclick=()=>{
+            const input=active;
+            input?.focus();close();
+        };
+        document.addEventListener("pointerdown",e=>{if (!form.contains(e.target)) close();});
+        document.addEventListener("focusin",e=>{if (!form.contains(e.target)) close();});
+        return {values,find,clear,close,query:input=>selected.get(input)?.query||""};
+    }
+    return {mount,match,directList,facts};
+})();
+if (typeof module!=="undefined") module.exports=ChannelPicker;

@@ -1,0 +1,56 @@
+/* Shared channel chooser for the channel and comparison pages. */
+main :is(#creator,#cx) form .cp-panel{
+    margin-top:14px;min-width:0;border:1px solid #464968;border-radius:14px;
+    color:#e4e7fb;background:#121523;overflow:hidden;font-size:13px;text-align:left
+}
+.cp-panel [hidden],.cp-panel[hidden]{display:none!important}
+.cp-head,.cp-row,.cp-name,.cp-recorded,.cp-other{display:flex;align-items:center;gap:8px}
+.cp-head{justify-content:space-between;background:#24283e;padding:10px 14px;font-weight:600}
+.cp-status{flex:1;line-height:1.45}
+#cp-results{max-height:min(445px,52vh);overflow-y:auto;overscroll-behavior:contain;scroll-padding:5px}
+.cp-row{border-top:1px solid #30344b;gap:0;padding-right:12px}
+.cp-row:has(.cp-option[aria-selected=true]),.cp-row:hover{background:#282843}
+main :is(#cx,#creator) form .cp-panel button{
+    font:inherit;margin:0;min-width:0;min-height:0;border:0;background:none;
+    color:inherit;cursor:pointer;width:auto;text-align:left;padding:0
+}
+main :is(#cx,#creator) form .cp-panel :is(button,a):focus-visible{outline:2px solid #bda0ff;outline-offset:-2px}
+main :is(#cx,#creator) form .cp-panel button.cp-option{
+    flex:1;display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:13px 14px;
+    border-radius:0;border-left:3px solid transparent;line-height:1.35
+}
+main :is(#cx,#creator) form .cp-panel button.cp-option[aria-selected=true]{border-left-color:#bb9bff}
+main :is(#cx,#creator) form .cp-panel button.cp-option:disabled{opacity:.68;cursor:default}
+.cp-avatar,.cp-profile{border-radius:50%;width:48px;height:48px;flex:none}
+.cp-avatar{
+    position:relative;display:grid;place-items:center;background:#42395f;
+    color:#e8dcff;font-size:21px;font-weight:700;overflow:hidden
+}
+.cp-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cp-profile{width:34px;height:34px}
+.cp-copy{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.cp-name{flex-wrap:wrap;gap:3px 9px}
+.cp-name strong{font-size:15px;color:#f7f7fd}
+.cp-name span{font-size:13px;color:#bea8fb}
+.cp-name em{font-style:normal;font-size:12px;color:#7de5ce}
+.cp-facts{font-size:13px;color:#d0d6eb}
+.cp-description{min-width:0;font-size:12px;color:#a2a9c5;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+main :is(#cx,#creator) .cp-panel :is(.cp-link,button.cp-small,button.cp-close){font-weight:600;color:#79e7cd;padding:6px 8px;font-size:12px;border-radius:7px;overflow-wrap:anywhere}
+main :is(#cx,#creator) .cp-panel button.cp-close{color:#dcd3fc}
+main :is(#cx,#creator) .cp-panel :is(.cp-link,button.cp-small,button.cp-close):hover{background:#343a55;color:#f4f1ff}
+.cp-link{flex:none;white-space:nowrap}
+.cp-other,.cp-recorded{padding:5px 10px;border-top:1px solid #333650;flex-wrap:wrap;gap:4px}
+.cp-recorded strong{padding-left:6px;font-size:12px;color:#b9bfd6}
+@media(max-width:650px){
+    .cp-panel .cp-head{padding:7px 9px 7px 11px;font-size:12px}
+    .cp-row{padding-right:4px;align-items:center}
+    main :is(#cx,#creator) form .cp-panel button.cp-option{gap:8px;padding:12px 6px;align-items:flex-start}
+    .cp-avatar{width:34px;height:34px;font-size:16px}
+    .cp-name,.cp-copy{gap:3px}
+    .cp-name strong{width:100%;font-size:14px}
+    .cp-facts,.cp-name span{font-size:12px}
+    .cp-description{display:none}
+    main :is(#cx,#creator) .cp-panel .cp-link{font-size:11px;padding:10px 3px}
+    #cp-results{max-height:46vh}
+}
+@media print{.cp-panel{display:none!important}}

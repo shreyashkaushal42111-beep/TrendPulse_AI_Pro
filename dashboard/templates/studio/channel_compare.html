@@ -3,6 +3,7 @@
 {% block title %}Compare YouTube channels · TrendPulse AI Pro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/channel-compare.css' %}">
+<link rel="stylesheet" href="{% static 'studio/channel-picker.css' %}">
 <section id="cx">
   <div class="cx-head report-head">
     <div><small class="cx-tag">YouTube analytics</small><h1>Compare channels</h1></div>
@@ -15,17 +16,18 @@
       <button id="cx-archive" type="button">India archive</button>
       <button id="cx-csv" type="button">Studio CSVs</button>
     </div>
-    <form id="cx-lookup" method="post" action="{% url 'creator-lookup' %}">
+    <form id="cx-lookup" method="post" action="{% url 'creator-lookup' %}" data-search="{% url 'creator-search' %}">
       {% csrf_token %}
       <div class="lookup-row">
         <label><span id="cx-first-label">First channel</span>
-          <input id="cx-input" type="text" placeholder="@handle or channel link" maxlength="1510" autocomplete="off">
+          <input id="cx-input" type="text" placeholder="Channel name, @handle or link" maxlength="1510" autocomplete="off" spellcheck="false">
         </label>
         <label id="cx-second-label">Second channel
-          <input id="cx-second" type="text" placeholder="@handle or channel link" maxlength="1510" autocomplete="off">
+          <input id="cx-second" type="text" placeholder="Channel name, @handle or link" maxlength="1510" autocomplete="off" spellcheck="false">
         </label>
         <button id="cx-add" type="submit">Compare →</button>
       </div>
+      {% include "studio/channel_picker.html" %}
     </form>
     <div id="cx-picker" hidden>
       <select id="cx-select" aria-label="Recorded channel"></select>
@@ -148,5 +150,6 @@
 <script defer src="{% static 'studio/channel-report.js' %}"></script>
 <script defer src="{% static 'studio/channel-library.js' %}"></script>
 <script defer src="{% static 'studio/earnings.js' %}"></script>
+<script defer src="{% static 'studio/channel-picker.js' %}"></script>
 <script defer src="{% static 'studio/channel-compare.js' %}"></script>
 {% endblock %}

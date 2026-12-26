@@ -4,7 +4,9 @@ import json
 import os
 import re
 import unicodedata
+from html import unescape
 from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
@@ -54,6 +56,93 @@ def _count(stats, key):
     return int(raw) if raw is not None and str(raw).isdecimal() else None
 
 
+def _photo(snippet):
+    thumbnails = snippet.get("thumbnails") or {}
+    for size in ("default", "medium"):
+        url = thumbnails.get(size, {}).get("url", "")
+        if re.fullmatch(r"https://(?:[\w-]+\.)*(?:ggpht\.com|googleusercontent\.com|ytimg\.com)/[^\s]+", url):
+            return url
+    return ""
+
+
+def _search_channels(query):
+    # Preserve YouTube's relevance order. Display names are not unique.
+    results = _items("search", part="snippet", type="channel", q=query, maxResults=7)
+    matches = {}
+    for result in results:
+        channel_id = result.get("id", {}).get("channelId", "")
+        if re.fullmatch(r"UC[\w-]{22}", channel_id, re.ASCII):
+            matches.setdefault(channel_id, result.get("snippet", {}))
+    if not matches:
+        return []
+    try:
+        profiles = _items("channels", part="snippet,statistics", id=",".join(matches),
+                          maxResults=len(matches))
+    except (OSError, HTTPException, ValueError, KeyError, TypeError):
+        # A missing statistics response should not discard usable search results.
+        profiles = []
+    by_id = {p["id"]: p for p in profiles if p.get("id") in matches}
+    options = []
+    for channel_id, snippet in matches.items():
+        profile = by_id.get(channel_id, {})
+        info, stats = profile.get("snippet", {}), profile.get("statistics", {})
+        title = unescape(snippet.get("title", "")) or info.get("title")
+        if not title:
+            continue
+        handle = info.get("customUrl", "")
+        options.append({
+            "id": channel_id,
+            "name": title,
+            "handle": handle if handle.startswith("@") else "",
+            "thumbnail": _photo(snippet) or _photo(info),
+            "created": (info.get("publishedAt") or snippet.get("publishedAt", ""))[:10],
+            "country": info.get("country", ""),
+            "description": unescape(snippet.get("description", "")),
+            "subscribers": None if stats.get("hiddenSubscriberCount") else _count(stats, "subscriberCount"),
+            "videos": _count(stats, "videoCount"),
+        })
+    return options
+
+
+def _allow_miss(bucket, limit, timeout):
+    cache.add(bucket, 0, timeout=timeout)
+    try:
+        return cache.incr(bucket) <= limit
+    except ValueError:
+        return False
+
+
+@never_cache
+@require_POST
+def search(request):
+    """Suggest public channels only. Analysis is a separate, explicit ID lookup."""
+    query = unicodedata.normalize("NFC", " ".join(request.POST.get("q", "").split())).lstrip("@").strip()
+    if (not 1 <= len(query) <= 100 or "://" in query or not any(c.isalnum() for c in query)
+            or any(unicodedata.category(c) == "Cc" for c in query)):
+        return JsonResponse({"error": "Enter part of a channel name, up to 100 characters."}, status=400)
+    unavailable = "Name search is unavailable. Try an @handle, channel link or the India archive."
+    if not os.getenv("YOUTUBE_API_KEY"):
+        return JsonResponse({"error": unavailable}, status=503)
+    key = "yt-channel-search-" + hashlib.sha256(query.casefold().encode()).hexdigest()
+    items = cache.get(key)
+    if items is not None:
+        return JsonResponse({"items": items})
+    # Autocomplete must not exhaust the separate allowance for opening dashboards.
+    if cache.get("yt-search-paused") or not _allow_miss("yt-search-minute", 15, 60):
+        return JsonResponse({"error": "Name search is busy. Try later or use an @handle or channel link."}, status=429)
+    try:
+        items = _search_channels(query)
+    except HTTPError as exc:
+        if exc.code in (403, 429):
+            cache.set("yt-search-paused", True, 300)
+            return JsonResponse({"error": "YouTube search is temporarily limited. Use an @handle or channel link."}, status=429)
+        return JsonResponse({"error": unavailable}, status=502)
+    except (OSError, HTTPException, ValueError, KeyError, TypeError, IndexError):
+        return JsonResponse({"error": unavailable}, status=502)
+    cache.set(key, items, timeout=3600 if items else 120)
+    return JsonResponse({"items": items})
+
+
 def channel_data(selector):
     channels = _items("channels", part="snippet,contentDetails,statistics", **selector)
     if not channels:
@@ -87,6 +176,7 @@ def channel_data(selector):
         "name": profile["title"], "rows": sorted(rows, key=lambda r:r["date"], reverse=True),
         "publicChannel": {
             "url": "https://www.youtube.com/channel/" + channel["id"],
+            "thumbnail": _photo(profile),
             "handle": handle,
             "created": profile.get("publishedAt", "")[:10],
             "description": profile.get("description", "")[:1000],
@@ -114,12 +204,7 @@ def lookup(request):
         # Limit anonymous cache misses per cache backend (per worker by default).
         # This protects the quota used by the scheduled refresh as well.
         budget = "yt-lookup-hour-" + timezone.now().strftime("%Y%m%d%H")
-        cache.add(budget, 0, timeout=3700)
-        try:
-            requests = cache.incr(budget)
-        except ValueError:
-            requests = 13
-        if requests > 12:
+        if not _allow_miss(budget, 12, 3700):
             return JsonResponse({"error": "Hourly lookup limit reached. Try a recorded channel or open your own Studio CSV."}, status=429)
         try:
             data = channel_data(selector)

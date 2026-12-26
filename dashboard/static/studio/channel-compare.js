@@ -32,11 +32,26 @@
     const query=get("filter"),size=get("size"),period=get("period"),metric=get("metric"),input=get("input");
     const lookup=get("lookup");
     if (params.get("handle")) input.value=params.get("handle").slice(0,300);
-    const titles={public:"Up to 20 recent uploads per channel. To compare more, separate handles with commas.",
+    const second=get("second");
+    const setMessage=message=>get("message").textContent=message;
+    const picker=ChannelPicker.mount(lookup,[input,second],{
+        alreadyAdded:url=>sets.public.some(c=>c.publicChannel?.url===url),
+        recorded:()=>sets.public.length || (input.value && second.value)?[]:samples.map(c=>({
+            name:c.name,count:c.rows.length,open:()=>addRecorded(c)
+        })),
+        onEdit:()=>setMessage(""),
+        onPick:field=>{
+            setMessage("");
+            if (!sets.public.length && field===input && !picker.values(second)?.length) second.focus();
+            else if (!input.value) input.focus();
+            else get("add").focus();
+        }
+    });
+    const titles={public:"Search by name and select each channel. You can also paste multiple @handles separated by commas.",
         archive:"Choose channels recorded on YouTube India. Each includes up to 20 recent uploads.",
           csv:"Open one video table per channel with Video title and Views. Include Content type, Engaged views and Estimated revenue or RPM for Shorts and earnings. Files stay in this tab. Maximum 8 MB and 20,000 rows each."};
-    const setMessage=message=>get("message").textContent=message;
     function select(next) {
+        picker.close();
         mode=next;
         setMessage("");
         for (const key of Object.keys(sets)) get(key).setAttribute("aria-pressed",String(key===mode));
@@ -49,6 +64,7 @@
         updateList();
     }
     function edit(open) {
+        if (!open) picker.close();
         get("start").hidden=!open;
         get("edit").textContent=open?"Done":"Change channels";
         get("edit").setAttribute("aria-expanded",String(open));
@@ -74,7 +90,8 @@
         for (const c of filter(list,{size:20}).groups) {
             const chip=node("div","","cx-chip");
             chip.style.setProperty("--channel",c.color);
-            const title=node("span",c.name);
+            const identity=c.publicChannel?.handle || c.publicChannel?.url.split("/").at(-1);
+            const title=node("span",identity?c.name+" · "+identity:c.name);
             title.title=c.publicChannel?.handle||c.name;
             const remove=node("button","×");
             remove.type="button";
@@ -589,7 +606,7 @@
         } finally {lock(false);}
         if (replace ? list.length>=2 : list.length>sets[modeKey].length) {
             sets[modeKey]=list;
-            if (modeKey==="public") input.value=get("second").value="";
+            if (modeKey==="public") picker.clear();
             select(modeKey);
         }
         setMessage(errors.join(" "));
@@ -611,9 +628,16 @@
     }
     lookup.onsubmit=async e=>{
         e.preventDefault();
-        const raw=[input.value,sets.public.length?"":get("second").value].join(",");
-        const items=[...new Set(raw.split(/[,;\s]+/).filter(Boolean))];
-        if (!items.length) {setMessage("Enter a YouTube handle or channel link.");input.focus();return;}
+        const fields=sets.public.length?[input]:[input,second];
+        const unresolved=fields.find(field=>!picker.values(field));
+        if (unresolved) {
+            setMessage("Choose a channel from the search results to continue.");
+            picker.find(unresolved);
+            return;
+        }
+        picker.close();
+        const items=[...new Set(fields.flatMap(field=>picker.values(field)))];
+        if (!items.length) {setMessage("Enter a channel name, @handle or link.");input.focus();return;}
         if (!sets.public.length && items.length<2) {
             setMessage("Enter two different YouTube channels to compare them.");
             (input.value?get("second"):input).focus();
@@ -636,7 +660,7 @@
     for (const key of Object.keys(sets)) get(key).onclick=()=>select(key);
     get("clear").onclick=()=>{
         sets[mode]=[];
-        if (mode==="public") input.value=get("second").value="";
+        if (mode==="public") picker.clear();
         setMessage("");
         get("saved-note").textContent="";
         updateList();

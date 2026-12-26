@@ -96,6 +96,15 @@
         box.replaceChildren();
         box.hidden=!info;
         if (!info) return;
+        if (info.thumbnail) {
+            const img=create("img");
+            img.alt="";
+            img.className="cp-profile";
+            img.referrerPolicy="no-referrer";
+            img.onerror=()=>img.remove();
+            img.src=info.thumbnail;
+            box.append(img);
+        }
         const link=create("a",(info.handle||"YouTube")+" ↗");
         link.href=info.url;
         box.append(link,create("strong","Channel totals"));
@@ -574,13 +583,29 @@
         const q=search.value.toLowerCase().trim();
         let count=0;
         for (const a of get("options").children) {
-            a.hidden=!a.firstElementChild.textContent.toLowerCase().includes(q);
+            a.hidden=!!q && !ChannelPicker.match(a.firstElementChild.textContent,q);
             if (!a.hidden) count++;
         }
         get("none").hidden=count>0;
     };
     const lookup=get("lookup");
+    const handle=get("handle");
+    const archiveMatches=Array.from(get("options").children,a=>({
+        name:a.firstElementChild.textContent,count:a.lastElementChild.textContent.split(" ")[0],
+        open:()=>a.click()
+    }));
+    const channelPicker=ChannelPicker.mount(lookup,[handle],{
+        recorded:()=>archiveMatches,
+        onPick:()=>lookup.requestSubmit(),
+        onEdit:()=>{
+            lookupId++;
+            get("fetch").disabled=false;
+            get("feedback").textContent="";
+            get("fetch").textContent=ChannelPicker.directList(handle.value)?.length?"Analyze channel →":"Search →";
+        }
+    });
     function showSource(mode) {
+        channelPicker.close();
         for(const key of ["public","archive","csv","manual"]) get(key).setAttribute("aria-pressed",String(key===mode));
         lookup.hidden=mode!=="public";
         picker.hidden=mode!=="archive";
@@ -606,19 +631,36 @@
     get("file").onclick=()=>get("upload").click();
     lookup.onsubmit=async event=>{
         event.preventDefault();
+        const choice=channelPicker.values(handle);
+        if (!choice?.length) {
+            channelPicker.find(handle);
+            return;
+        }
+        channelPicker.close();
+        const previousSearch=channelPicker.query(handle);
         const ticket=++lookupId;
         get("fetch").disabled=true;
         get("feedback").textContent="Loading public uploads from YouTube…";
         try {
-            const response=await fetch(lookup.action,{method:"POST",body:new FormData(lookup),mode:"same-origin"});
+            const body=new FormData(lookup);
+            body.set("creator",choice[0]);
+            const response=await fetch(lookup.action,{method:"POST",body,mode:"same-origin"});
             const data=await response.json();
             if (ticket!==lookupId) return;
             if (!response.ok) {
-                get("feedback").textContent=data.error || "No data returned. Check the channel handle.";
+                get("feedback").textContent=data.error || "No data returned. Check the channel.";
+                if (previousSearch) {
+                    channelPicker.clear();
+                    handle.value=previousSearch;
+                    channelPicker.find(handle);
+                } else if (response.status===404 && choice[0].startsWith("@")) channelPicker.find(handle);
                 return;
             }
             useSource(data);
+            channelPicker.clear();
+            get("fetch").textContent="Search →";
             lookup.reset();
+            handle.value=previousSearch;
         } catch {
             if (ticket===lookupId) get("feedback").textContent="Could not load this channel. Try again or choose a recorded channel.";
         } finally {
@@ -647,6 +689,7 @@
         get("back").setAttribute("aria-expanded",String(opening));
         get("back").textContent=opening?"Close":"Change channel";
         if (opening) {showSource("public");get("handle").focus();}
+        else channelPicker.close();
     };
     get("print").onclick=()=>window.print();
     get("save").onclick=()=>{
