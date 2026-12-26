@@ -108,13 +108,15 @@ const ChannelPicker=(()=>{
             active.setAttribute("aria-activedescendant",choice.id);
             choice.scrollIntoView({block:"nearest"});
         }
-        function render(input,items) {
+        function render(input,items,recordedName) {
             list.replaceChildren();
             choices=[];
             index=-1;
             input.removeAttribute("aria-activedescendant");
             status.textContent=items.length?"YouTube · Choose a channel":
                 "No YouTube channels found. Try a shorter name or a different spelling.";
+            if (recordedName) status.textContent=items.length?
+                "YouTube · Channels behind the recorded uploads":"No public profiles available for those uploads.";
             items.forEach((c,i)=>{
                 const line=node("div","","cp-row");
                 line.setAttribute("role","presentation");
@@ -165,24 +167,44 @@ const ChannelPicker=(()=>{
             }
             other.hidden=!other.children.length;
             archive.replaceChildren();
-            const names=recorded().map(c=>({...c,score:match(c.name,q)}))
+            const names=Array.from(compact(q)).length<2?[]:recorded().map(c=>({...c,score:match(c.name,q)}))
                 .filter(c=>c.score).sort((a,b)=>b.score-a.score).slice(0,3);
             if (names.length) {
-                archive.append(node("strong","India archive"));
-                for (const c of names) archive.append(button(c.name+" · "+c.count+" recorded","cp-small",()=>{
-                    close();
-                    c.open();
-                }));
+                archive.append(node("strong","Names in the India archive"));
+                for (const c of names) {
+                    const group=node("span","","cp-match");
+                    const findProfile=button(c.name+" →","cp-small cp-resolve",()=>{
+                        clearTimeout(timer);
+                        request?.abort();
+                        list.replaceChildren();
+                        index=-1;
+                        choices=[];
+                        active.removeAttribute("aria-activedescendant");
+                        archive.replaceChildren(node("strong",c.name),
+                            button("All YouTube results","cp-small",()=>{
+                                close();find(input);
+                            }));
+                        input.focus();
+                        load(input,c.name,++ticket,true);
+                    });
+                    findProfile.title="Find the YouTube channels that published the recorded videos";
+                    group.append(findProfile);
+                    if (c.open) group.append(button(c.count+" recorded","cp-small cp-open",()=>{
+                        close();c.open();
+                    }));
+                    archive.append(group);
+                }
             }
             archive.hidden=!names.length;
         }
-        async function load(input,q,token) {
+        async function load(input,q,token,fromArchive=false) {
             if (token!==ticket) return;
-            const key=q.toLowerCase(),saved=cache.get(key);
-            if (saved?.until>Date.now()) return render(input,saved.items);
-            status.textContent="Searching YouTube…";
+            const key=fromArchive?"archive:"+q:"query:"+q.toLowerCase(),saved=cache.get(key);
+            if (saved?.until>Date.now()) return render(input,saved.items,fromArchive);
+            status.textContent=fromArchive?"Checking uploaders on YouTube…":"Searching YouTube…";
             const body=new FormData();
             body.set("q",q);
+            if (fromArchive) body.set("source","recorded");
             body.set("csrfmiddlewaretoken",form.elements.csrfmiddlewaretoken.value);
             const controller=new AbortController();
             request=controller;
@@ -197,7 +219,7 @@ const ChannelPicker=(()=>{
                 }
                 if (cache.size>=30) cache.delete(cache.keys().next().value);
                 cache.set(key,{until:Date.now()+(data.items.length?600000:90000),items:data.items});
-                render(input,data.items);
+                render(input,data.items,fromArchive);
             } catch {
                 if (token===ticket) status.textContent="Search timed out or lost connection. Press Enter to retry or use an @handle.";
             } finally {
@@ -226,7 +248,7 @@ const ChannelPicker=(()=>{
             }
             const token=ticket;
             status.textContent="Finding channels…";
-            if (now || cache.get(q.toLowerCase())?.until>Date.now()) load(input,q,token);
+            if (now || cache.get("query:"+q.toLowerCase())?.until>Date.now()) load(input,q,token);
             else timer=setTimeout(()=>load(input,q,token),q.startsWith("@")?1100:650);
         }
         function find(input) {
@@ -246,7 +268,7 @@ const ChannelPicker=(()=>{
                 else show(input);
             });
             input.addEventListener("compositionend",()=>show(input));
-            input.addEventListener("focus",()=>show(input));
+            input.addEventListener("focus",()=>{if (active!==input) show(input);});
             input.addEventListener("keydown",e=>{
                 if (e.isComposing) return;
                 if (e.key==="ArrowDown" || e.key==="ArrowUp") {

@@ -89,6 +89,8 @@ A scheduled GitHub Actions workflow triggers a YouTube India refresh every six h
 
 **Channel search** starts after three characters and a short pause. Press Enter to search for a shorter name. Use the arrow keys and Enter to select a result, or open its YouTube profile in another tab first. Similar names remain separate because the dashboard opens the selected channel ID. Recorded India archive suggestions are labelled separately and grouped by recorded name.
 
+When a name matches the India archive, select the name above the results to check the public channel IDs behind its latest 50 recorded uploads. Choose the recorded count to open the archive sample itself. Private or deleted uploads may be unavailable.
+
 Public name queries go to YouTube via the Django server. Search results are cached for up to an hour, and direct profile lookups for 15 minutes. If YouTube limits name searches, try a channel link, ID or exact @handle. The India archive and Studio CSV tools work independently.
 
 ```mermaid

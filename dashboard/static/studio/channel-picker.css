@@ -41,6 +41,8 @@ main :is(#cx,#creator) .cp-panel :is(.cp-link,button.cp-small,button.cp-close):h
 .cp-link{flex:none;white-space:nowrap}
 .cp-other,.cp-recorded{padding:5px 10px;border-top:1px solid #333650;flex-wrap:wrap;gap:4px}
 .cp-recorded strong{padding-left:6px;font-size:12px;color:#b9bfd6}
+.cp-recorded .cp-match{display:flex;align-items:center;gap:2px;max-width:100%;background:#212538;border-radius:8px}
+main :is(#cx,#creator) .cp-panel .cp-match .cp-open{color:#d4c6ff;font-size:11px;white-space:nowrap;border-left:1px solid #404567}
 @media(max-width:650px){
     .cp-panel .cp-head{padding:7px 9px 7px 11px;font-size:12px}
     .cp-row{padding-right:4px;align-items:center}

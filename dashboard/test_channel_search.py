@@ -2,7 +2,10 @@ from unittest.mock import patch
 from urllib.error import HTTPError
 
 from django.core.cache import cache
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, TestCase
+from django.utils import timezone
+
+from api.models import YouTubePost
 
 
 @patch.dict("os.environ", {"YOUTUBE_API_KEY": "search-test-only"})
@@ -79,3 +82,30 @@ class ChannelSearchTests(SimpleTestCase):
             response = self.client.post("/channels/lookup/", {"creator": self.second})
             self.assertEqual(response.status_code, 200)
             load.assert_called_once_with({"id": self.second})
+
+
+@patch.dict("os.environ", {"YOUTUBE_API_KEY": "search-test-only"})
+class RecordedChannelTests(TestCase):
+    @patch("dashboard.channel_lookup._items")
+    def test_one_recorded_name_can_lead_to_several_distinct_public_channels(self, api):
+        cache.clear()
+        self.addCleanup(cache.clear)
+        first, second = "UC" + "1" * 22, "UC" + "2" * 22
+        for i in range(4):
+            YouTubePost.objects.create(video_id="vid" + str(i), title="Clip", upload_date=timezone.now(),
+                                       channel_name="Similar" if i < 3 else "Unrelated")
+        api.side_effect = [
+            [{"snippet": {"channelId": cid, "channelTitle": "Same name"}} for cid in (first, first, second)],
+            [{"id": first, "snippet": {"customUrl": "@first"}},
+             {"id": second, "snippet": {"customUrl": "@second"}}],
+        ]
+        cache.set("yt-search-paused", True, 100)
+        url = "/channels/search/"
+        data = self.client.post(url, {"q": "Similar", "source": "recorded"}).json()
+        self.assertEqual([c["handle"] for c in data["items"]], ["@first", "@second"])
+        self.assertEqual(api.call_args_list[0].args, ("videos",))
+        self.assertEqual(set(api.call_args_list[0].kwargs["id"].split(",")), {"vid0", "vid1", "vid2"})
+        self.assertEqual(api.call_args_list[1].kwargs["id"], first + "," + second)
+        self.assertEqual(self.client.post(url, {"q": "Similar", "source": "recorded"}).json(), data)
+        self.assertEqual(self.client.post(url, {"q": "Not here", "source": "recorded"}).json()["items"], [])
+        self.assertEqual(api.call_count, 2)

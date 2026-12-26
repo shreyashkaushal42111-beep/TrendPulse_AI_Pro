@@ -73,6 +73,30 @@ def _search_channels(query):
         channel_id = result.get("id", {}).get("channelId", "")
         if re.fullmatch(r"UC[\w-]{22}", channel_id, re.ASCII):
             matches.setdefault(channel_id, result.get("snippet", {}))
+    return _channel_options(matches)
+
+
+def _recorded_channels(name):
+    # An archive label may refer to several uploaders. Only look up IDs
+    # already in the collection, never video IDs supplied by a search client.
+    from api.models import YouTubePost
+
+    ids = list(YouTubePost.objects.filter(channel_name=name).order_by("-upload_date", "-pk")
+               .values_list("video_id", flat=True)[:50])
+    if not ids:
+        return []
+    videos = _items("videos", part="snippet", id=",".join(ids),
+                    fields="items(snippet(channelId,channelTitle))")
+    matches = {}
+    for video in videos:
+        snippet = video.get("snippet", {})
+        channel_id = snippet.get("channelId", "")
+        if re.fullmatch(r"UC[\w-]{22}", channel_id, re.ASCII):
+            matches.setdefault(channel_id, {"title": snippet.get("channelTitle", "")})
+    return _channel_options(matches)
+
+
+def _channel_options(matches):
     if not matches:
         return []
     try:
@@ -97,7 +121,7 @@ def _search_channels(query):
             "thumbnail": _photo(snippet) or _photo(info),
             "created": (info.get("publishedAt") or snippet.get("publishedAt", ""))[:10],
             "country": info.get("country", ""),
-            "description": unescape(snippet.get("description", "")),
+            "description": unescape(snippet.get("description") or info.get("description", "")[:180]),
             "subscribers": None if stats.get("hiddenSubscriberCount") else _count(stats, "subscriberCount"),
             "videos": _count(stats, "videoCount"),
         })
@@ -116,25 +140,30 @@ def _allow_miss(bucket, limit, timeout):
 @require_POST
 def search(request):
     """Suggest public channels only. Analysis is a separate, explicit ID lookup."""
-    query = unicodedata.normalize("NFC", " ".join(request.POST.get("q", "").split())).lstrip("@").strip()
-    if (not 1 <= len(query) <= 100 or "://" in query or not any(c.isalnum() for c in query)
+    recorded = request.POST.get("source") == "recorded"
+    query = request.POST.get("q", "")
+    if not recorded:
+        query = unicodedata.normalize("NFC", " ".join(query.split())).lstrip("@").strip()
+    if (not 1 <= len(query) <= (255 if recorded else 100) or "://" in query or not any(c.isalnum() for c in query)
             or any(unicodedata.category(c) == "Cc" for c in query)):
         return JsonResponse({"error": "Enter part of a channel name, up to 100 characters."}, status=400)
     unavailable = "Name search is unavailable. Try an @handle, channel link or the India archive."
     if not os.getenv("YOUTUBE_API_KEY"):
         return JsonResponse({"error": unavailable}, status=503)
-    key = "yt-channel-search-" + hashlib.sha256(query.casefold().encode()).hexdigest()
+    bucket = "yt-recorded" if recorded else "yt-search"
+    term = query if recorded else query.casefold()
+    key = bucket + "-" + hashlib.sha256(term.encode()).hexdigest()
     items = cache.get(key)
     if items is not None:
         return JsonResponse({"items": items})
     # Autocomplete must not exhaust the separate allowance for opening dashboards.
-    if cache.get("yt-search-paused") or not _allow_miss("yt-search-minute", 15, 60):
+    if cache.get(bucket+"-paused") or not _allow_miss(bucket+"-minute", 15, 60):
         return JsonResponse({"error": "Name search is busy. Try later or use an @handle or channel link."}, status=429)
     try:
-        items = _search_channels(query)
+        items = _recorded_channels(query) if recorded else _search_channels(query)
     except HTTPError as exc:
         if exc.code in (403, 429):
-            cache.set("yt-search-paused", True, 300)
+            cache.set(bucket+"-paused", True, 300)
             return JsonResponse({"error": "YouTube search is temporarily limited. Use an @handle or channel link."}, status=429)
         return JsonResponse({"error": unavailable}, status=502)
     except (OSError, HTTPException, ValueError, KeyError, TypeError, IndexError):

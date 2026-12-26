@@ -36,8 +36,9 @@
     const setMessage=message=>get("message").textContent=message;
     const picker=ChannelPicker.mount(lookup,[input,second],{
         alreadyAdded:url=>sets.public.some(c=>c.publicChannel?.url===url),
-        recorded:()=>sets.public.length || (input.value && second.value)?[]:samples.map(c=>({
-            name:c.name,count:c.rows.length,open:()=>addRecorded(c)
+        recorded:()=>samples.map(c=>({
+            name:c.name,count:c.rows.length,
+            open:sets.public.length || (input.value && second.value)?null:()=>addRecorded(c)
         })),
         onEdit:()=>setMessage(""),
         onPick:field=>{
