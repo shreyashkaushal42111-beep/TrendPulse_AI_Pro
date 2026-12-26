@@ -48,6 +48,8 @@ window.TrendChat=(()=>{
             goal.disabled=false;
             prompts=ChannelData.tips(current,goal.value);
         }
+        if (current.earnings?.count || current.mode==="csv" && current.channels?.some(c=>c.rows.some(r=>Number.isFinite(r.revenue)||Number.isFinite(r.rpm))))
+            prompts.push("Show earnings");
         tips.replaceChildren(...[...new Set(prompts)].map(q=>{
             const btn=node("button",q);
             btn.type="button";
@@ -118,7 +120,7 @@ window.TrendChat=(()=>{
             fill.style.width=100*Math.abs(p.amount)/span+"%";
             if (p.amount<0) fill.className="ask-negative";
             track.append(fill);
-            item.append(label,node("b",AskAnalysis.format(p.amount,key)),track);
+            item.append(label,node("b",p.display||AskAnalysis.format(p.amount,key)),track);
             if (p.date && !current.daily) item.append(node("small",p.date));
             target.append(item);
         }
@@ -177,8 +179,9 @@ window.TrendChat=(()=>{
         pending?.abort();
         const turn=node("div","","ask-turn");
         turn.append(node("div",question,"ask-question"));
-        const result=current.channels?ChannelData.answer(current,question,previous):AskAnalysis.answer(current,question,previous);
-        if (!result.error) previous=result;
+        const earnings=typeof Earnings!=="undefined" && Earnings.reply(current,question,current.channels?ChannelData.resolve:null);
+        const result=earnings || (current.channels?ChannelData.answer(current,question,previous):AskAnalysis.answer(current,question,previous));
+        if (!result.error) previous=earnings?null:result;
         const answer=node("div","","ask-reply");
         answer.append(node("b","TrendPulse · "+current.name),node("p",result.text));
         const plots=node("div","","ask-charts");

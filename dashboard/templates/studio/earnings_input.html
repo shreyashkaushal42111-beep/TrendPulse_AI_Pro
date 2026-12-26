@@ -1,0 +1,19 @@
+<form id="cr-calc" hidden>
+  <h2>Estimate channel or video earnings</h2>
+  <p>Enter your own figures for one period. Use a row per upload or a total for each format. Keep totals and individual uploads separate to avoid counting views twice.</p>
+  <div class="er-fields">
+    <label>Channel or project<input id="er-name" placeholder="My channel" maxlength="120"></label>
+    <label>Currency<select id="er-unit"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+    <label>Video RPM<input id="er-video" type="number" min="0" step="any" inputmode="decimal" placeholder="Per 1,000 views"></label>
+    <label>Shorts RPM<input id="er-short" type="number" min="0" step="any" inputmode="decimal" placeholder="Per 1,000 engaged"></label>
+  </div>
+  <div id="er-entries"></div>
+  <div class="er-flex">
+    <button type="button" id="er-add-video" class="cr-quiet">+ Video</button>
+    <button type="button" id="er-add-short" class="cr-quiet">+ Short</button>
+    <output id="er-preview" aria-live="polite"></output>
+    <button type="submit" id="er-show">View breakdown →</button>
+  </div>
+  <p id="er-error" role="alert"></p>
+  <small>RPM is revenue per 1,000 views, or per 1,000 engaged views for Shorts. This calculator never imports public counts. Export the breakdown to keep a copy.</small>
+</form>

@@ -1,0 +1,72 @@
+/* Local earnings workspace */
+main #creator .source-tabs{flex-wrap:wrap;row-gap:5px}
+#creator #cr-earn-links,#creator .er-flex{
+    display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin:13px 0;font-size:13px
+}
+#cr-earn-links span,#creator :is(#cr-calc,#er-panel) p{color:var(--sub);line-height:1.5}
+#creator :is(#cr-earn-links,#er-panel) a{color:var(--accent)}
+#creator #er-panel{margin-top:16px;min-width:0;padding:18px}
+#creator :is(#er-panel,#cr-calc) p{font-size:13px;margin:10px 0}
+#creator #er-coverage{color:var(--sub);font-size:13px}
+#er-cards,.er-fields,.er-entry{display:grid;gap:10px;align-items:end;margin:12px 0}
+#er-cards,.er-fields{grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr))}
+#er-cards{align-items:stretch}
+#creator #er-cards>*{
+    background:#24273c;border:1px solid #3b4059;border-radius:12px;text-align:left;
+    padding:14px;font-size:14px;color:#f1f2fc;min-width:0;display:grid;gap:4px;align-content:start
+}
+#creator #er-cards>div{background:linear-gradient(120deg,#163839,#1b2938);border-color:#386463}
+#creator #er-cards>div strong{color:var(--aqua)}
+#er-cards .er-share{
+    height:5px;border-radius:4px;margin-top:6px;
+    background:linear-gradient(90deg,var(--accent) var(--share),#444962 var(--share))
+}
+#creator #er-cards>button:is(:hover,[aria-pressed=true]){border-color:var(--accent);background:#32294b}
+#creator #er-cards small{font-size:12px;font-weight:500}
+#creator #er-cards small:first-child{font-weight:650;color:#e1ddf4;text-transform:capitalize}
+#creator #er-cards strong{font-size:clamp(18px,2vw,23px);line-height:1.3;letter-spacing:-.5px}
+#creator .er-entry{grid-template-columns:2fr 1fr 1fr 78px;align-items:end}
+#creator .er-entry[data-format=Videos] label:nth-child(2){grid-column:2/4}
+#creator .er-entry button{align-self:end;margin-bottom:6px}
+#creator :is(.er-entry,.er-fields) label{min-width:0;font-weight:600;color:#dfdff3;font-size:13px}
+#creator :is(.er-entry,.er-fields) :is(select,input){
+    display:block;margin-top:6px;width:100%;height:42px;color:#fafaff;
+    background:#141827;font-size:14px;font-weight:400;padding:8px 10px;box-sizing:border-box
+}
+#creator :is(.er-entry,.er-fields) input:invalid{border-color:#ff958a}
+#creator #er-preview{color:var(--aqua);font-size:15px;font-weight:600}
+#creator #er-show{margin-left:auto;color:#171329;background:var(--accent)}
+#creator #er-error{color:#ffb591}
+#creator #er-details{border-top:1px solid #34394e;padding-top:12px}
+#creator #er-details summary{font-size:14px;font-weight:600;cursor:pointer;color:var(--accent)}
+#creator .er-scroll{max-width:100%;overflow-x:auto}
+#creator #er-details table{width:100%;margin-top:7px;border-collapse:collapse;font-size:13px;white-space:nowrap}
+#creator #er-details :is(th,td){padding:9px;text-align:right;border-bottom:1px solid var(--border)}
+#creator #er-details :is(th,td):first-child{text-align:left;min-width:135px;white-space:normal}
+#creator #er-details td button{text-align:left;overflow-wrap:anywhere;white-space:normal}
+#creator #er-details td:last-child{font-size:12px;color:var(--sub)}
+#creator #er-details td:nth-child(5){font-weight:bold;color:#edf2fc}
+#creator #er-pages{justify-content:center;margin-bottom:0}
+@media(max-width:850px){
+    #creator .cr-strip{display:flex;flex-wrap:wrap}
+    #creator .cr-strip :is(input,select){flex:1 1 145px;width:auto}
+    #creator #cr-filter{flex-basis:100%}
+}
+@media(max-width:600px){
+    main #creator .source-tabs{display:grid;grid-template-columns:auto auto}
+    #creator #er-panel{padding:12px}
+    #creator :is(.er-fields,.er-entry,#er-cards){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    #creator .er-entry{border-top:1px solid var(--border);padding-top:10px}
+    #creator .er-entry label:first-child{grid-column:1/3}
+    #creator .er-entry[data-format=Videos] label:nth-child(2){grid-column:1}
+    #creator #er-cards button,#creator #er-cards div{padding:10px}
+    #creator #er-cards div:has(~button:nth-child(odd)){grid-column:1/-1}
+    #creator #er-show{margin:0;width:100%}
+    #creator #cr-earn-links{gap:6px 14px}
+    #creator .cr-strip select{flex:1 1 120px;padding-inline:6px}
+}
+@media print{
+    #creator :is(#cr-earn-links,#er-controls,#er-details,#er-how){display:none!important}
+    #creator #er-panel{break-inside:avoid}
+    #creator #er-panel *{color:#181c29!important;background:white!important}
+}

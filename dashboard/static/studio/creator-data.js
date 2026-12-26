@@ -4,7 +4,8 @@
 const CreatorData = (() => {
     const labels = {
         views: "Views", likes: "Likes", comments: "Comments", rate: "Interaction rate",
-        hours: "Watch hours", subscribers: "Subscribers", impressions: "Impressions"
+        hours: "Watch hours", subscribers: "Subscribers", impressions: "Impressions",
+        engaged: "Engaged views"
     };
     const aliases = {
         title: ["video title", "title", "video name", "video", "content title"],
@@ -15,7 +16,8 @@ const CreatorData = (() => {
         comments: ["comments", "comments added", "comment count", "comments count", "total comments"],
         hours: ["watch time (hours)", "watch hours", "watch time hours"],
         subscribers: ["subscribers", "subscribers gained", "net subscribers"],
-        impressions: ["impressions"]
+        impressions: ["impressions"], engaged: ["engaged views", "engaged view count"],
+        format: ["content type", "video type", "content format", "format"]
     };
     const valid = Number.isFinite;
     const parseError = "Check the CSV quotes and column separators. Use an English YouTube Studio table export.";
@@ -57,8 +59,62 @@ const CreatorData = (() => {
             return null;
         const scale = {k:1000,m:1000000,b:1000000000}[clean.at(-1)] || 1;
         const n = Number(clean.replace(/,|[kmb]$/g,"")) * scale;
-        if (Math.abs(n)>Number.MAX_SAFE_INTEGER || (n<0 && key!=="subscribers")) return null;
-        return key==="hours" || Number.isInteger(n) ? n : null;
+        if (Math.abs(n)>Number.MAX_SAFE_INTEGER || (n<0 && !["subscribers","revenue"].includes(key))) return null;
+        return ["hours","revenue","rpm"].includes(key) || Number.isInteger(n) ? n : null;
+    }
+
+    // The public video endpoint does not supply a Shorts flag. A tag search
+    // is literal and never determines a video's format or revenue basis.
+    const tagged=row=>/(?:^|[^\p{L}\p{M}\p{N}_])#shorts(?![\p{L}\p{M}\p{N}_])/iu.test(row.title);
+    const matchesFormat=(row,filter)=>!filter || (filter==="tag" ? tagged(row) : row.format===filter);
+    function formatOptions(rows,privateData) {
+        const tags=rows.filter(tagged).length;
+        const options=[["",privateData?"All formats":"All uploads · "+tags+" tagged #Shorts"]];
+        if (privateData) {
+            for (const format of ["Shorts","Videos","Live","Other","Unknown"]) {
+                const count=rows.filter(r=>r.format===format).length;
+                if (count) options.push([format,format+" · "+count]);
+            }
+        }
+        if (!privateData || tags) options.push(["tag","#Shorts in title · "+tags]);
+        return options.map(([value,label])=>new Option(label,value));
+    }
+    function contentType(value) {
+        const type=(value||"").toLowerCase().trim().replace(/[-_]+/g," ");
+        if (/^(?:youtube )?shorts?$/.test(type)) return "Shorts";
+        if (/^(?:(?:youtube|regular|long form) )?videos?$|^long form$/.test(type)) return "Videos";
+        if (/^live(?: streams?|streams?)?$/.test(type)) return "Live";
+        return type && type!=="unknown" ? "Other" : "Unknown";
+    }
+
+    function moneyColumns(header,lines) {
+        const columns={}, codes=new Set();
+        const symbols={"₹":"INR","$":"USD","£":"GBP","€":"EUR"};
+        const record=token=>{
+            if (!token) return;
+            const code=symbols[token]||token.toUpperCase();
+            if (!/^[A-Z]{3}$/.test(code)) throw new Error("Use a currency code like INR or USD for revenue and RPM.");
+            codes.add(code);
+        };
+        header.forEach((name,i)=>{
+            const match=name.match(/^(?:(?:your )?(?:estimated )?revenue|rpm|revenue per (?:1,?000|mille)(?: views)?)(?:\s*(?:\(([^)]+)\)|\[([^\]]+)\]|([a-z]{3})))?$/);
+            if (!match) return;
+            const key=/^(rpm|revenue per)/.test(name)?"rpm":"revenue";
+            if (key in columns) throw new Error("Keep one "+key+" column per file.");
+            columns[key]=i;
+            record(match[1]||match[2]||match[3]);
+            for (const line of lines) {
+                const cell=line[i]||"";
+                const token=cell.match(/^(?:[a-z]{3}|[₹$£€])(?=\s*[-\d])/i)?.[0];
+                if (token==="$" && codes.size===1 && ["CAD","AUD","NZD","SGD","HKD"].includes([...codes][0])) continue;
+                record(token);
+            }
+        });
+        const currencyIndex=header.indexOf("currency");
+        if (currencyIndex>=0 && Object.keys(columns).length)
+            for (const line of lines) record(line[currencyIndex]);
+        if (codes.size>1) throw new Error("Revenue and RPM must use one currency per file. No exchange rates are applied.");
+        return {columns,currency:[...codes][0]||""};
     }
 
     function dateKey(value) {
@@ -90,6 +146,7 @@ const CreatorData = (() => {
         if (keys.views<0 || (daily && keys.date<0))
             throw new Error("Include Views and either Video title or Date. Use the English Table data or Totals export.");
         const id = header.indexOf("content");
+        const {columns,currency}=moneyColumns(header,lines);
         const rows = [];
         let skipped = 0, totals = 0;
         for (const line of lines) {
@@ -102,6 +159,10 @@ const CreatorData = (() => {
             }
             const date = dateKey(rawDate);
             const entry = {title:daily ? date : title,date,history:[]};
+            entry.format=contentType(line[keys.format]);
+            for (const [key,i] of Object.entries(columns)) {
+                entry[key]=number(line[i].replace(/^(?:[a-z]{3}|[₹$£€])\s*/i,""),key);
+            }
             for (const key of Object.keys(labels)) {
                 if (key!=="rate") entry[key]=number(line[keys[key]],key);
             }
@@ -112,7 +173,7 @@ const CreatorData = (() => {
         if (rows.length>20000) throw new Error("Choose up to 20,000 data rows.");
         if (daily && new Set(rows.map(r=>r.date)).size!==rows.length)
             throw new Error("There are repeated dates. Use the daily Totals file or a table with Video title.");
-        return {rows, daily, skipped, totals};
+        return {rows, daily, skipped, totals, currency, studio:true};
     }
 
     function rate(row) {
@@ -185,15 +246,15 @@ const CreatorData = (() => {
         }
         return best;
     }
-    function csv(rows,keys,daily=false) {
+    function csv(rows,keys,daily=false,extra=[]) {
         const field = v => {
-            if (valid(v)) return String(+v.toFixed(5));
+            if (valid(v)) return String(+v.toFixed(10));
             const s = String(v??"");
             return '"' + (/^\s*[=+\-@]/.test(s) ? "'" : "") + s.replaceAll('"','""') + '"';
         };
-        const head = [...(daily?[]:["Video title"]),"Date",...keys.map(k=>labels[k])];
-        return "\uFEFF"+[head.join(","),...rows.map(r=>[...(daily?[]:[r.title]),r.date,...keys.map(k=>value(r,k))].map(field).join(","))].join("\r\n");
+        const head = [...(daily?[]:["Video title"]),"Date",...keys.map(k=>labels[k]),...extra.map(c=>c.name)];
+        return "\uFEFF"+[head.join(","),...rows.map(r=>[...(daily?[]:[r.title]),r.date,...keys.map(k=>value(r,k)),...extra.map(c=>c.read(r))].map(field).join(","))].join("\r\n");
     }
-    return {labels,importCSV,dateKey,rate,value,summary,ranking,selectRows,peers,titleSignal,csv};
+    return {labels,importCSV,dateKey,rate,value,summary,ranking,selectRows,peers,titleSignal,csv,tagged,matchesFormat,formatOptions};
 })();
 if (typeof module !== "undefined") module.exports=CreatorData;

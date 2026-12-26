@@ -34,7 +34,7 @@
     if (params.get("handle")) input.value=params.get("handle").slice(0,300);
     const titles={public:"Up to 20 recent uploads per channel. To compare more, separate handles with commas.",
         archive:"Choose channels recorded on YouTube India. Each includes up to 20 recent uploads.",
-        csv:"Choose one video table per channel with Video title and Views. Files stay in this tab. Maximum 8 MB and 20,000 rows each."};
+          csv:"Open one video table per channel with Video title and Views. Include Content type, Engaged views and Estimated revenue or RPM for Shorts and earnings. Files stay in this tab. Maximum 8 MB and 20,000 rows each."};
     const setMessage=message=>get("message").textContent=message;
     function select(next) {
         mode=next;
@@ -105,6 +105,7 @@
         }));
         get("open").disabled=list.length>=limit;
         const fields=Object.keys(labels).filter(k=>list.some(c=>c.rows.some(r=>Number.isFinite(value(r,k)))));
+        get("format").replaceChildren(...CreatorData.formatOptions(list.flatMap(c=>c.rows),mode==="csv"));
         metric.replaceChildren(...fields.map(k=>new Option(labels[k],k)));
         if (!fields.length) metric.add(new Option("Views","views"));
         reset();
@@ -170,6 +171,7 @@
         sample=null;
         period.value="0";
         query.value="";
+        get("format").value="";
         size.value=mode==="csv"?"0":"20";
         metric.selectedIndex=0;
         get("order").value="top";
@@ -512,7 +514,8 @@
         get("empty").textContent=mode==="public"?"Add one more YouTube channel to see the comparison.":
             mode==="archive"?"Choose one more channel from the India archive.":"Open another video table to compare channels.";
         // Chart clicks reuse the sorted, manually filtered sample, including large Studio files.
-        const view=sample??=filter(list,{query:query.value,days:Number(period.value),size:Number(size.value)});
+        const formatFilter=get("format").value;
+        const view=sample??=filter(list,{query:query.value,days:Number(period.value),size:Number(size.value),format:formatFilter});
         base=byWeekday(view.groups,selection.weekday);
         scope=crossFilter(base,selection);
         groups=scope.groups;
@@ -520,10 +523,11 @@
         const detail=selection.detail;
         const subject=detail?(groups[0].rows.length===1?"Upload · "+groups[0].rows[0].title:"Chart · "+detail.caption):
             selection.letters.length?"Channels · "+groups.map(c=>c.letter).join(", "):"";
-        const focus=[weekdays[selection.weekday],subject].filter(Boolean).join(" / ");
+        const focus=[formatFilter==="tag"?"#Shorts in title":formatFilter,weekdays[selection.weekday],subject].filter(Boolean).join(" / ");
+        drawEarnings(valid);
         get("ask").disabled=!valid || !groups.some(c=>c.rows.length>0);
         const windowText=view.start?view.start+" to "+view.latest:period.value!=="0"?"No dated uploads":"All dates";
-        get("scope").textContent=[windowText,...groups.map(c=>c.letter+" · "+c.rows.length+" of "+c.matched+" uploads")].join("   /   ");
+        get("scope").textContent=[windowText,formatFilter==="tag"?"Title tag only · format unverified":formatFilter,...groups.map(c=>c.letter+" · "+c.rows.length+" of "+c.matched+" uploads")].filter(Boolean).join("   /   ");
         const latest=groups.reduce((date,c)=>c.rows[0]?.date>date?c.rows[0].date:date,"");
         window.TrendChat?.update({source:list,channels:groups,rows:[],metric:metric.value,mode,latest:latest||view.latest,
             selectPoint:fromChat,filters:[mode,query.value,period.value,size.value,metric.value,focus],
@@ -533,6 +537,24 @@
             period:windowText,size:Number(size.value),metric:metric.value,focus,parent:scope.parent}):null;
         syncExport();
         if (valid) {drawSelection();drawInsights();drawTotals();drawPlots();drawCalendar(view.groups);}
+    }
+    function drawEarnings(valid) {
+        const box=get("earnings");
+        const show=valid && mode==="csv" && sets.csv.some(c=>c.rows.some(r=>Number.isFinite(r.revenue)||Number.isFinite(r.rpm)));
+        box.hidden=!show;
+        get("amounts").replaceChildren();
+        if (!show) return;
+        for (const channel of groups) {
+            const report=Earnings.report(channel,channel.rows);
+            const amount=n=>Earnings.money(n,channel.currency);
+            const entry=node("div");
+            entry.style.setProperty("--channel",channel.color);
+            entry.append(node("strong",label(channel)),node("b",(report.missing?"Partial · ":"")+amount(report.amount)+" "+(channel.currency||"(currency unspecified)")));
+            entry.append(node("small",[report.reported+" reported", (report.count-report.reported)+" via RPM",report.missing+" missing"].join(" · ")));
+            for (const g of report.groups)
+                entry.append(node("span",g.format+" · "+amount(g.amount)+" ("+g.count+"/"+g.size+")"));
+            get("amounts").append(entry);
+        }
     }
     function lock(state) {
         busy=state;
@@ -626,7 +648,7 @@
         document.getElementById("ask-input").focus({preventScroll:true});
         document.getElementById("ask").scrollIntoView({block:"center"});
     };
-    period.onchange=size.onchange=query.oninput=()=>{
+    get("format").onchange=period.onchange=size.onchange=query.oninput=()=>{
         sample=null;
         selection.detail=null;
         render();

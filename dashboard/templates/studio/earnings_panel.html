@@ -1,0 +1,31 @@
+<section id="er-panel" class="cr-panel" hidden aria-labelledby="er-title">
+  <div class="cr-head">
+    <h2 id="er-title">Earnings by format</h2>
+    <span id="er-coverage" role="status"></span>
+  </div>
+  <div id="er-cards"></div>
+  <p id="er-note"></p>
+  <div class="er-fields" id="er-controls">
+    <label id="er-fallback">Rows without a format
+      <select id="er-default"><option value="">Keep unknown</option><option>Videos</option><option>Shorts</option><option>Live</option></select>
+    </label>
+    <label>Currency<select id="er-currency"><option value="">Unspecified</option><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+    <label>Video RPM<input id="er-rate-v" type="number" min="0" step="any" inputmode="decimal" placeholder="Per 1,000 views"></label>
+    <label>Shorts RPM<input id="er-rate-s" type="number" min="0" step="any" inputmode="decimal" placeholder="Per 1,000 engaged"></label>
+  </div>
+  <p id="er-how">Studio revenue takes priority, then file RPM, then your RPM. Estimates use views for videos and engaged views for Shorts. Currency labels do not convert amounts. <a href="https://support.google.com/youtube/answer/9314357?hl=en" target="_blank" rel="noopener">How RPM works ↗</a></p>
+  <details id="er-details">
+    <summary id="er-summary">Earnings by upload</summary>
+    <div class="er-scroll" tabindex="0" role="region" aria-label="Earnings breakdown">
+      <table>
+        <thead><tr><th>Title or date</th><th>Format</th><th>Views</th><th>Engaged views</th><th>Amount</th><th>Source</th></tr></thead>
+        <tbody id="er-rows"></tbody>
+      </table>
+    </div>
+    <div class="er-flex" id="er-pages">
+      <button type="button" class="cr-quiet" id="er-prev">Previous</button>
+      <small id="er-page"></small>
+      <button type="button" class="cr-quiet" id="er-next">Next</button>
+    </div>
+  </details>
+</section>

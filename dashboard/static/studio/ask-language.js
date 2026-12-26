@@ -83,12 +83,13 @@ const AskLanguage = (() => {
             .replace(/\bmost\s+less\b/g,"bottom").replace(/सबसे अच्छे|most अच्छे|most अच्छा/g,"best")
             .replace(/\bwatch\s*(?:time|hours?)\b/g,"hours")
             .replace(/\b(?:interactions?|engagement|engaging)(?:\s+rate)?\b/g,"rate")
+            .replace(/\bengaged views?\b/g,"engaged")
             .replace(/\b(?:viewed|views?|reach|plays?|viewership)\b/g,"views")
             .replace(/\b(?:likes?|liked)\b/g,"likes").replace(/\b(?:comments?|commented|discussed|replies)\b/g,"comments")
             .replace(/\b(?:subscribers?|subs)\b/g,"subscribers").replace(/\bimpressions?\b/g,"impressions")
             .replace(/(?<=\d),(?=\d)/g,"").replace(/[?!।,]/g," ").replace(/\s+/g," ").trim();
     }
-    const field="views|likes|comments|rate|hours|subscribers|impressions";
+    const field="views|likes|comments|rate|hours|subscribers|impressions|engaged";
     const scales={k:1e3,thousand:1e3,m:1e6,million:1e6,b:1e9,billion:1e9,lakh:1e5,lakhs:1e5,crore:1e7};
     function restrictions(s) {
         const rules=[];

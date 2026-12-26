@@ -61,6 +61,20 @@
             return;
         }
         filter.hidden=source.daily;
+        const local=!!(source.studio || source.manual);
+        const fillFormats=()=>{
+            get("format").replaceChildren(...CreatorData.formatOptions(source.rows,local));
+            get("format").hidden=get("format").options.length<2;
+        };
+        fillFormats();
+        get("earn-links").hidden=local;
+        get("shorts-link").hidden=!source.publicChannel;
+        if (source.publicChannel) get("shorts-link").href=source.publicChannel.url+"/shorts";
+        EarningsUI.start(source,render,()=>{
+            fillFormats();
+            undo.length=0;
+            change({format:"",focus:null},false);
+        },row=>focus(s.focus===row?null:row));
         get("save").hidden=!!source.publicChannel;
         fields=Object.keys(labels).filter(k=>source.rows.some(r=>valid(value(r,k))));
         for (const k of ["views","likes","comments"]) {
@@ -113,6 +127,7 @@
     function tags() {
         const list=[];
         if (s.query) list.push(["Title · "+s.query,{query:""}]);
+        if (s.format) list.push([s.format==="tag"?"#Shorts in title":s.format,{format:""}]);
         if (s.period!=="0") list.push([s.period==="custom"?
             (s.from||"Start")+" – "+(s.to||"Latest"):period.selectedOptions[0].text,{period:"0",from:"",to:""}]);
         if (s.day!=null) list.push([model.days[s.day],{day:null}]);
@@ -124,6 +139,7 @@
     }
     function renderFilters() {
         filter.value=s.query;
+        get("format").value=s.format;
         period.value=s.period;
         get("dates").hidden=s.period!=="custom";
         get("from").value=s.from;
@@ -143,7 +159,7 @@
     function renderCards() {
         const cards=get("kpis");
         cards.replaceChildren();
-        const colors=["#b69aff","#67ddc3","#84b1ff","#f5bc7f","#de97e3","#78d6eb","#f6a29b"];
+        const colors=["#b69aff","#67ddc3","#84b1ff","#f5bc7f","#de97e3","#78d6eb","#f6a29b","#54c4fb"];
         fields.forEach((k,i)=>{
             const stat=summary(visible,k);
             const b=create("button","","cr-stat");
@@ -485,7 +501,8 @@
         get("save").disabled=!visible.length;
         get("print").disabled=!visible.length;
         get("print-title").textContent=[source.name,...tags().map(t=>t[0]),"Chart metric · "+labels[active]].filter(Boolean).join(" / ");
-        const dataset=source.publicChannel ? "YouTube public uploads" : source===original ? "India archive" : "Private CSV";
+        const dataset=source.publicChannel ? "YouTube public uploads" : source===original ? "India archive" : source.manual?"Your entries":"Private CSV";
+        const earnings=EarningsUI.render(visible);
         const dates=visible.map(r=>r.observed || r.date).filter(Boolean).sort();
         const last=dates.at(-1);
         const when=last ? (source===original?" · Last observed "+stamp(last):" · Through "+date(last)) : "";
@@ -494,10 +511,13 @@
         if (source.totals) warnings.push("Summary rows excluded");
         const undated=source.rows.filter(r=>!r.date).length;
         if (undated) warnings.push(undated+" undated");
+        if (s.format==="tag") warnings.push("Title tag only · format unverified");
         get("caption").textContent=[dataset+" · "+visible.length+" of "+source.rows.length+" "+units(source.rows.length)+when,...warnings].join(" · ");
         if (!printing) window.TrendChat?.update({
             source, name:source.name, rows:visible, daily:source.daily, publicChannel:source.publicChannel,
-            metric:active, focus:selected, dataset, filters:[active,s.query,s.period,s.from,s.to,s.day,s.band?.name,s.group?.id,s.capture?.time],
+            metric:active, focus:selected, dataset, earnings, currency:EarningsUI.currency(),
+            filters:[active,s.query,s.format,s.period,s.from,s.to,s.day,s.band?.name,s.group?.id,s.capture?.time,
+                earnings?.amount,earnings?.count,EarningsUI.currency(),...Object.values(EarningsUI.rates())],
             filterPoint, focusRow(row) {
                 if (!row && s.capture) change({capture:null});
                 else if (!row || selection.includes(row)) focus(row);
@@ -530,6 +550,7 @@
     get("first").onclick=()=>{page--;renderRanking();};
     get("last").onclick=()=>{page++;renderRanking();};
     filter.oninput=()=>change({query:filter.value,focus:null},!s.query || !filter.value || !!s.focus);
+    get("format").onchange=()=>change({format:get("format").value,focus:null});
     period.onchange=()=>{
         const dates=source.rows.map(r=>r.date).filter(Boolean).sort();
         const custom=period.value==="custom";
@@ -560,20 +581,28 @@
     };
     const lookup=get("lookup");
     function showSource(mode) {
-        for(const key of ["public","archive","csv"]) get(key).setAttribute("aria-pressed",String(key===mode));
+        for(const key of ["public","archive","csv","manual"]) get(key).setAttribute("aria-pressed",String(key===mode));
         lookup.hidden=mode!=="public";
         picker.hidden=mode!=="archive";
         get("import").hidden=mode!=="csv";
+        get("calc").hidden=mode!=="manual";
         if(get("recent")) get("recent").hidden=!!source.rows.length || mode!=="public";
         get("feedback").textContent="";
         if (mode==="archive") {search.value="";search.oninput();search.focus();}
     }
-    for(const key of ["public","archive","csv"]) get(key).onclick=()=>{
+    for(const key of ["public","archive","csv","manual"]) get(key).onclick=()=>{
         lookupId++;
         get("fetch").disabled=false;
         showSource(key);
     };
     if(get("browse")) get("browse").onclick=()=>get("archive").click();
+    EarningsUI.setup(useSource);
+    for (const [id,key] of [["open-calc","manual"],["open-studio","csv"]]) get(id).onclick=()=>{
+        if (get("start").hidden) get("back").click();
+        get(key).click();
+        get(key).focus();
+        get("start").scrollIntoView({block:"start"});
+    };
     get("file").onclick=()=>get("upload").click();
     lookup.onsubmit=async event=>{
         event.preventDefault();
@@ -621,7 +650,7 @@
     };
     get("print").onclick=()=>window.print();
     get("save").onclick=()=>{
-        const text=csv(visible,fields,source.daily);
+        const text=csv(visible,fields,source.daily,Earnings.columns(source,EarningsUI.currency(),EarningsUI.rates()));
         const a=create("a");
         a.href=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
         a.download="trendpulse-creator.csv";
@@ -629,4 +658,5 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     useSource(original);
+    if (!original.rows.length && location.hash==="#earnings") showSource("manual");
 })();

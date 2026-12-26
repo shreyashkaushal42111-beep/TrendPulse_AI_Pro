@@ -180,3 +180,8 @@
  #cx .cx-library summary,#cx .cx-library button{min-height:38px}
  #cx .cx-start{padding:14px}
 }
+#cx #cx-earnings{margin:12px 0}
+#cx #cx-amounts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(208px,100%),1fr));margin-top:12px}
+#cx #cx-amounts>div{display:grid;gap:6px;align-content:start;padding:14px;border-radius:12px;background:#141627;border-top:3px solid var(--channel);overflow-wrap:anywhere}
+#cx #cx-amounts b{font-size:18px;color:var(--channel)}
+#cx #cx-amounts small{color:#c6cae2;margin-bottom:4px}

@@ -51,6 +51,7 @@ Select a bar or weekday to update the charts and insights. Open **Ask AI** to ex
 | --- | --- |
 | [Trend discovery](https://trendpulseaipro-production.up.railway.app/discover/) | Track recurring title words, inspect dated captures and find related videos. |
 | [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/) | Explore up to 20 recent public uploads, archived videos or a Studio CSV. Select a bar, weekday, view range or historical point to filter the report. Lifetime channel figures stay separate from the selected upload totals. |
+| [Earnings and Shorts](https://trendpulseaipro-production.up.railway.app/channels/#earnings) | Enter your own views and RPM or open a Studio CSV. See earnings by upload and format, filter the dashboard to Shorts, and export the selected rows. |
 | [Interactive comparison](https://trendpulseaipro-production.up.railway.app/channels/compare/) | Compare two to five channels. Select a bar or line for one channel, a point for one upload, or a weekday across channels. Use the letter buttons to include several channels. |
 | Automatic insights | See leaders, gaps, ties and missing measurements. Compare average and median views, then check standout videos against uploads with similar reach. |
 | Dashboard assistant | Ask questions in English, Hindi or Hinglish and receive English answers with charts. Follow up with “And likes?” or “Show their comments”. Changing the selection starts a fresh conversation. |
@@ -64,6 +65,21 @@ Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and
 For comparisons, choose **Studio CSVs** and open one distinctly named video table per channel. Each file needs `Video title` and `Views`. Add `Video publish time` for weekday filters and `Likes` and `Comments` for interaction rates. The limit is 8 MB and 20,000 rows per file.
 
 Studio files and dashboard chat questions stay in the browser. Check the file names and video titles included in a report before sharing it.
+
+#### Earnings and Shorts
+
+Use a video table for per-upload totals. Select **Lifetime** in Studio before exporting if you want the full period available there. A shorter export stays limited to its reporting period. Filtering by upload date changes which videos are included.
+
+| Optional Studio field | How TrendPulse uses it |
+| --- | --- |
+| `Content type` | Separates Shorts, videos and live streams. If a file contains a single format, use **Rows without a format** to label unclassified rows. |
+| `Engaged views` | Supplies the Shorts RPM calculation and a separate chart metric. Ordinary Shorts views stay visible. |
+| `Estimated revenue (INR)` | Uses the Studio amount first, including zero. Each file must use one currency. Comparison amounts remain in the original units. |
+| `RPM (INR)` | Fills gaps using the row’s RPM or the rate you enter. Regular videos use views × RPM ÷ 1,000. Shorts use engaged views × RPM ÷ 1,000. See [YouTube’s RPM definition](https://support.google.com/youtube/answer/9314357?hl=en). |
+
+Without a CSV, open **Earnings calculator**. Enter one row per upload or a separate total for each format. Combining the two would count views twice. Select **View breakdown**, click a format card, or ask **How much did Shorts earn?** in chat. Unavailable amounts stay blank and the dashboard shows how many rows contributed. **Export CSV** saves the selected figures, applied rates and sources. Private data stays in the browser until you export it.
+
+Public and archived channel data cannot establish earnings. The **#Shorts in title** search only matches the literal hashtag. It can miss untagged Shorts and include regular videos. Use Studio for a format breakdown. See [YouTube API developer policies](https://developers.google.com/youtube/terms/developer-policies-guide).
 
 </details>
 

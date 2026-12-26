@@ -2,10 +2,10 @@
 
 // A group holds the actual rows picked on the chart. Titles and dates can
 // repeat in Studio exports, so neither is a safe identifier for a video.
-const CreatorSelection = (({value,summary,selectRows})=>{
+const CreatorSelection = (({value,summary,selectRows,matchesFormat})=>{
     const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday","Undated"];
     const weekday=row=>row.date ? (new Date(row.date).getUTCDay()+6)%7 : 7;
-    const empty=()=>({query:"",period:"0",from:"",to:"",group:null,day:null,band:null,focus:null,capture:null});
+    const empty=()=>({query:"",format:"",period:"0",from:"",to:"",group:null,day:null,band:null,focus:null,capture:null});
 
     // Use the same view ranges throughout a session. Ties stay together.
     function viewRanges(rows) {
@@ -26,7 +26,7 @@ const CreatorSelection = (({value,summary,selectRows})=>{
 
     function select(rows,s) {
         const base=selectRows(rows,s.query,Number(s.period)||0).filter(r=>
-            (!s.from || r.date>=s.from) && (!s.to || (r.date && r.date<=s.to)));
+            matchesFormat(r,s.format) && (!s.from || r.date>=s.from) && (!s.to || (r.date && r.date<=s.to)));
         const byDay=r=>s.day==null || weekday(r)===s.day;
         const byViews=r=>!s.band || s.band.includes(r.views);
         const byGroup=r=>!s.group || s.group.members.has(r);

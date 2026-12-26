@@ -59,6 +59,7 @@
   <div id="cx-results" hidden>
     <div class="cx-controls">
       <input type="search" aria-label="Filter titles across channels" id="cx-filter" placeholder="Filter video titles">
+      <select id="cx-format" aria-label="Filter by format or title tag"></select>
       <select aria-label="Publication window" id="cx-period">
         <option value="0">All dates</option><option value="7">Last 7 days</option>
         <option value="30">Last 30 days</option><option value="90">Last 90 days</option>
@@ -85,6 +86,11 @@
       </div>
     </div>
     <p id="cx-scope" role="status"></p>
+    <section id="cx-earnings" class="cx-panel" hidden>
+      <h2>Studio earnings by channel</h2>
+      <p>Selected rows only. Each file keeps its own currency. Missing amounts stay blank.</p>
+      <div id="cx-amounts"></div>
+    </section>
     <section id="cx-insights" class="cx-panel" aria-labelledby="cx-insights-title">
       <div class="cx-head">
         <div><h2 id="cx-insights-title" tabindex="-1">AI comparison insights</h2>
@@ -141,5 +147,6 @@
 <script defer src="{% static 'studio/channel-insights.js' %}"></script>
 <script defer src="{% static 'studio/channel-report.js' %}"></script>
 <script defer src="{% static 'studio/channel-library.js' %}"></script>
+<script defer src="{% static 'studio/earnings.js' %}"></script>
 <script defer src="{% static 'studio/channel-compare.js' %}"></script>
 {% endblock %}

@@ -3,6 +3,7 @@
 {% block title %}Channel analytics · TrendPulse AI Pro{% endblock %}
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/creators.css' %}">
+<link rel="stylesheet" href="{% static 'studio/earnings.css' %}">
 <section id="creator">
   <div class="cr-head report-head">
     <div><span class="cr-label" id="cr-eyebrow">YouTube analytics</span>
@@ -20,6 +21,7 @@
       <button id="cr-public" type="button" aria-pressed="true">YouTube</button>
       <button id="cr-archive" type="button" aria-pressed="false">India archive</button>
       <button id="cr-csv" type="button" aria-pressed="false">Studio CSV</button>
+      <button id="cr-manual" type="button" aria-pressed="false">Earnings calculator</button>
     </div>
     <form id="cr-lookup" method="post" action="{% url 'creator-lookup' %}">
       {% csrf_token %}
@@ -40,14 +42,16 @@
       <p id="cr-none" {% if channels %}hidden{% endif %}>No recorded channel matches. Search YouTube by handle or open a Studio CSV.</p>
     </div>
     <div id="cr-import" hidden>
-      <p>Choose a YouTube Studio video table or daily totals file. Your file stays in this tab.</p>
+      <p>Open a YouTube Studio video table or daily totals file. Include <b>Estimated revenue</b> or <b>RPM</b> for earnings, and <b>Content type</b> and <b>Engaged views</b> for Shorts. Your file stays in this tab.</p>
       <input type="file" id="cr-upload" accept=".csv,text/csv" hidden>
       <button type="button" id="cr-file">Open Studio CSV</button>
       <details><summary>Which columns do I need?</summary>
         <p>Use English headers with <b>Views</b> and either <b>Video title</b> or <b>Date</b>. Include Likes and Comments for interaction rates. Extract ZIP files first. Maximum 8 MB and 20,000 rows.</p>
+        <p>Use one currency per file, for example Estimated revenue (INR). If the file has no Content type, export Shorts and videos separately and choose the format on the dashboard. Choose Lifetime in Studio for lifetime figures.</p>
       </details>
       <p id="cr-upload-error" role="alert"></p>
     </div>
+    {% include "studio/earnings_input.html" %}
     <div id="cr-feedback" role="status"></div>
   </div>
   {% if channels %}
@@ -63,6 +67,7 @@
   <div id="cr-report" hidden>
   <div class="cr-strip">
     <input id="cr-filter" type="search" placeholder="Filter video titles" aria-label="Filter video titles" autocomplete="off">
+    <select id="cr-format" aria-label="Filter by format or title tag"></select>
     <select id="cr-period" aria-label="Publication window">
       <option value="0">All dates</option><option value="custom">Custom dates</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option>
     </select>
@@ -81,6 +86,13 @@
   </div>
   <div id="cr-print-title"></div>
   <div id="cr-kpis" role="group" aria-label="Select a chart metric"></div>
+  <div id="cr-earn-links">
+    <span>Earnings are private. Use your own figures.</span>
+    <button id="cr-open-calc" type="button" class="cr-link">Estimate earnings</button>
+    <button id="cr-open-studio" type="button" class="cr-link">Open Studio CSV</button>
+    <a id="cr-shorts-link" hidden>View Shorts on YouTube ↗</a>
+  </div>
+  {% include "studio/earnings_panel.html" %}
   <div class="cr-tools">
     <div class="cr-how"><span aria-hidden="true">↳</span> Select a bar, slice or point to filter the dashboard.</div>
     {% include "studio/assistant.html" %}
@@ -133,5 +145,7 @@
 {{ records|json_script:"cr-source" }}
 {{ selected_channel|json_script:"cr-channel" }}
 <script defer src="{% static 'studio/creator-selection.js' %}"></script>
+<script defer src="{% static 'studio/earnings.js' %}"></script>
+<script defer src="{% static 'studio/earnings-ui.js' %}"></script>
 <script defer src="{% static 'studio/creators.js' %}"></script>
 {% endblock %}

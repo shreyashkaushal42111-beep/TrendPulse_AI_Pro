@@ -10,12 +10,12 @@ const ChannelData=((data,language,analysis)=>{
     const limit=colors.length;
     const id=c=>c.publicChannel?.url || normalize(c.name);
     const label=c=>c.letter+" · "+c.name;
-    function filter(channels,{query="",days=0,size=20}={}) {
+    function filter(channels,{query="",days=0,size=20,format=""}={}) {
         const latest=channels.reduce((end,c)=>c.rows.reduce((d,r)=>r.date>d?r.date:d,end),"");
         const start=latest && days ? new Date(Date.parse(latest)-(days-1)*86400000).toISOString().slice(0,10):"";
         const text=normalize(query);
         const groups=channels.map((source,i)=>{
-            const all=source.rows.filter(r=>(!days || (start && r.date>=start)) &&
+            const all=source.rows.filter(r=>data.matchesFormat(r,format) && (!days || (start && r.date>=start)) &&
                 (!text || normalize(r.title).includes(text))).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
             const rows=size?all.slice(0,size):all;
             return {...source,rows,matched:all.length,letter:"ABCDE"[i],color:colors[i]};

@@ -111,13 +111,18 @@ const AskAnalysis = ((data,language) => {
         const handle=publicChannel?.handle?.normalize("NFC").toLowerCase();
         const scoped=question.replace(/@[\p{L}\p{M}\p{N}._·-]+/gu,mention=>
             handle && mention.normalize("NFC").toLowerCase().replace(/\.$/,"")===handle?"this channel":mention);
-        const plan=language.plan(scoped,previous,context.metric);
+        const onlyShorts=/\bshorts\b/i.test(scoped) && !/["“”#]/.test(scoped);
+        if (onlyShorts) {
+            rows=rows.filter(r=>r.format==="Shorts");
+            if (!rows.length) return problem("No uploads identified as Shorts in this selection. Use a Studio CSV with Content type. The #Shorts title filter only searches for a tag.");
+        }
+        const plan=language.plan(onlyShorts?scoped.replace(/\bshorts\b/ig,"uploads"):scoped,previous,context.metric);
         const {op,keys,terms}=plan;
         if (op==="redraw") return previous;
         if (op==="clarify") return {...problem("What would you like to compare? Try “Top 3 by views”, “Average likes” or “Show comments by date”. Put a title or keyword in quotes to search for it."),clarify:true};
         if (op==="unavailable") return problem("That information is unavailable in this selection. I can check recorded metrics, titles and dates. I can’t infer earnings, private audience details or future results.");
         if (op==="switch") return problem("To change the channel, use Find on YouTube on the Channels page. I only read the current selection.");
-        const k=keys?.[0], notes=[], charts=[];
+        const k=keys?.[0], notes=onlyShorts?["Shorts only."]:[], charts=[];
         const unit=n=>daily?(n===1?"day":"days"):(n===1?"video":"videos");
         const caption=r=>daily?prettyDate(r.date):name(r);
         const limit=Math.min(20,plan.limit||(plan.target===-1?previous.targets.length:5));
