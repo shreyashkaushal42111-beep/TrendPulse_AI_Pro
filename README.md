@@ -51,7 +51,7 @@ Select a bar or weekday to update the charts and insights. Open **Ask AI** to ex
 | --- | --- |
 | [Trend discovery](https://trendpulseaipro-production.up.railway.app/discover/) | Track recurring title words, inspect dated captures and find related videos. |
 | [Channel analytics](https://trendpulseaipro-production.up.railway.app/channels/) | Explore up to 20 recent public uploads, archived videos or a Studio CSV. Select a bar, weekday, view range or historical point to filter the report. Lifetime channel figures stay separate from the selected upload totals. |
-| [Earnings and Shorts](https://trendpulseaipro-production.up.railway.app/channels/#earnings) | Enter your own views and RPM or open a Studio CSV. See earnings by upload and format, filter the dashboard to Shorts, and export the selected rows. |
+| [Earnings and Shorts](https://trendpulseaipro-production.up.railway.app/channels/#earnings) | Enter your own views and RPM or open a Studio CSV. Adjust the RPM range, filter to Shorts and export low and high estimates by upload. |
 | [Interactive comparison](https://trendpulseaipro-production.up.railway.app/channels/compare/) | Compare two to five channels. Select a bar or line for one channel, a point for one upload, or a weekday across channels. Use the letter buttons to include several channels. |
 | Automatic insights | See leaders, gaps, ties and missing measurements. Compare average and median views, then check standout videos against uploads with similar reach. |
 | Dashboard assistant | Ask questions in English, Hindi or Hinglish and receive English answers with charts. Follow up with “And likes?” or “Show their comments”. Changing the selection starts a fresh conversation. |
@@ -77,7 +77,9 @@ Use a video table for per-upload totals. Select **Lifetime** in Studio before ex
 | `Estimated revenue (INR)` | Uses the Studio amount first, including zero. Each file must use one currency. Comparison amounts remain in the original units. |
 | `RPM (INR)` | Fills gaps using the row’s RPM or the rate you enter. Regular videos use views × RPM ÷ 1,000. Shorts use engaged views × RPM ÷ 1,000. See [YouTube’s RPM definition](https://support.google.com/youtube/answer/9314357?hl=en). |
 
-Without a CSV, open **Earnings calculator**. Enter one row per upload or a separate total for each format. Combining the two would count views twice. Select **View breakdown**, click a format card, or ask **How much did Shorts earn?** in chat. Unavailable amounts stay blank and the dashboard shows how many rows contributed. **Export CSV** saves the selected figures, applied rates and sources. Private data stays in the browser until you export it.
+Without a CSV, open **Earnings calculator**. Enter one row per upload or a separate total for each format. Combining the two would count views twice. Select **View breakdown**, click a format card, or ask **How much did Shorts earn?** in chat. Unavailable amounts stay blank and the dashboard shows how many rows contributed. **Export CSV** saves the low and high amounts, base estimate, applied rates and sources. Private data stays in the browser until you export it.
+
+**RPM variation** sets an illustrative low and high rate. With 10,000 video views, a hypothetical ₹40 RPM and ±25% variation, the calculator uses ₹30 to ₹50 per thousand views, giving ₹300 to ₹500. The default ±25% is an adjustable scenario. It carries no probability or guarantee. Studio revenue stays fixed at both ends. Totals sum each end across the covered rows. Chart bars and rankings use the base rates.
 
 Public and archived channel data cannot establish earnings. The **#Shorts in title** search only matches the literal hashtag. It can miss untagged Shorts and include regular videos. Use Studio for a format breakdown. See [YouTube API developer policies](https://developers.google.com/youtube/terms/developer-policies-guide).
 
@@ -87,7 +89,9 @@ Public and archived channel data cannot establish earnings. The **#Shorts in tit
 
 A scheduled GitHub Actions workflow triggers a YouTube India refresh every six hours. Studio files go directly to the browser’s analysis code.
 
-**Channel search** starts after three characters and a short pause. Press Enter to search for a shorter name. Use the arrow keys and Enter to select a result, or open its YouTube profile in another tab first. Similar names remain separate because the dashboard opens the selected channel ID. Recorded India archive suggestions are labelled separately and grouped by recorded name.
+**Channel search** starts after three characters and a short pause. Press Enter to search for a shorter name. On Channels and Compare, each visible result loads up to three recent public video thumbnails and titles. Select any thumbnail to choose its channel, or use the arrow keys and Enter. Similar names remain separate because the dashboard opens the selected channel ID. Recorded India archive suggestions are labelled separately and grouped by recorded name.
+
+Previews load separately from search and are cached for up to 15 minutes. TrendPulse checks the ten most recent upload entries per channel, skips upcoming and non-public videos, and shows the newest three with available thumbnails. You can still choose a channel if previews are unavailable.
 
 When a name matches the India archive, select the name above the results to check the public channel IDs behind its latest 50 recorded uploads. Choose the recorded count to open the archive sample itself. Private or deleted uploads may be unavailable.
 

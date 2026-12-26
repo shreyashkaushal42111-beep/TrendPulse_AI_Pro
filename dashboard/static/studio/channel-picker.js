@@ -56,13 +56,117 @@ const ChannelPicker=(()=>{
         if (c.created) items.push("Joined "+c.created.slice(0,4));
         return items.join(" · ");
     }
+    // Keep search responsive. Only request videos for rows in the scroll window.
+    function videoPreviews(form,panel,list) {
+        const cache=new Map(),pending=new Map(),waiting=new Map();
+        let timer,flight;
+        const observer=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{
+            for (const {target,isIntersecting} of entries) {
+                if (!waiting.has(target)) continue;
+                if (isIntersecting) pending.set(target,waiting.get(target));
+                else pending.delete(target);
+            }
+            schedule();
+        },{root:list});
+        function schedule() {
+            if (!flight && pending.size) {
+                clearTimeout(timer);
+                timer=setTimeout(fetchVisible,110);
+            }
+        }
+        function reset() {
+            observer?.disconnect();
+            clearTimeout(timer);
+            flight?.abort();
+            flight=null;
+            pending.clear();
+            waiting.clear();
+        }
+        function display(strip,rows) {
+            strip.replaceChildren();
+            strip.removeAttribute("aria-busy");
+            if (!rows?.length) {
+                strip.append(node("span",rows?"No recent public videos":"Previews unavailable","cp-empty"));
+                return;
+            }
+            for (const video of rows) {
+                const tile=node("span","","cp-tile"),frame=node("span","","cp-frame");
+                const img=node("img"),date=video.published.slice(0,10);
+                img.alt="";
+                img.referrerPolicy="no-referrer";
+                img.decoding="async";
+                img.onerror=()=>{frame.textContent=date;};
+                img.src=video.thumbnail;
+                frame.append(img);
+                tile.title=video.title+" · "+date;
+                tile.append(frame,node("span",video.title,"cp-caption"));
+                strip.append(tile);
+            }
+        }
+        async function fetchVisible() {
+            if (flight || !pending.size) return;
+            const batch=Array.from(pending).slice(0,4);
+            const body=new FormData();
+            body.set("csrfmiddlewaretoken",form.elements.csrfmiddlewaretoken.value);
+            for (const [strip,c] of batch) {
+                pending.delete(strip);
+                waiting.delete(strip);
+                observer?.unobserve(strip);
+                body.append("ref",c.previewRef);
+            }
+            const controller=new AbortController();
+            flight=controller;
+            const timeout=setTimeout(()=>controller.abort(),16000);
+            let items={};
+            try {
+                const response=await fetch(panel.dataset.previews,{method:"POST",body,mode:"same-origin",signal:controller.signal});
+                if (response.ok) items=(await response.json()).items||{};
+            } catch {
+                // Thumbnail errors never prevent selection or keyboard navigation.
+            } finally {clearTimeout(timeout);}
+            if (flight!==controller) return;
+            flight=null;
+            for (const [strip,c] of batch) {
+                const rows=items[c.id];
+                if (Array.isArray(rows)) {
+                    if (cache.size>=80) cache.delete(cache.keys().next().value);
+                    cache.set(c.id,{rows,until:Date.now()+(rows.length?600000:90000)});
+                }
+                display(strip,rows);
+            }
+            schedule();
+        }
+        function attach(option,c) {
+            if (!c.previewRef || c.videos===0) return;
+            const strip=node("span","","cp-previews");
+            strip.setAttribute("aria-label","Latest public videos");
+            option.append(strip);
+            const saved=cache.get(c.id);
+            if (saved?.until>Date.now()) return display(strip,saved.rows);
+            strip.setAttribute("aria-busy","true");
+            for (let i=0;i<3;i++) {
+                const tile=node("span","","cp-tile");
+                tile.append(node("span","","cp-frame"),node("span","","cp-caption"));
+                strip.append(tile);
+            }
+            if (observer) {
+                waiting.set(strip,c);
+                observer.observe(strip);
+            } else {
+                pending.set(strip,c);schedule();
+            }
+        }
+        return {attach,reset};
+    }
     function mount(form,inputs,{onPick,onEdit,recorded,alreadyAdded=()=>false}) {
         const panel=form.querySelector(".cp-panel"),status=panel.querySelector(".cp-status");
         const list=panel.querySelector("[role=listbox]"),archive=panel.querySelector(".cp-recorded");
         const other=panel.querySelector(".cp-other"),multiple=inputs.length>1;
         const selected=new Map(),cache=new Map();
+        const previews=videoPreviews(form,panel,list);
         let active=null,timer=null,ticket=0,request=null,index=-1,currentQuery="",choices=[];
         function close() {
+            previews.reset();
             clearTimeout(timer);
             ticket++;
             request?.abort();
@@ -109,6 +213,7 @@ const ChannelPicker=(()=>{
             choice.scrollIntoView({block:"nearest"});
         }
         function render(input,items,recordedName) {
+            previews.reset();
             list.replaceChildren();
             choices=[];
             index=-1;
@@ -153,6 +258,7 @@ const ChannelPicker=(()=>{
                 link.setAttribute("aria-label","Open "+c.name+" "+(c.handle||c.id)+" on YouTube in a new tab");
                 line.append(option,link);
                 list.append(line);
+                previews.attach(option,c);
             });
             list.scrollTop=0;
         }
@@ -176,6 +282,7 @@ const ChannelPicker=(()=>{
                     const findProfile=button(c.name+" →","cp-small cp-resolve",()=>{
                         clearTimeout(timer);
                         request?.abort();
+                        previews.reset();
                         list.replaceChildren();
                         index=-1;
                         choices=[];

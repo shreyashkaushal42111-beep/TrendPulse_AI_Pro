@@ -89,8 +89,11 @@
     </div>
     <p id="cx-scope" role="status"></p>
     <section id="cx-earnings" class="cx-panel" hidden>
-      <h2>Studio earnings by channel</h2>
-      <p>Selected rows only. Each file keeps its own currency. Missing amounts stay blank.</p>
+      <div class="cx-head">
+        <h2>Studio earnings by channel</h2>
+        {% include "studio/rpm_variation.html" with field_id="cx-spread" %}
+      </div>
+      <p>Selected rows only, in each file’s currency. The range varies RPM-based estimates. Studio amounts stay fixed.</p>
       <div id="cx-amounts"></div>
     </section>
     <section id="cx-insights" class="cx-panel" aria-labelledby="cx-insights-title">

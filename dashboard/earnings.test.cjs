@@ -96,7 +96,9 @@ test("CSV round trip keeps Studio and scenario data separate and protects spread
 test("Earnings chat respects titles, Shorts, channel selection and missing values",()=>{
     const context={...input,metric:"views",earnings:earnings.report(input,input.rows,rates)};
     const response=earnings.reply(context,"Shorts se kitna paisa mila?");
-    assert.match(response.text,/₹6\.50/);
+    assert.match(response.text,/₹4\.88 – ₹8\.13/);
+    assert.equal(response.charts[0].points[0].amount,6.5);
+    assert.equal(response.charts[0].points[0].display,"₹4.88 – ₹8.13");
     assert.match(response.text,/1 missing/);
     assert.equal(response.charts[0].points.length,2);
     assert.equal(response.charts[0].points[0].row,input.rows[1]);
@@ -109,4 +111,30 @@ test("Earnings chat respects titles, Shorts, channel selection and missing value
     assert.match(single.text,/\$/);
     assert.doesNotMatch(single.text,/₹/);
     assert.match(chat.answer(context,"Total engaged views for Shorts").text,/6,000/);
+});
+
+test("Ranges vary only RPM estimates and preserve zero, adjustments and ineligible rows",()=>{
+    const result=earnings.report(input,input.rows,{...rates,spread:50});
+    assert.deepEqual([result.low,result.amount,result.high],[548.75,752,955.25]);
+    assert.deepEqual(result.items.map(i=>earnings.range(i,"INR")),[
+        "₹350.50","₹3.25 – ₹9.75","₹0.00","—","₹200.00 – ₹600.00","—","-₹5.00"
+    ]);
+    const shorts=result.groups.find(g=>g.format==="Shorts");
+    assert.equal(earnings.range(shorts,"INR"),"₹3.25 – ₹9.75");
+    assert.equal(shorts.missing,1);
+    const fixed=earnings.report(input,input.rows,{...rates,spread:0});
+    assert.equal(earnings.range(fixed,"INR"),"₹752.00");
+    assert.equal(earnings.range(earnings.report(input,[],rates),"INR"),"—");
+});
+
+test("CSV range settings round trip and chat uses the chosen variation",()=>{
+    const out=data.csv(input.rows,["views","engaged"],false,earnings.columns(input,"INR",{...rates,spread:10}));
+    assert.match(out,/TrendPulse low \(INR\),TrendPulse high \(INR\)/);
+    const replay=data.importCSV(out);
+    assert.equal(replay.spread,10);
+    const result=earnings.report(replay,replay.rows);
+    assert.equal(earnings.range(result,"INR"),"₹711.35 – ₹792.65");
+    const ctx={channels:[{...replay,name:"A",letter:"A"}],mode:"csv",spread:50};
+    assert.match(earnings.reply(ctx,"Show earnings range",compare.resolve).text,/₹548\.75 – ₹955\.25/);
+    assert.throws(()=>data.importCSV("Video title,Views,RPM variation (%)\nA,500,200"),/variation/);
 });

@@ -9,9 +9,9 @@ const EarningsUI=(()=>{
     };
     const count=n=>Number.isFinite(n)?n.toLocaleString("en-US"):"—";
     const read=(el,integer=false)=>el.validity.valid?Earnings.input(el.value,integer):null;
-    const rates=()=>({Videos:read(get("rate-v")),Shorts:read(get("rate-s"))});
+    const rates=()=>({Videos:read(get("rate-v")),Shorts:read(get("rate-s")),spread:Number(get("spread").value)});
     const currency=()=>get("currency").value;
-    const money=n=>Earnings.money(n,currency());
+    const range=result=>Earnings.range(result,currency());
     const pageSize=8;
     let data,summary,selectRow,page=0;
     const entries=get("entries");
@@ -48,7 +48,7 @@ const EarningsUI=(()=>{
     }
     function manual() {
         const rows=[];
-        const rates={Videos:read(get("video")),Shorts:read(get("short"))};
+        const rates={Videos:read(get("video")),Shorts:read(get("short")),spread:Number(get("width").value)};
         for (const entry of entries.children) {
             const [title,views,engaged]=entry.querySelectorAll("input");
             if (![title,views,engaged].some(el=>el?.value.trim())) continue;
@@ -67,7 +67,7 @@ const EarningsUI=(()=>{
         const source=manual();
         get("error").textContent="";
         get("preview").textContent=source.error?source.error:source.rows.length?
-            "Estimated total · "+Earnings.money(Earnings.report(source,source.rows,source.rates).amount,source.currency):"";
+            "Estimated total · "+Earnings.range(Earnings.report(source,source.rows,source.rates),source.currency):"";
     }
     function setup(open) {
         for (const [id,format] of [["add-video","Videos"],["add-short","Shorts"]]) {
@@ -105,11 +105,14 @@ const EarningsUI=(()=>{
         get("details").open=!!source.manual || source.rows.length<=8 || source.rows.some(r=>Number.isFinite(r.revenue)||Number.isFinite(r.rpm));
         get("rate-v").value=data.rates?.Videos??"";
         get("rate-s").value=data.rates?.Shorts??"";
+        const spread=get("spread"),width=String(data.rates?.spread??data.spread??25);
+        if (![...spread.options].some(o=>o.value===width)) spread.add(new Option("±"+width+"%",width));
+        spread.value=width;
         const unit=get("currency");
         if (data.currency && ![...unit.options].some(o=>o.value===data.currency)) unit.add(new Option(data.currency,data.currency));
         unit.disabled=!!data.currency;
         unit.value=data.currency||(!data.rows.some(r=>Number.isFinite(r.revenue)||Number.isFinite(r.rpm))?"INR":"");
-        unit.onchange=get("rate-v").oninput=get("rate-s").oninput=refresh;
+        spread.onchange=unit.onchange=get("rate-v").oninput=get("rate-s").oninput=refresh;
     }
     function render(rows) {
         summary=Earnings.report(data,rows,rates());
@@ -120,9 +123,10 @@ const EarningsUI=(()=>{
         get("coverage").textContent=[reported+" from Studio",estimated+" estimated",missing+" missing"].join("  ·  ");
         const cards=get("cards");
         cards.replaceChildren();
-        function card(name,value,note,format) {
+        function card(name,result,note,format) {
+            const value=result.amount;
             const el=node(format?"button":"div");
-            el.append(node("small",name),node("strong",money(value)),node("small",note));
+            el.append(node("small",name),node("strong",range(result)),node("small",note));
             if (format) {
                 el.type="button";
                 el.title="Filter by "+format;
@@ -138,25 +142,26 @@ const EarningsUI=(()=>{
                     bar.style.setProperty("--share",100*value/amount+"%");
                     const share=(100*value/amount).toFixed(1)+"% of covered earnings";
                     bar.title=share;
-                    el.setAttribute("aria-label",name+" · "+money(value)+" · "+share+" · "+note);
+                    el.setAttribute("aria-label",name+" · "+range(result)+" · "+share+" · "+note);
                     el.append(bar);
                 }
             }
             cards.append(el);
         }
         card((missing?"Partial ":"")+(estimated?"estimated total":"selected total")+(currency()?" · "+currency():""),
-            amount,covered+" of "+items.length+" rows covered");
+            summary,covered+" of "+items.length+" rows covered");
         for (const group of groups) {
             let detail=count(group.views.amount)+" views";
             if (group.format==="Shorts") {
                 detail+=" · "+count(group.engaged.amount)+" engaged";
                 if (group.engaged.missing) detail+=" ("+group.engaged.count+"/"+group.size+")";
             }
-            card(group.format+" · "+group.size,group.amount,detail,group.format);
+            card(group.format+" · "+group.size,group,detail,group.format);
         }
         const notes=[data.manual?"Estimate from your own inputs.":"Only selected rows in the export period are included."];
+        if (estimated) notes.push(summary.spread?"Illustrative range at ±"+summary.spread+"% of base RPM.":"Using fixed RPM.");
         if (groups.length>1 && amount>0 && groups.every(g=>g.amount===null || g.amount>=0))
-            notes.push("Bars show each format’s share of covered earnings.");
+            notes.push("Bars show shares at the base RPM.");
         if (missing) notes.push([...new Set(items.filter(i=>i.amount===null).map(i=>i.source))].join(" · ")+".");
         if (!currency()) notes.push("Select the currency used in your file.");
         if (get("default").value) notes.push("Unlabelled rows treated as "+get("default").value+".");
@@ -171,14 +176,15 @@ const EarningsUI=(()=>{
         const {items}=summary;
         const body=get("rows");
         body.replaceChildren();
-        for (const {row,amount,source,rpm} of items.slice(page*pageSize,(page+1)*pageSize)) {
+        for (const item of items.slice(page*pageSize,(page+1)*pageSize)) {
+            const {row,source,rpm}=item;
             const tr=node("tr"),cell=node("td"),title=node("button",row.title);
             title.type="button";
             title.className="cr-link";
             title.onclick=()=>selectRow(row);
             cell.append(title);
             const basis=Number.isFinite(rpm)?source+" · "+rpm:source;
-            tr.append(cell,...[row.format,count(row.views),count(row.engaged),money(amount),basis].map(v=>node("td",v)));
+            tr.append(cell,...[row.format,count(row.views),count(row.engaged),range(item),basis].map(v=>node("td",v)));
             body.append(tr);
         }
         const pages=Math.ceil(items.length/pageSize);

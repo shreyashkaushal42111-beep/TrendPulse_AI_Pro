@@ -4,12 +4,14 @@ import json
 import os
 import re
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from html import unescape
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+from django.core import signing
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.utils import timezone
@@ -56,10 +58,10 @@ def _count(stats, key):
     return int(raw) if raw is not None and str(raw).isdecimal() else None
 
 
-def _photo(snippet):
+def _photo(snippet, sizes=("default", "medium")):
     thumbnails = snippet.get("thumbnails") or {}
-    for size in ("default", "medium"):
-        url = thumbnails.get(size, {}).get("url", "")
+    for size in sizes:
+        url = (thumbnails.get(size) or {}).get("url") or ""
         if re.fullmatch(r"https://(?:[\w-]+\.)*(?:ggpht\.com|googleusercontent\.com|ytimg\.com)/[^\s]+", url):
             return url
     return ""
@@ -96,11 +98,14 @@ def _recorded_channels(name):
     return _channel_options(matches)
 
 
+PREVIEW_SALT = "trendpulse.channel-previews.v1"
+
+
 def _channel_options(matches):
     if not matches:
         return []
     try:
-        profiles = _items("channels", part="snippet,statistics", id=",".join(matches),
+        profiles = _items("channels", part="snippet,statistics,contentDetails", id=",".join(matches),
                           maxResults=len(matches))
     except (OSError, HTTPException, ValueError, KeyError, TypeError):
         # A missing statistics response should not discard usable search results.
@@ -114,11 +119,14 @@ def _channel_options(matches):
         if not title:
             continue
         handle = info.get("customUrl", "")
+        uploads = profile.get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")
         options.append({
             "id": channel_id,
             "name": title,
             "handle": handle if handle.startswith("@") else "",
             "thumbnail": _photo(snippet) or _photo(info),
+            # A different worker can serve the previews without another channel lookup.
+            "previewRef": signing.dumps([channel_id, uploads], salt=PREVIEW_SALT) if uploads else "",
             "created": (info.get("publishedAt") or snippet.get("publishedAt", ""))[:10],
             "country": info.get("country", ""),
             "description": unescape(snippet.get("description") or info.get("description", "")[:180]),
@@ -169,6 +177,73 @@ def search(request):
     except (OSError, HTTPException, ValueError, KeyError, TypeError, IndexError):
         return JsonResponse({"error": unavailable}, status=502)
     cache.set(key, items, timeout=3600 if items else 120)
+    return JsonResponse({"items": items})
+
+
+_API_ERRORS = (OSError, HTTPException, ValueError, KeyError, TypeError, IndexError)
+
+
+def _recent_ids(playlist):
+    try:
+        entries = _items("playlistItems", part="contentDetails", playlistId=playlist,
+                         maxResults=10, fields="items(contentDetails(videoId))")
+        return [item["contentDetails"]["videoId"] for item in entries]
+    except _API_ERRORS:
+        # One unavailable playlist should not hide other channels' previews.
+        return None
+
+
+def _preview_batch(playlists):
+    # At most 4 playlists x 10 IDs, so a single videos request is enough.
+    with ThreadPoolExecutor(max_workers=len(playlists)) as pool:
+        ids = dict(zip(playlists, pool.map(_recent_ids, playlists.values())))
+    video_ids = list(dict.fromkeys(v for group in ids.values() if group for v in group))
+    groups = {cid: [] for cid, group in ids.items() if group is not None}
+    if not video_ids:
+        return groups
+    videos = _items("videos", part="snippet,status", id=",".join(video_ids),
+                    fields="items(id,status(privacyStatus),snippet(channelId,title,publishedAt,"
+                           "thumbnails,liveBroadcastContent))")
+    for video in videos:
+        snippet = video.get("snippet") or {}
+        cid = snippet.get("channelId")
+        if (cid not in groups or video.get("id") not in ids[cid]
+                or video.get("status", {}).get("privacyStatus") != "public"
+                or snippet.get("liveBroadcastContent") == "upcoming"):
+            continue
+        thumbnail = _photo(snippet, ("medium", "high", "default"))
+        if thumbnail and snippet.get("title") and snippet.get("publishedAt"):
+            groups[cid].append({"title": snippet["title"], "thumbnail": thumbnail,
+                                "published": snippet["publishedAt"]})
+    return {cid: sorted(rows, key=lambda row: row["published"], reverse=True)[:3]
+            for cid, rows in groups.items()}
+
+
+@never_cache
+@require_POST
+def previews(request):
+    """Only fetch uploads for a bounded set of channels returned by this search UI."""
+    refs = request.POST.getlist("ref")
+    if not 1 <= len(refs) <= 4 or any(len(ref) > 512 for ref in refs):
+        return JsonResponse({"error": "Choose up to four search results."}, status=400)
+    try:
+        # The search cache lasts one hour, plus ten minutes in the browser.
+        playlists = dict(signing.loads(ref, salt=PREVIEW_SALT, max_age=7200) for ref in refs)
+    except (signing.BadSignature, ValueError, TypeError):
+        return JsonResponse({"error": "Search again to refresh these previews."}, status=400)
+    keys = {cid: "yt-recent-videos-" + cid for cid in playlists}
+    saved = cache.get_many(keys.values())
+    items = {cid: saved[key] for cid, key in keys.items() if key in saved}
+    missing = {cid: playlist for cid, playlist in playlists.items() if cid not in items}
+    if missing and os.getenv("YOUTUBE_API_KEY") and _allow_miss("yt-preview-minute", 20, 60):
+        try:
+            fresh = _preview_batch(missing)
+        except _API_ERRORS:
+            fresh = {}
+        for cid, rows in fresh.items():
+            cache.set(keys[cid], rows, timeout=900 if rows else 120)
+            items[cid] = rows
+    # A missing key signals an unavailable preview, distinct from an empty channel.
     return JsonResponse({"items": items})
 
 

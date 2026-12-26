@@ -31,7 +31,7 @@
         <input id="cr-handle" type="text" name="creator" placeholder="Channel name, @handle or link" maxlength="300" required autocomplete="off" spellcheck="false">
         <button id="cr-fetch" type="submit">Search →</button>
       </div>
-      <small>Type part of a name and choose a channel to analyze its latest 20 public uploads.</small>
+      <small>Type part of a name. Check recent video thumbnails, then select a channel to analyze up to 20 public uploads.</small>
       {% include "studio/channel_picker.html" %}
     </form>
     <div id="cr-picker" hidden>
@@ -90,7 +90,7 @@
   <div id="cr-kpis" role="group" aria-label="Select a chart metric"></div>
   <div id="cr-earn-links">
     <span>Earnings are private. Use your own figures.</span>
-    <button id="cr-open-calc" type="button" class="cr-link">Estimate earnings</button>
+    <button id="cr-open-calc" type="button" class="cr-link">Estimate an earnings range</button>
     <button id="cr-open-studio" type="button" class="cr-link">Open Studio CSV</button>
     <a id="cr-shorts-link" hidden>View Shorts on YouTube ↗</a>
   </div>

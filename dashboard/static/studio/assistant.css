@@ -54,6 +54,7 @@
 #ask .ask-bar+.ask-bar{margin-top:10px}
 #ask .ask-name{color:#efeffb;line-height:1.35}
 #ask .ask-bar b,#ask .ask-reading{color:var(--ask-mint)}
+#ask .ask-bar b{max-width:min(47vw,215px);text-align:right;overflow-wrap:anywhere}
 #ask .ask-track{display:block;position:relative;width:100%;height:17px;padding:0;margin:-3px 0;border:0;background:none}
 #ask .ask-track:before{content:"";position:absolute;inset:5px 0;border-radius:6px;background:#31344b}
 #ask button.ask-track:hover{background:none}

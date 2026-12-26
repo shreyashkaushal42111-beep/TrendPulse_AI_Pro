@@ -147,6 +147,8 @@ const CreatorData = (() => {
             throw new Error("Include Views and either Video title or Date. Use the English Table data or Totals export.");
         const id = header.indexOf("content");
         const {columns,currency}=moneyColumns(header,lines);
+        const variation=header.indexOf("rpm variation (%)");
+        const widths=new Set();
         const rows = [];
         let skipped = 0, totals = 0;
         for (const line of lines) {
@@ -167,13 +169,17 @@ const CreatorData = (() => {
                 if (key!=="rate") entry[key]=number(line[keys[key]],key);
             }
             if (!entry.title || !valid(entry.views)) {skipped++; continue;}
+            if (variation>=0 && line[variation]) widths.add(number(line[variation],"rpm"));
             rows.push(entry);
         }
         if (!rows.length) throw new Error("No usable rows. Check video titles, numeric Views and dates such as 2026-12-01.");
         if (rows.length>20000) throw new Error("Choose up to 20,000 data rows.");
         if (daily && new Set(rows.map(r=>r.date)).size!==rows.length)
             throw new Error("There are repeated dates. Use the daily Totals file or a table with Video title.");
-        return {rows, daily, skipped, totals, currency, studio:true};
+        const [spread]=widths;
+        if (widths.size && (widths.size>1 || !valid(spread) || spread>100))
+            throw new Error("Use one RPM variation between 0 and 100 for the entire file.");
+        return {rows, daily, skipped, totals, currency, studio:true, spread};
     }
 
     function rate(row) {

@@ -1,12 +1,14 @@
 <form id="cr-calc" hidden>
-  <h2>Estimate channel or video earnings</h2>
-  <p>Enter your own figures for one period. Use a row per upload or a total for each format. Keep totals and individual uploads separate to avoid counting views twice.</p>
+  <h2>Estimate an earnings range</h2>
+  <p>Enter your own views and base RPM for one period. Use a row per upload or a total for each format. Combining them counts views twice.</p>
   <div class="er-fields">
     <label>Channel or project<input id="er-name" placeholder="My channel" maxlength="120"></label>
     <label>Currency<select id="er-unit"><option>INR</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
     <label>Video RPM<input id="er-video" type="number" min="0" step="any" inputmode="decimal" placeholder="Per 1,000 views"></label>
     <label>Shorts RPM<input id="er-short" type="number" min="0" step="any" inputmode="decimal" placeholder="Per 1,000 engaged"></label>
+    {% include "studio/rpm_variation.html" with field_id="er-width" %}
   </div>
+  <p id="er-assumption">The low and high estimates vary your RPM by the percentage you choose. The starting ±25% is an illustrative assumption.</p>
   <div id="er-entries"></div>
   <div class="er-flex">
     <button type="button" id="er-add-video" class="cr-quiet">+ Video</button>

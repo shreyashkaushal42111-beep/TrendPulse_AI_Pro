@@ -548,7 +548,7 @@
         get("scope").textContent=[windowText,formatFilter==="tag"?"Title tag only · format unverified":formatFilter,...groups.map(c=>c.letter+" · "+c.rows.length+" of "+c.matched+" uploads")].filter(Boolean).join("   /   ");
         const latest=groups.reduce((date,c)=>c.rows[0]?.date>date?c.rows[0].date:date,"");
         window.TrendChat?.update({source:list,channels:groups,rows:[],metric:metric.value,mode,latest:latest||view.latest,
-            selectPoint:fromChat,filters:[mode,query.value,period.value,size.value,metric.value,focus],
+            selectPoint:fromChat,spread:Number(get("spread").value),filters:[mode,query.value,period.value,size.value,metric.value,focus,get("spread").value],
             name:groups.map(c=>c.name).join(" · "),dataset:focus||modes[mode]});
         get("export-status").textContent="";
         report=valid?ChannelInsights.snapshot(groups,{source:modes[mode],mode,query:query.value,
@@ -563,14 +563,14 @@
         get("amounts").replaceChildren();
         if (!show) return;
         for (const channel of groups) {
-            const report=Earnings.report(channel,channel.rows);
-            const amount=n=>Earnings.money(n,channel.currency);
+            const report=Earnings.report(channel,channel.rows,{spread:Number(get("spread").value)});
+            const amount=data=>Earnings.range(data,channel.currency);
             const entry=node("div");
             entry.style.setProperty("--channel",channel.color);
-            entry.append(node("strong",label(channel)),node("b",(report.missing?"Partial · ":"")+amount(report.amount)+" "+(channel.currency||"(currency unspecified)")));
+            entry.append(node("strong",label(channel)),node("b",(report.missing?"Partial · ":"")+amount(report)+" "+(channel.currency||"(currency unspecified)")));
             entry.append(node("small",[report.reported+" reported", (report.count-report.reported)+" via RPM",report.missing+" missing"].join(" · ")));
             for (const g of report.groups)
-                entry.append(node("span",g.format+" · "+amount(g.amount)+" ("+g.count+"/"+g.size+")"));
+                entry.append(node("span",g.format+" · "+amount(g)+" ("+g.count+"/"+g.size+")"));
             get("amounts").append(entry);
         }
     }
@@ -678,7 +678,7 @@
         selection.detail=null;
         render();
     };
-    metric.onchange=render;
+    get("spread").onchange=metric.onchange=render;
     get("order").onchange=drawVideos;
     select(mode);
 })();
