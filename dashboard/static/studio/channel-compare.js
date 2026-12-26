@@ -48,7 +48,28 @@
             else get("add").focus();
         }
     });
-    const titles={public:"Search by name and select each channel. You can also paste multiple @handles separated by commas.",
+    const showChannels=SavedChannels.mount(get("start"),item=>{
+        if (busy) return;
+        if (item.mode==="archive") {
+            const channel=samples.find(c=>c.name===item.ref);
+            if (!channel) setMessage("This channel has left the archive. Try searching YouTube.");
+            else if (sets.archive.some(c=>id(c)===id(channel))) setMessage("This channel is already in your comparison.");
+            else if (sets.archive.length>=limit) setMessage("Remove a channel before adding another.");
+            else addRecorded(channel);
+            return;
+        }
+        const fields=sets.public.length?[input]:[input,second];
+        if (sets.public.some(c=>c.publicChannel.url.endsWith("/"+item.ref)) ||
+            fields.some(field=>picker.values(field)?.some(v=>[item.ref,"https://www.youtube.com/channel/"+item.ref,item.handle].includes(v)))) {
+            setMessage("This channel is already selected.");
+            return;
+        }
+        if (sets.public.length>=limit) {setMessage("Remove a channel before adding another.");return;}
+        const target=fields.find(field=>!field.value.trim());
+        if (!target) {setMessage("Clear a channel field before selecting another.");return;}
+        picker.useSaved(target,item);
+    });
+    const titles={public:"Choose a result for each name, or paste multiple @handles separated by commas.",
         archive:"Choose channels recorded on YouTube India. Each includes up to 20 recent uploads.",
           csv:"Open one video table per channel with Video title and Views. Include Content type, Engaged views and Estimated revenue or RPM for Shorts and earnings. Files stay in this tab. Maximum 8 MB and 20,000 rows each."};
     function select(next) {
@@ -87,6 +108,7 @@
         get("add").textContent=sets.public.length?"Add channel":"Compare →";
         get("add").disabled=sets.public.length>=limit;
         showSaved();
+        showChannels(mode);
         get("chips").replaceChildren();
         for (const c of filter(list,{size:20}).groups) {
             const chip=node("div","","cx-chip");
@@ -110,8 +132,8 @@
         get("select").replaceChildren(...available.map(c=>new Option(c.name+" ("+c.rows.length+")",c.name)));
         get("pick").disabled=!available.length || list.length>=limit;
         if (!available.length) get("select").add(new Option("No other recorded channels",""));
-        const quick=mode==="archive"?samples.filter(c=>!selected.has(id(c))):samples;
-        get("recent").hidden=mode==="csv" || (mode==="public" && (list.length>0 || !!input.value || !!get("second").value)) || list.length>=2 || !quick.length;
+        const quick=mode==="archive"?samples.filter(c=>!selected.has(id(c))):[];
+        get("recent").hidden=list.length>=2 || !quick.length;
         get("recorded").replaceChildren(...quick.slice(0,4).map(c=>{
             const b=node("button"), info=node("span");
             b.type="button";
@@ -124,6 +146,7 @@
         get("open").disabled=list.length>=limit;
         const fields=Object.keys(labels).filter(k=>list.some(c=>c.rows.some(r=>Number.isFinite(value(r,k)))));
         get("format").replaceChildren(...CreatorData.formatOptions(list.flatMap(c=>c.rows),mode==="csv"));
+        get("format").hidden=get("format").options.length<2;
         metric.replaceChildren(...fields.map(k=>new Option(labels[k],k)));
         if (!fields.length) metric.add(new Option("Views","views"));
         reset();

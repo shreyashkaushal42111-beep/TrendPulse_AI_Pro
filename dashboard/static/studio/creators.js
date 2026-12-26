@@ -48,6 +48,7 @@
         }
         const ready=source.rows.length>0;
         get("name").textContent=ready?source.name:"Channel analytics";
+        document.title=(ready && (archive || source.publicChannel) ? source.name : "Channel analytics")+" · TrendPulse AI Pro";
         get("eyebrow").textContent=ready?"Channel analytics":"YouTube analytics";
         get("actions").hidden=get("report").hidden=!ready;
         get("start").hidden=ready;
@@ -604,6 +605,14 @@
             get("fetch").textContent=ChannelPicker.directList(handle.value)?.length?"Analyze channel →":"Search →";
         }
     });
+    const saved=SavedChannels.mount(get("start"),item=>{
+        if (item.mode==="public") channelPicker.useSaved(handle,item);
+        else {
+            const record=archiveMatches.find(channel=>channel.name===item.ref);
+            if (record) record.open();
+            else get("feedback").textContent="This channel has left the archive. Try searching YouTube.";
+        }
+    },get("pin"),get("pin-note"));
     function showSource(mode) {
         channelPicker.close();
         for(const key of ["public","archive","csv","manual"]) get(key).setAttribute("aria-pressed",String(key===mode));
@@ -611,7 +620,8 @@
         picker.hidden=mode!=="archive";
         get("import").hidden=mode!=="csv";
         get("calc").hidden=mode!=="manual";
-        if(get("recent")) get("recent").hidden=!!source.rows.length || mode!=="public";
+        const channel=source.rows.length ? SavedChannels.entry(source===original?"archive":"public",source) : null;
+        saved(mode,channel);
         get("feedback").textContent="";
         if (mode==="archive") {search.value="";search.oninput();search.focus();}
     }
@@ -620,7 +630,6 @@
         get("fetch").disabled=false;
         showSource(key);
     };
-    if(get("browse")) get("browse").onclick=()=>get("archive").click();
     EarningsUI.setup(useSource);
     for (const [id,key] of [["open-calc","manual"],["open-studio","csv"]]) get(id).onclick=()=>{
         if (get("start").hidden) get("back").click();
@@ -639,12 +648,14 @@
         channelPicker.close();
         const previousSearch=channelPicker.query(handle);
         const ticket=++lookupId;
+        const controller=new AbortController();
+        const timeout=setTimeout(()=>controller.abort(),30000);
         get("fetch").disabled=true;
         get("feedback").textContent="Loading public uploads from YouTube…";
         try {
             const body=new FormData(lookup);
             body.set("creator",choice[0]);
-            const response=await fetch(lookup.action,{method:"POST",body,mode:"same-origin"});
+            const response=await fetch(lookup.action,{method:"POST",body,mode:"same-origin",signal:controller.signal});
             const data=await response.json();
             if (ticket!==lookupId) return;
             if (!response.ok) {
@@ -662,8 +673,11 @@
             lookup.reset();
             handle.value=previousSearch;
         } catch {
-            if (ticket===lookupId) get("feedback").textContent="Could not load this channel. Try again or choose a recorded channel.";
+            if (ticket===lookupId) get("feedback").textContent=controller.signal.aborted ?
+                "YouTube took too long. Try again or choose a recorded channel." :
+                "Could not load this channel. Try again or choose a recorded channel.";
         } finally {
+            clearTimeout(timeout);
             if (ticket===lookupId) get("fetch").disabled=false;
         }
     };
@@ -701,5 +715,12 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     useSource(original);
-    if (!original.rows.length && location.hash==="#earnings") showSource("manual");
+    function openCalculator() {
+        if (location.hash!=="#earnings") return;
+        if (get("start").hidden) get("back").click();
+        get("manual").click();
+        get("manual").focus();
+    }
+    window.addEventListener("hashchange",openCalculator);
+    openCalculator();
 })();

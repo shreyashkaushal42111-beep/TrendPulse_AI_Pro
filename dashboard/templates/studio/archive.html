@@ -1,1 +1,39 @@
-{% extends "studio/base.html" %}{% block content %}<p class="eyebrow">Collection records</p><h1>Analytics archive</h1><section class="panel"><h2>Stored engagement estimates</h2><p class="muted">Legacy prototype estimates. These records have no measured forecast accuracy.</p>{% for p in predictions %}<div class="rowlink"><b>{{ p.keyword }}</b><span>{{ p.predicted_engagement }} estimated interactions · {{ p.prediction_date }}</span></div>{% empty %}<p>No stored estimates.</p>{% endfor %}</section><section class="panel"><h2>Video engagement snapshots</h2>{% for m in metrics %}<div class="rowlink"><b>{{ m.video.title|default:"Unlinked observation" }}</b><span>{{ m.views }} views · {{ m.likes }} likes · {{ m.comments }} comments</span></div>{% empty %}<p>No snapshots yet.</p>{% endfor %}</section><section class="panel"><h2>Analyzed video text</h2>{% for s in sentiments %}<div class="rowlink"><b>{{ s.video.title|default:s.text|truncatechars:90 }}</b><span>{{ s.sentiment_label }}</span></div>{% empty %}<p>No analyzed text.</p>{% endfor %}</section><section class="panel"><h2>Tracked topics</h2>{% for t in topics %}<p>{{ t.name }}</p>{% empty %}<p>No topic groups yet.</p>{% endfor %}</section>{% endblock %}
+{% extends "studio/base.html" %}
+{% load humanize_studio %}
+{% block title %}Video history · TrendPulse AI Pro{% endblock %}
+{% block content %}
+<div class="browse-heading">
+  <div><p class="eyebrow">YouTube India archive</p><h1>Video history</h1></div>
+  <a href="{% url 'discover' %}?view=videos&amp;q={{ q|urlencode }}">Browse videos →</a>
+</div>
+<p class="history-info">Each row shows the totals recorded at that time. Select a video to see how its counts changed.</p>
+<form class="filters" role="search">
+  <input type="search" name="q" value="{{ q }}" maxlength="120" placeholder="Search titles or channels" aria-label="Search video history">
+  <button>Search</button>
+  {% if q %}<a href="{% url 'analytics' %}">Clear search</a>{% endif %}
+</form>
+<section class="panel">
+  <div class="section-head">
+    <h2>Latest snapshots</h2>
+    <small>{{ items.paginator.count }} result{{ items.paginator.count|pluralize }}</small>
+  </div>
+  {% for m in items %}
+    <article class="history-entry">
+      {% include "studio/video_cover.html" with video=m.video only %}
+      <div class="video-copy">
+        <a href="{% url 'video-detail' m.video_id %}?panel=history">{{ m.video.title }}</a>
+        <small>{{ m.video.channel_name }} · <time datetime="{{ m.calculated_date|date:'c' }}">{{ m.calculated_date|date:"d M Y · H:i T" }}</time></small>
+      </div>
+      <div class="video-numbers">
+        <span><b title="{{ m.views }}">{{ m.views|compact }}</b> views</span>
+        <span><b title="{{ m.likes }}">{{ m.likes|compact }}</b> likes</span>
+        <span><b title="{{ m.comments }}">{{ m.comments|compact }}</b> comments</span>
+      </div>
+    </article>
+  {% empty %}
+    {% if q %}<p>No snapshots matched your search. <a href="{% url 'analytics' %}">Show all snapshots</a></p>
+    {% else %}<p>Video history will appear after the first update. <a href="{% url 'creators' %}">Look up a channel</a></p>{% endif %}
+  {% endfor %}
+  {% include "studio/pagination.html" %}
+</section>
+{% endblock %}

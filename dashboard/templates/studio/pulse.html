@@ -3,7 +3,7 @@
 <section id="pulse" aria-label="YouTube performance report">
   <header class="ptop">
     <div>
-      <div class="peye"><i></i>YouTube India{% if summary.latest %}<span id="pupdated">Updated {{ summary.latest|date:"d M Y · H:i T" }}</span>{% endif %}</div>
+      <div class="peye"><i></i>YouTube India archive{% if summary.latest %}<span id="pupdated">Updated {{ summary.latest|date:"d M Y · H:i T" }}</span>{% endif %}</div>
       <h1>Performance dashboard</h1>
     </div>
     <nav class="pstart" aria-label="Start exploring">
@@ -112,11 +112,13 @@
   <script defer src="{% static 'studio/channel-report.js' %}"></script>
   <script defer src="{% static 'studio/pulse-report.js' %}"></script>
   <script defer src="{% static 'studio/pulse.js' %}"></script>
-  {% else %}<p>Awaiting the first collection. <a href="{% url 'creators' %}">Analyze a YouTube channel</a> or open a YouTube Studio CSV.</p>{% endif %}
+  {% else %}<p>The India archive is empty. <a href="{% url 'creators' %}">Analyze a YouTube channel</a> or open a YouTube Studio CSV to get started.</p>{% endif %}
+  {% if archive %}
   <form action="{% url 'discover' %}" class="psearch">
-    <label for="pfind-all">Search the full archive</label>
+    <label for="pfind-all">Search the archive · {{ summary.count }} video{{ summary.count|pluralize }}</label>
     <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
     <input id="pfind-all" name="q" placeholder="What are you tracking?" maxlength="120" required>
     <button>Search</button>
   </form>
+  {% endif %}
 </section>

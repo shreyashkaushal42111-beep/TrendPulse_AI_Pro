@@ -1,6 +1,5 @@
 /* Source selection and presentation controls shared by the three reports. */
 .topbar{padding-inline:clamp(14px,3.4vw,52px)}
-.topbar .menu{z-index:12}
 .topbar #present:not([hidden])+.menu{margin-left:0}
 #present[hidden],#stage[hidden]{display:none}
 #present,#stage button{border:1px solid #484664;background:#27253c;color:#ebe4ff;font:600 13px "Segoe UI",sans-serif;border-radius:9px;padding:8px 13px;display:inline-flex;align-items:center;gap:7px;cursor:pointer}
@@ -104,7 +103,6 @@ main :is(#creator,#cx):has(.source-panel:not([hidden])) .quick-list small{displa
 .presenting #pulse .pselection{padding-top:0}
 .presenting #creator #cr-kpis{scroll-margin-top:70px}
 @media(max-width:930px){
-    .topbar nav{display:none}
     .topbar #present{margin-left:auto}
 }
 @media(max-width:700px){
@@ -119,6 +117,9 @@ main :is(#creator,#cx):has(.source-panel:not([hidden])) .quick-list small{displa
     main :is(#cx,#creator) .source-panel .lookup-row input,main #creator #cr-start #cr-handle{flex:none;font-size:16px;height:46px}
     main #creator #cr-report .cr-strip{display:grid;grid-template-columns:minmax(0,1fr) auto}
     main #creator #cr-report .cr-strip #cr-filter{grid-column:1/-1;max-width:none}
+    main #creator .cr-strip:has(#cr-format:not([hidden])) #cr-reset{grid-column:1/-1}
+    main #creator .cr-strip select{width:100%}
+    main #cx .cx-controls #cx-format:not([hidden]){grid-column:1/-1}
     main :is(#cx,#creator) .quick-archive{margin-top:22px}
     .quick-list{grid-template-columns:minmax(0,1fr);gap:8px}
     main :is(#cx,#creator) .quick-list>:is(button,a){padding:11px}

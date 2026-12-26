@@ -562,7 +562,7 @@ function dashboard() {
         el("pdates").hidden=s.period!=="custom";el("pfrom").value=s.from;el("pto").value=s.to;
         jump.href=channel.value?channelURL+"?"+new URLSearchParams({channel:channel.value}):channelURL;
         el("pjump-label").textContent=channel.value?"View channel":"Channel analytics";
-        el("pscope").textContent=rows.length+" of "+all.length+(all.length===1?" video":" videos");
+        el("pscope").textContent=(rows.length===all.length ? all.length+" recent" : rows.length+" of "+all.length)+(all.length===1?" video":" videos");
         el("ptags").replaceChildren(...tags().map(([text,removal])=>{
             const b=button(text+"  ×",()=>update({video:s.video,...removal}));
             b.title="Remove "+text;

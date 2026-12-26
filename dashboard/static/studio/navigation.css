@@ -1,0 +1,65 @@
+.skip-link{position:fixed;top:-100px;left:12px;padding:10px 18px;background:#eee7ff;color:#221635;border-radius:8px;z-index:50}
+.skip-link:focus{top:10px}
+#content:focus{outline:none}
+.topbar{padding-inline:clamp(14px,3.4vw,52px);gap:16px}
+.topbar .menu{z-index:21;margin:0}
+.topbar .menu summary,.topbar .login{padding:8px 10px;white-space:nowrap;border-radius:8px}
+.topbar .menu[open] summary,.topbar .menu summary:hover,.topbar .menu a:hover{background:#332d47;text-decoration:none}
+.topbar .menu>div{top:calc(100% + 6px);width:218px;max-height:calc(100dvh - 70px);overflow:auto;background:#1b1d2d;border-color:#41455b;box-shadow:0 15px 42px #06071588}
+.topbar .menu a{font-size:14px;padding:10px;border-radius:6px;color:#e7e7fa}
+.topbar .menu hr{border:0;border-top:1px solid #393b51;margin:6px}
+.topbar .menu small{display:block;padding:5px 10px;color:#b2b7cf;font-size:12px}
+.topbar .login{border:1px solid #45445f;color:#ded2ff;padding:7px 14px}
+.topbar nav a,.topbar .brand{text-decoration:none}
+.panel.account-form{width:min(100%,480px);margin:clamp(18px,7vh,70px) auto;padding:clamp(20px,3vw,34px)}
+.panel.account-form h1,.browse-heading h1{font-size:clamp(26px,3vw,36px);letter-spacing:-1px;margin:0 0 8px}
+.panel.account-form>p{color:#b8bfd8;font-size:14px}
+.panel.account-form>p:last-child{text-align:center;margin:18px 0 0}
+.panel.account-form form{margin-top:22px}
+.panel.account-form form button{width:100%;font-size:15px;font-weight:600;min-height:44px}
+.panel.account-form input:focus-visible{outline:2px solid #bea1ff}
+.browse-heading{display:flex;align-items:center;gap:15px;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
+.browse-heading .eyebrow{margin:0 0 6px}
+.browse-heading h1{margin:0}
+.browse-heading a,.filters>a,.history-info{font-size:14px}
+.filters input[type=search]{width:min(100%,340px);min-width:0}
+.history-info{color:#bac0d6;margin:0 0 14px}
+.history-entry,.video-entry{display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--edge)}
+.history-entry:last-child,.video-entry:last-child{border:0}
+.video-cover{width:112px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#141520;flex:none}
+.video-copy{display:grid;gap:6px;flex:1;min-width:0;overflow-wrap:anywhere}
+.video-copy>a{font-weight:600;color:#efedff}
+.video-copy>a:hover{color:#d2beff}
+.video-copy small{font-size:13px;color:#acb4d0}
+.video-numbers{display:flex;gap:20px;font-size:12px;color:#b4bed8;flex-shrink:0}
+.video-numbers span{min-width:64px}
+.video-numbers b{display:block;font-size:15px;color:#f1efff;font-variant-numeric:tabular-nums}
+@media screen and (max-width:960px){
+    body .topbar{height:auto;display:flex;flex-wrap:wrap;gap:5px 9px;padding:9px clamp(12px,3vw,22px) 7px}
+    .topbar .brand{margin-right:auto;font-size:18px;gap:7px}
+    .topbar .brand small{display:none}
+    .topbar .menu summary,.topbar .login{padding:8px;font-size:13px}
+    .topbar .menu>div{width:min(216px,calc(100vw - 100px))}
+    .topbar nav{order:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;gap:3px}
+    .topbar nav a{font-size:14px;text-align:center;padding:10px 0}
+    .topbar #present{margin-left:0}
+    .topbar .brand img{width:26px;height:26px}
+}
+@media(max-width:700px){
+    .history-entry,.video-entry{display:grid;grid-template-columns:auto 1fr;gap:9px 12px;align-items:start}
+    .video-cover{width:clamp(78px,23vw,110px)}
+    .video-copy{font-size:14px}
+    .video-copy:first-child,.video-cover[hidden]+.video-copy,.video-numbers{grid-column:1/-1}
+    .video-numbers{justify-content:space-between;padding-right:10px}
+    .video-numbers span{min-width:0}
+    .video-numbers b{display:inline;margin-right:4px;font-size:13px}
+    .video-numbers{gap:6px;flex-wrap:wrap}
+    .browse-heading{gap:8px}
+}
+@media(max-width:380px){
+    .topbar nav a{font-size:12px}
+    body .topbar{gap:4px;padding-inline:8px}
+    .topbar .brand{font-size:16px}
+    .topbar .menu summary,.topbar .login{padding:7px 5px}
+}
+@media print{.topbar,.skip-link{display:none!important}}

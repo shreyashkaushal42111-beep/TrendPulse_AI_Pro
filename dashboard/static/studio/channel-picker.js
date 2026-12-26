@@ -190,9 +190,8 @@ const ChannelPicker=(()=>{
                 input.removeAttribute("title");
             }
         }
-        function pick(input,c) {
+        function pick(input,c,query=currentQuery) {
             if (input.disabled || form.hidden) return;
-            const query=currentQuery;
             close();
             const text=c.name+(c.handle?" · "+c.handle:"");
             input.value=text;
@@ -395,7 +394,9 @@ const ChannelPicker=(()=>{
         };
         document.addEventListener("pointerdown",e=>{if (!form.contains(e.target)) close();});
         document.addEventListener("focusin",e=>{if (!form.contains(e.target)) close();});
-        return {values,find,clear,close,query:input=>selected.get(input)?.query||""};
+        return {values,find,clear,close,
+            useSaved:(input,item)=>pick(input,{id:item.ref,name:item.name,handle:item.handle},""),
+            query:input=>selected.get(input)?.query||""};
     }
     return {mount,match,directList,facts};
 })();

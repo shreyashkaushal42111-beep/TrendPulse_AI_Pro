@@ -1,1 +1,17 @@
-{% load humanize_studio %}{% for video in videos %}<div class="video"><div><a href="{% url 'video-detail' video.pk %}">{{ video.title }}</a><small><a href="{% url 'creators' %}?channel={{ video.channel_name|urlencode }}">{{ video.channel_name }} ↗</a></small></div><span>{{ video.views|compact }} views</span></div>{% empty %}<p>No matching videos.</p>{% endfor %}
+{% load humanize_studio %}
+{% for video in videos %}
+  <article class="video-entry">
+    {% include "studio/video_cover.html" %}
+    <div class="video-copy">
+      <a href="{% url 'video-detail' video.pk %}">{{ video.title }}</a>
+      <small><a href="{% url 'creators' %}?channel={{ video.channel_name|urlencode:"" }}">{{ video.channel_name }}</a>{% if video.upload_date %} · {{ video.upload_date|date:"d M Y" }}{% endif %}</small>
+    </div>
+    <div class="video-numbers">
+      <span><b title="{{ video.views }}">{{ video.views|compact }}</b> views</span>
+      <span><b title="{{ video.likes }}">{{ video.likes|compact }}</b> likes</span>
+      <span><b title="{{ video.comments_count }}">{{ video.comments_count|compact }}</b> comments</span>
+    </div>
+  </article>
+{% empty %}
+  <p>No matching videos. <a href="{% url 'discover' %}?view=videos">Browse all videos</a></p>
+{% endfor %}

@@ -31,7 +31,11 @@ The report compares two channels, explains the engagement metrics and keyword fo
 | Understand one channel | Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and type part of a name. Check the profile photo, handle and public counts, then select a channel. You can also paste a channel link or open a Studio CSV. |
 | Compare channels | Use [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) to select two channels by name. Add up to five channels or paste multiple @handles separated by commas. |
 
-**Present a report** by selecting **Present** when the charts are visible. The setup controls disappear and the charts remain interactive. Choose **Reset** to clear filters or **Exit** to return to your workspace. The report stays in the tab when the browser does not allow full screen.
+**Focus mode** hides setup controls while you explore a chart or share your screen. Choose **Reset** to clear filters or **Exit** to return to your workspace.
+
+**Save channel** adds a shortcut to Channels and Compare under the same source tab. This browser stores up to 20 channel references. Select the × beside a shortcut to remove it. Public channels use their YouTube IDs, while India archive entries use the recorded channel name. Opening a shortcut requests the latest available data. The shortcuts never store CSVs, earnings, chats or report rows.
+
+**[Video history](https://trendpulseaipro-production.up.railway.app/analytics/)** lets you search the India archive by video title or channel. Choose a timestamped result to open its timeline. Counts are cumulative at each observation.
 
 Select a bar or weekday to update the charts and insights. Open **Ask AI** to explore the selection. **Save group** stores public or archived channel references on this device so you can reopen a comparison with fresh data.
 

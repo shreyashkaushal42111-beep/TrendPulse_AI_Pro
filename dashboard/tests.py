@@ -4,7 +4,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 from accounts.models import ResearchBrief,Workspace
-from api.models import Trend,TrendHistory,YouTubePost
+from api.models import EngagementMetric,Trend,TrendHistory,YouTubePost
 from ml.forecast import forecast
 
 class WorkspaceTests(TestCase):
@@ -29,7 +29,48 @@ class WorkspaceTests(TestCase):
             self.client.post(url,{"action":"add"})
         self.assertEqual(Workspace.objects.get(user=self.a).watchlist.count(),1)
         self.client.force_login(self.b)
-        self.assertContains(self.client.get("/watchlist/"),"No matching topics")
+        watchlist = self.client.get("/watchlist/")
+        self.assertContains(watchlist, "Save topics from Explore")
+        self.assertNotContains(watchlist, self.trend.keyword)
+
+    def test_watchlist_sign_in_returns_to_filtered_list(self):
+        response = self.client.get("/watchlist/?q=cricket")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login"), response.url)
+        self.assertIn("next=/watchlist/", response.url)
+
+    def test_searchable_video_history(self):
+        video = YouTubePost.objects.get(video_id="match")
+        for n in range(13):
+            EngagementMetric.objects.create(video=video, views=n+10, likes=n, comments=n)
+        EngagementMetric.objects.create(video=None, views=900)
+        result = self.client.get("/analytics/?q=sPoRt")
+        self.assertNotContains(result, "prototype")
+        self.assertNotContains(result, "Stored engagement estimates")
+        self.assertContains(result, "13 results")
+        self.assertContains(result, f'/videos/{video.pk}/?panel=history')
+        self.assertContains(result, "q=sPoRt&amp;page=2")
+        self.assertEqual(result.context["items"][0].views, 22)
+        self.assertEqual(self.client.get("/analytics/?q=highlights&page=2").context["items"][0].views, 10)
+        self.assertContains(self.client.get("/analytics/?q=unrelated"), "No snapshots matched")
+        self.assertContains(self.client.get("/analytics/"), "13 results")
+
+    def test_video_search_shows_metrics_and_preserves_channel_query(self):
+        result = self.client.get("/discover/?view=videos&q=Sport")
+        self.assertContains(result, "Cricket highlights")
+        self.assertContains(result, "/analytics/?q=Sport")
+        self.assertContains(result, "Clear filters")
+        self.assertNotContains(result, "No matching topics")
+        self.assertContains(self.client.get("/discover/?view=videos&q=missing"), "Browse all videos")
+
+    def test_channel_tools_are_available_without_sign_in(self):
+        for path in ("/channels/", "/channels/compare/"):
+            result = self.client.get(path)
+            self.assertContains(result, "saved-channels.js")
+            self.assertContains(result, "Saved channels")
+            self.assertContains(result, "Focus mode")
+            self.assertNotContains(result, "From the India archive")
+        self.assertContains(self.client.get("/channels/"), 'id="cr-pin"')
 
     def test_registration_preferences(self):
         response = self.client.post("/account/register/",{"username":"studio-user","password1":"Sailing9MapField!",

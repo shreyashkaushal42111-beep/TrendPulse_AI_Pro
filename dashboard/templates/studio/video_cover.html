@@ -1,0 +1,3 @@
+{% if video.video_id and video.video_id|length == 11 %}
+  <img class="video-cover" src="https://i.ytimg.com/vi/{{ video.video_id|urlencode:"" }}/mqdefault.jpg" width="112" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+{% endif %}

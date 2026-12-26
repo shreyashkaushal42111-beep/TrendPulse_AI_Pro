@@ -95,7 +95,7 @@ class CreatorAnalyticsTests(TestCase):
         self.assertEqual([point["views"] for point in row["history"]],[10,12])
         self.assertEqual(row["reference"]["views"], {"n":5,"median":2})
         self.assertNotIn("likes",row["reference"])
-        self.assertContains(self.client.get(f"/videos/{video.pk}/"), "Creator charts")
+        self.assertContains(self.client.get(f"/videos/{video.pk}/"), "Channel analytics")
         unknown = self.client.get("/creators/", {"channel":"Absent"})
         self.assertEqual(unknown.context["records"], [])
 

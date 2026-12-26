@@ -4,6 +4,7 @@
 {% block content %}
 <link rel="stylesheet" href="{% static 'studio/channel-compare.css' %}">
 <link rel="stylesheet" href="{% static 'studio/channel-picker.css' %}">
+<link rel="stylesheet" href="{% static 'studio/saved-channels.css' %}">
 <section id="cx">
   <div class="cx-head report-head">
     <div><small class="cx-tag">YouTube analytics</small><h1>Compare channels</h1></div>
@@ -38,6 +39,7 @@
       <button id="cx-open" type="button">Open CSV files</button>
     </div>
     <p id="cx-source"></p>
+    {% include "studio/saved_channels.html" %}
   </div>
   <div id="cx-message" role="status" aria-live="polite"></div>
   <div id="cx-manage">
@@ -55,7 +57,7 @@
   </div>
   <p id="cx-empty" hidden></p>
   <section class="quick-archive" id="cx-recent" hidden>
-    <div class="quick-head"><h2>From the India archive</h2><button type="button" id="cx-browse">Browse all →</button></div>
+    <div class="quick-head"><h2>More recorded channels</h2><button type="button" id="cx-browse">Browse all →</button></div>
     <div class="quick-list" id="cx-recorded"></div>
   </section>
   <div id="cx-results" hidden>
@@ -154,5 +156,6 @@
 <script defer src="{% static 'studio/channel-library.js' %}"></script>
 <script defer src="{% static 'studio/earnings.js' %}"></script>
 <script defer src="{% static 'studio/channel-picker.js' %}"></script>
+<script defer src="{% static 'studio/saved-channels.js' %}"></script>
 <script defer src="{% static 'studio/channel-compare.js' %}"></script>
 {% endblock %}

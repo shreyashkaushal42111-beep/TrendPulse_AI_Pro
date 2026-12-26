@@ -29,7 +29,10 @@ class DashboardTests(TestCase):
         self.assertEqual(data[-1]["counts"], {})
 
     def test_empty_archive(self):
-        self.assertContains(self.client.get("/"), "Awaiting the first collection")
+        page = self.client.get("/")
+        self.assertContains(page, "The India archive is empty")
+        self.assertContains(page, "Analyze a YouTube channel")
+        self.assertNotContains(page, 'id="pfind-all"')
 
     def test_public_data_is_bounded_and_safe(self):
         YouTubePost.objects.bulk_create([

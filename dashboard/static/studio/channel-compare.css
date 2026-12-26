@@ -151,7 +151,6 @@
     #cx #cx-lines{height:155px}
     #cx #cx-lines button{height:10px;width:10px;border-width:1px}
 }
-@media(max-width:925px){.topbar nav{display:none}}
 
 /* A saved group only stores channel references on this device. */
 #cx .cx-library{display:flex;align-items:center;flex-wrap:wrap;gap:10px}

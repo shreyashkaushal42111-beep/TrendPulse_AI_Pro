@@ -1,0 +1,21 @@
+main :is(#creator,#cx) .saved-channels{margin-top:22px;padding-top:20px;border-top:1px solid #373a50}
+.saved-heading{display:flex;align-items:baseline;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+main :is(#creator,#cx) .saved-heading h2{font-size:15px;font-weight:600;margin:0;letter-spacing:0}
+.saved-heading small,.saved-list small{font-size:12px;color:#bac0da}
+.saved-list{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));max-height:216px;overflow:auto}
+.saved-list>div{display:flex;min-width:0;border-radius:10px;border:1px solid #383d55;background:#141725}
+.saved-list>div:focus-within,.saved-list>div:hover{border-color:#9e88d6}
+main :is(#creator,#cx) .saved-list button{min-width:0;border:none;background:transparent;color:#efecff;text-align:left;padding:10px 14px;font-size:14px;cursor:pointer}
+main :is(#creator,#cx) .saved-list button:first-child{flex:1}
+.saved-list :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:500}
+.saved-list strong{font-weight:600}
+main :is(#creator,#cx) .saved-list button:last-child{color:#bac0da;font-size:20px}
+main :is(#creator,#cx) .saved-list button:hover{background:#2b2941}
+main :is(#creator,#cx) .saved-list button:focus-visible{outline-offset:-3px}
+main :is(#creator,#cx) .saved-notice,#cr-pin-note{font-size:13px;color:#87e4d0;margin:8px 0 0}
+.saved-notice:empty,#cr-pin-note:empty{display:none}
+#creator .cr-name-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+main #creator #cr-pin{border:1px solid #45445f;background:transparent;color:#ddcfff;font-size:13px;padding:7px 11px;cursor:pointer;margin-top:6px}
+main #creator #cr-pin[aria-pressed=true]{color:#84e6d3;border-color:#326259;background:#142b2e}
+main #creator #cr-pin:hover{border-color:#cab3ff}
+@media print{.saved-channels,#cr-pin,#cr-pin-note{display:none!important}}

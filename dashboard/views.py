@@ -3,7 +3,8 @@ import os
 from datetime import timedelta
 
 from django.shortcuts import render
-from django.db.models import Max, Count
+from django.db.models import Max, Count, Q
+from django.core.paginator import Paginator
 from django.contrib import messages
 from django.utils import timezone
 from django.db import transaction
@@ -19,7 +20,6 @@ from api.models import (
     Prediction,
     EngagementMetric,
     SentimentAnalysis,
-    Topic,
 )
 
 from api.trend_service import (
@@ -362,29 +362,15 @@ def dashboard(request):
 # =========================================================
 
 def analytics(request):
-
-    trends = Trend.objects.all()[:20]
-    videos = YouTubePost.objects.all()[:20]
-    predictions = Prediction.objects.all()[:20]
-    metrics = EngagementMetric.objects.all()[:20]
-
-    sentiments = (
-        SentimentAnalysis.objects
-        .select_related("video")
-        .all()[:20]
+    """Search dated public observations, with a direct link to each video's timeline."""
+    query = request.GET.get("q", "").strip()[:120]
+    metrics = EngagementMetric.objects.filter(video__isnull=False).select_related("video").only(
+        "video__title", "video__video_id", "video__channel_name", "calculated_date",
+        "views", "likes", "comments"
     )
-
-    topics = Topic.objects.all()[:20]
-
-    return render(
-        request,
-        "studio/archive.html",
-        {
-            "trends": trends,
-            "videos": videos,
-            "predictions": predictions,
-            "metrics": metrics,
-            "sentiments": sentiments,
-            "topics": topics,
-        }
-    )
+    if query:
+        metrics = metrics.filter(Q(video__title__icontains=query) | Q(video__channel_name__icontains=query))
+    pages = Paginator(metrics.order_by("-calculated_date", "-pk"), 12)
+    return render(request, "studio/archive.html", {
+        "section": "discover", "q": query, "items": pages.get_page(request.GET.get("page")),
+    })

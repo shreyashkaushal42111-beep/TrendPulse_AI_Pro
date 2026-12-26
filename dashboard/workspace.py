@@ -1,10 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth import login
+from django.contrib.auth.views import redirect_to_login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.http import Http404
 from django.db import transaction
-from django.db.models import Count, Max, Q, Sum
+from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -36,11 +37,10 @@ class Preferences(forms.ModelForm):
 def profile(request):
     return Workspace.objects.get_or_create(user=request.user)[0] if request.user.is_authenticated else None
 
-def tag_trends(rows, saved):
+def tag_trends(rows):
     for t in rows:
         history = list(t.history.all())
         t.stage = determine_lifecycle(history,t.growth_rate) if history else "Unobserved"
-        t.saved = t.pk in saved
     return rows
 
 @never_cache
@@ -48,8 +48,7 @@ def page(request,section="overview"):
     if request.method == "POST" and section == "overview":
         return refresh(request)
     if section == "overview":
-        summary = YouTubePost.objects.aggregate(count=Count("pk"), channels=Count("channel_name", distinct=True),
-                                               views=Sum("views"), latest=Max("collected_date"))
+        summary = YouTubePost.objects.aggregate(count=Count("pk"), latest=Max("collected_date"))
         brief = ResearchBrief.objects.filter(user=request.user).first() if request.user.is_authenticated else None
         workspace = profile(request)
         # Bound browser-side similarity work and expose only public fields.
@@ -65,38 +64,37 @@ def page(request,section="overview"):
             "archive": archive,
             "pulse_history": keyword_history(archive),
             "workspace": workspace, "signal": personal_signal(workspace) if workspace else None})
-    workspace = profile(request)
-    saved = set(workspace.watchlist.values_list("pk",flat=True)) if workspace else set()
     query = request.GET.get("q","").strip()[:120]
-    trends = Trend.objects.prefetch_related("history").order_by("-frequency","keyword")
-    if section == "watchlist":
-        if not workspace:
-            return redirect("login")
-        trends = trends.filter(pk__in=saved)
-    if query:
-        trends = trends.filter(keyword__icontains=query)
-    rows = tag_trends(list(trends),saved)
     stages = ["Emerging","Rising","Stable","Peak","Declining","Unobserved"]
-    stage = request.GET.get("stage","")
-    if stage in stages:
-        rows = [t for t in rows if t.stage==stage]
-    videos = YouTubePost.objects.select_related("sentiment").order_by("-views","pk")
-    if query:
-        videos = videos.filter(Q(title__icontains=query)|Q(channel_name__icontains=query)|Q(hashtags__icontains=query))
     mode = "videos" if section == "discover" and request.GET.get("view") == "videos" else "topics"
     sort = request.GET.get("sort")
+    stage = ""
     if mode == "videos":
+        videos = YouTubePost.objects.only("title", "channel_name", "video_id", "views", "likes", "comments_count", "upload_date")
+        if query:
+            videos = videos.filter(Q(title__icontains=query)|Q(channel_name__icontains=query)|Q(hashtags__icontains=query))
         sorts = {"views":"Most viewed","likes":"Most liked","comments_count":"Most discussed","upload_date":"Recently published"}
         sort = sort if sort in sorts else "views"
         listing = videos.order_by("-"+sort,"pk")
     else:
+        trends = Trend.objects.prefetch_related("history").order_by("-frequency","keyword")
+        if section == "watchlist":
+            if not request.user.is_authenticated:
+                return redirect_to_login(request.get_full_path())
+            trends = profile(request).watchlist.prefetch_related("history").order_by("-frequency","keyword")
+        if query:
+            trends = trends.filter(keyword__icontains=query)
+        rows = tag_trends(list(trends))
+        if request.GET.get("stage") in stages:
+            stage = request.GET["stage"]
+            rows = [t for t in rows if t.stage == stage]
         sorts = {"frequency":"Most mentions","growth_rate":"Highest growth"}
         sort = sort if sort in sorts else "frequency"
         listing = sorted(rows,key=lambda t:-getattr(t,sort))
     results = Paginator(listing,5).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page",None)
-    return render(request,"studio/page.html",{"section":section,"rows":rows,"mode":mode,"results":results,
+    return render(request,"studio/page.html",{"section":section,"mode":mode,"results":results,
         "params":params.urlencode(),"sorts":sorts,"sort":sort,"sort_label":sorts[sort],
         "stage":stage,"stages":stages,"q":query,
         })

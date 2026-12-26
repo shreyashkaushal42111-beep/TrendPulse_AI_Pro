@@ -69,14 +69,14 @@ const CreatorData = (() => {
     const matchesFormat=(row,filter)=>!filter || (filter==="tag" ? tagged(row) : row.format===filter);
     function formatOptions(rows,privateData) {
         const tags=rows.filter(tagged).length;
-        const options=[["",privateData?"All formats":"All uploads · "+tags+" tagged #Shorts"]];
+        const options=[["",privateData?"All formats":"All uploads"]];
         if (privateData) {
             for (const format of ["Shorts","Videos","Live","Other","Unknown"]) {
                 const count=rows.filter(r=>r.format===format).length;
                 if (count) options.push([format,format+" · "+count]);
             }
         }
-        if (!privateData || tags) options.push(["tag","#Shorts in title · "+tags]);
+        if (tags) options.push(["tag","#Shorts in title · "+tags]);
         return options.map(([value,label])=>new Option(label,value));
     }
     function contentType(value) {

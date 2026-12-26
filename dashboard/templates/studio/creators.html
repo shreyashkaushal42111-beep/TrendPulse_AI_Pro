@@ -5,10 +5,16 @@
 <link rel="stylesheet" href="{% static 'studio/creators.css' %}">
 <link rel="stylesheet" href="{% static 'studio/earnings.css' %}">
 <link rel="stylesheet" href="{% static 'studio/channel-picker.css' %}">
+<link rel="stylesheet" href="{% static 'studio/saved-channels.css' %}">
 <section id="creator">
   <div class="cr-head report-head">
     <div><span class="cr-label" id="cr-eyebrow">YouTube analytics</span>
-      <h1 id="cr-name">Channel analytics</h1></div>
+      <div class="cr-name-row">
+        <h1 id="cr-name">Channel analytics</h1>
+        <button type="button" id="cr-pin" aria-pressed="false" hidden>☆ Save channel</button>
+      </div>
+      <div id="cr-pin-note" role="status"></div>
+    </div>
     <div id="cr-actions" class="cr-actions" hidden>
       <button type="button" class="cr-quiet" id="cr-back" aria-expanded="false" aria-controls="cr-start">Change channel</button>
       <a href="{% url 'channel-compare' %}" id="cr-compare">Compare channels ↗</a>
@@ -17,7 +23,7 @@
     </div>
   </div>
   <div id="cr-start" class="source-panel">
-    <p class="intro-line">Find a channel to see its most watched videos, audience interactions and publishing patterns.</p>
+    <p class="intro-line">See which videos get the most views, when a channel posts and how viewers respond.</p>
     <div class="source-tabs" role="group" aria-label="Channel source">
       <button id="cr-public" type="button" aria-pressed="true">YouTube</button>
       <button id="cr-archive" type="button" aria-pressed="false">India archive</button>
@@ -31,7 +37,7 @@
         <input id="cr-handle" type="text" name="creator" placeholder="Channel name, @handle or link" maxlength="300" required autocomplete="off" spellcheck="false">
         <button id="cr-fetch" type="submit">Search →</button>
       </div>
-      <small>Type part of a name. Check recent video thumbnails, then select a channel to analyze up to 20 public uploads.</small>
+      <small>Type part of a name and check the thumbnails. Select a channel to see up to 20 recent public uploads.</small>
       {% include "studio/channel_picker.html" %}
     </form>
     <div id="cr-picker" hidden>
@@ -55,17 +61,8 @@
     </div>
     {% include "studio/earnings_input.html" %}
     <div id="cr-feedback" role="status"></div>
+    {% include "studio/saved_channels.html" %}
   </div>
-  {% if channels %}
-  <section class="quick-archive" id="cr-recent" aria-label="Recorded channels">
-    <div class="quick-head"><h2>From the India archive</h2><button type="button" id="cr-browse">Browse all →</button></div>
-    <div class="quick-list">
-      {% for c in channels|slice:":4" %}
-        <a href="?channel={{ c.channel_name|urlencode:"" }}"><span class="quick-icon" aria-hidden="true">{{ c.channel_name|first|upper }}</span><span><b>{{ c.channel_name }}</b><small>{{ c.n }} recorded video{{ c.n|pluralize }}</small></span><i aria-hidden="true">↗</i></a>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
   <div id="cr-report" hidden>
   <div class="cr-strip">
     <input id="cr-filter" type="search" placeholder="Filter video titles" aria-label="Filter video titles" autocomplete="off">
@@ -133,7 +130,7 @@
     <details class="cr-method">
       <summary>What these charts measure</summary>
       <p>Choose a channel by name, handle or link to load up to 20 recent public uploads. The cards total the selected uploads with available counts. The YouTube profile shows the channel’s lifetime figures separately. Hidden counts appear as a dash. Search results may be cached for an hour and upload data for 15 minutes.</p>
-      <p>Archive entries are a sample from YouTube India, grouped by recorded channel name. Different channels can use the same name. Only the latest 500 recorded uploads per name appear. Video totals are cumulative at their observation dates, which can differ. Archive analytics cannot measure the whole channel, audience retention or revenue.</p>
+      <p>The archive groups videos from YouTube India by recorded channel name. Different channels can use the same name. Only the latest 500 recorded uploads per name appear. Video totals are cumulative at their observation dates, which can differ. Archive analytics cannot measure the whole channel, audience retention or revenue.</p>
       <p>Choose a metric card to change the timeline, ranking and weekday chart. Each chart filters the other charts, insights, chat and exports. Select the same item again or remove its filter above the cards. Undo restores your last selection.</p>
       <p>The ring groups videos or days by views. Its ranges use the original channel data and keep equal view counts together. The weekday chart groups upload dates or the dates in a daily export. Date presets end at the latest date in the dataset.</p>
       <p>For long series a bar selects all measured rows in its group. Selecting one archived video can show its last 24 observations. Choose a point to inspect the counts recorded at that time. A capture is a snapshot of totals, not the views gained that day.</p>
@@ -150,5 +147,6 @@
 <script defer src="{% static 'studio/earnings.js' %}"></script>
 <script defer src="{% static 'studio/earnings-ui.js' %}"></script>
 <script defer src="{% static 'studio/channel-picker.js' %}"></script>
+<script defer src="{% static 'studio/saved-channels.js' %}"></script>
 <script defer src="{% static 'studio/creators.js' %}"></script>
 {% endblock %}
