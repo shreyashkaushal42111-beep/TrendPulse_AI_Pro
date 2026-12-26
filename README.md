@@ -19,6 +19,10 @@
 
 The 11 slides cover the project goals, dashboard screenshots, system architecture and AI models.
 
+**[Download the detailed project report (PDF, 14 pages)](https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/raw/refs/heads/main/assets/TrendPulse-AI-Pro-Project-Report.pdf)**
+
+The report compares two channels, explains the engagement metrics and keyword forecast, and includes the data behind the charts. It also covers deployment, testing and database recovery.
+
 ## Start here
 
 | What do you want to do? | Where to start |
