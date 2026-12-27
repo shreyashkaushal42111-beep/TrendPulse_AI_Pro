@@ -597,7 +597,7 @@
     }));
     const channelPicker=ChannelPicker.mount(lookup,[handle],{
         recorded:()=>archiveMatches,
-        onPick:()=>lookup.requestSubmit(),
+        onPick:()=>{FieldErrors.set(handle);lookup.requestSubmit();},
         onEdit:()=>{
             lookupId++;
             get("fetch").disabled=false;
@@ -614,6 +614,7 @@
         }
     },get("pin"),get("pin-note"));
     function showSource(mode) {
+        FieldErrors.set(handle);
         channelPicker.close();
         for(const key of ["public","archive","csv","manual"]) get(key).setAttribute("aria-pressed",String(key===mode));
         lookup.hidden=mode!=="public";

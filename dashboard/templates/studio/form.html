@@ -1,6 +1,6 @@
 {% extends "studio/base.html" %}
 {% block title %}{{ title }} · TrendPulse AI Pro{% endblock %}
 {% block content %}
-<section class="panel formpanel account-form"><h1>{{ title }}</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button>{{ button }}</button></form>
+<section class="panel formpanel account-form"><h1>{{ title }}</h1><form method="post">{% csrf_token %}{% include "studio/form_fields.html" %}<button>{{ button }}</button></form>
 {% if not user.is_authenticated %}<p>Already have an account? <a href="{% url 'login' %}">Sign in</a></p>{% endif %}
 </section>{% endblock %}

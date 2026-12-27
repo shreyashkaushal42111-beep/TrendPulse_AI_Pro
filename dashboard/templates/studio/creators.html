@@ -34,7 +34,7 @@
       {% csrf_token %}
       <label for="cr-handle">Find a YouTube channel</label>
       <div class="lookup-row">
-        <input id="cr-handle" type="text" name="creator" placeholder="Channel name, @handle or link" maxlength="300" required autocomplete="off" spellcheck="false">
+        <div class="input-stack"><input id="cr-handle" type="text" name="creator" placeholder="Channel name, @handle or link" maxlength="300" required data-missing="Enter a channel name, @handle or link." autocomplete="off" spellcheck="false"></div>
         <button id="cr-fetch" type="submit">Search →</button>
       </div>
       <small>Type part of a name and check the thumbnails. Select a channel to see up to 20 recent public uploads.</small>

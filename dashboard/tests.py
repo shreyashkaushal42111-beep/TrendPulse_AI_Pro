@@ -72,6 +72,26 @@ class WorkspaceTests(TestCase):
             self.assertNotContains(result, "From the India archive")
         self.assertContains(self.client.get("/channels/"), 'id="cr-pin"')
 
+    def test_required_field_feedback(self):
+        for path in ("/", "/channels/", "/channels/compare/", "/account/login/", "/account/register/"):
+            response = self.client.get(path)
+            self.assertContains(response, "field-errors.js")
+            self.assertContains(response, "field-errors.css")
+        page = self.client.post("/account/register/", {})
+        self.assertFormError(page.context["form"], "username", "This field is required.")
+        html = page.content.decode()
+        self.assertLess(html.index('id="id_username"'), html.index('id="id_username_error"'))
+        self.assertLess(html.index('id="id_username_error"'), html.index('id="id_username_helptext"'))
+        self.assertLess(html.index('id="id_password2"'), html.index('id="id_password2_error"'))
+
+    def test_empty_research_question_stays_under_input(self):
+        self.client.force_login(self.a)
+        page = self.client.post("/research/", {"question": "   "})
+        self.assertContains(page, 'aria-describedby="research-error"')
+        self.assertContains(page, 'id="research-error"')
+        self.assertContains(page, "Enter a question between 2 and 400 characters.")
+        self.assertFalse(ResearchBrief.objects.exists())
+
     def test_registration_preferences(self):
         response = self.client.post("/account/register/",{"username":"studio-user","password1":"Sailing9MapField!",
                                                           "password2":"Sailing9MapField!"})

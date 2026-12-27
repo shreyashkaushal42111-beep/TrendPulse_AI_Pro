@@ -36,10 +36,10 @@ main #creator .source-tabs{flex-wrap:wrap;row-gap:5px}
     display:block;margin-top:6px;width:100%;height:42px;color:#fafaff;
     background:#141827;font-size:14px;font-weight:400;padding:8px 10px;box-sizing:border-box
 }
-#creator :is(.er-entry,.er-fields) input:invalid{border-color:#ff958a}
 #creator #er-preview{color:var(--aqua);font-size:15px;font-weight:600}
 #creator #er-show{margin-left:auto;color:#171329;background:var(--accent)}
-#creator #er-error{color:#ffb591}
+#creator #cr-calc #er-error{color:#ff9199}
+#creator #cr-calc #er-error:empty{display:none}
 #creator #er-details{border-top:1px solid #34394e;padding-top:12px}
 #creator #er-details summary{font-size:14px;font-weight:600;cursor:pointer;color:var(--accent)}
 #creator .er-scroll{max-width:100%;overflow-x:auto}

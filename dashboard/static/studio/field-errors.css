@@ -1,0 +1,33 @@
+main .field-error,main .errorlist,main .errorlist li {
+    display:block;color:#ff9199;font:500 13px/1.4 "Segoe UI",sans-serif;
+    margin:6px 0 0;padding:0;text-align:left;overflow-wrap:anywhere;white-space:normal
+}
+main .errorlist li{margin-top:3px}
+main :is(input,select,textarea)[aria-invalid=true]{
+    border-color:#ff7581!important;outline-color:#ff9199!important
+}
+main :is(input,select,textarea)[aria-invalid=true]:focus-visible{
+    outline:2px solid #ff9199;outline-offset:2px
+}
+.account-field{margin:0 0 18px}
+.account-field .helptext{margin-top:4px}
+.panel.account-form .errorlist li{color:#ff9199}
+main .input-stack{min-width:0;flex:1}
+main #creator #cr-lookup .input-stack input,main #ask #ask-input{width:100%}
+main #pulse .psearch .input-stack{max-width:360px}
+main #pulse .psearch .input-stack input{width:100%}
+main #creator #cr-lookup .lookup-row:has(.field-error),
+main #ask #ask-form:has(.field-error),
+main #pulse .psearch:has(.field-error),
+main #creator #cr-calc :is(.er-entry,.er-fields):has(.field-error),
+main #cx .lookup-row:has(.field-error){align-items:start}
+main #creator #cr-calc .er-entry:has(.field-error) button{align-self:start;margin-top:24px}
+@media(min-width:701px){
+    main #cx .lookup-row:has(.field-error) #cx-add{margin-top:26px}
+}
+@media(max-width:700px){
+    main #creator #cr-lookup .input-stack{flex:none;width:100%}
+    main #cx .lookup-row:has(.field-error),main #creator #cr-lookup .lookup-row:has(.field-error){align-items:stretch}
+    main #pulse .psearch .input-stack{max-width:none}
+}
+@media print{.field-error,.errorlist{display:none!important}}

@@ -40,9 +40,10 @@
             name:c.name,count:c.rows.length,
             open:sets.public.length || (input.value && second.value)?null:()=>addRecorded(c)
         })),
-        onEdit:()=>setMessage(""),
+        onEdit:field=>{setMessage("");updateInputErrors(field);},
         onPick:field=>{
             setMessage("");
+            updateInputErrors(field);
             if (!sets.public.length && field===input && !picker.values(second)?.length) second.focus();
             else if (!input.value) input.focus();
             else get("add").focus();
@@ -100,6 +101,7 @@
     get("browse").onclick=()=>{select("archive");get("select").focus();};
     function updateList() {
         const list=sets[mode];
+        FieldErrors.show(lookup,new Map());
         get("clear").hidden=!list.length;
         get("edit").hidden=list.length<2;
         edit(list.length<2);
@@ -650,23 +652,39 @@
             throw new Error(handle+" · "+(e.name==="AbortError"?"Request timed out.":e.message));
         } finally {clearTimeout(timeout);}
     }
+    function inputState() {
+        const adding=sets.public.length>0;
+        const fields=adding?[input]:[input,second];
+        const unresolved=fields.find(field=>!picker.values(field));
+        const items=[...new Set(fields.flatMap(field=>picker.values(field)||[]))];
+        const errors=new Map();
+        if (items.length<(adding?1:2)) {
+            for (const field of fields) {
+                if (!field.value.trim()) errors.set(field,adding?"Enter a channel to add.":
+                    field===input?"Enter the first channel.":"Enter a second channel.");
+            }
+            if (!unresolved && !errors.size) errors.set(second,"Choose a different channel.");
+        }
+        return {items,errors,unresolved};
+    }
+    function updateInputErrors(field) {
+        const {errors}=inputState();
+        for (const box of [input,second]) {
+            if (box===field || box.hasAttribute("aria-invalid")) FieldErrors.set(box,errors.get(box));
+        }
+    }
     lookup.onsubmit=async e=>{
         e.preventDefault();
-        const fields=sets.public.length?[input]:[input,second];
-        const unresolved=fields.find(field=>!picker.values(field));
+        setMessage("");
+        const {items,errors,unresolved}=inputState();
         if (unresolved) {
-            setMessage("Choose a channel from the search results to continue.");
+            errors.set(unresolved,"Choose a channel from the search results.");
+            FieldErrors.show(lookup,errors);
             picker.find(unresolved);
             return;
         }
         picker.close();
-        const items=[...new Set(fields.flatMap(field=>picker.values(field)))];
-        if (!items.length) {setMessage("Enter a channel name, @handle or link.");input.focus();return;}
-        if (!sets.public.length && items.length<2) {
-            setMessage("Enter two different YouTube channels to compare them.");
-            (input.value?get("second"):input).focus();
-            return;
-        }
+        if (!FieldErrors.show(lookup,errors,true)) return;
         await add("public",items,loadHandle);
     };
     get("open").onclick=()=>get("file").click();

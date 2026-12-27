@@ -60,6 +60,7 @@ window.TrendChat=(()=>{
     function clear() {
         pending?.abort();
         log.replaceChildren();
+        FieldErrors.set(input);
         input.value="";
         previous=null;
         get("clear").hidden=true;
@@ -202,6 +203,7 @@ window.TrendChat=(()=>{
         turn.append(answer);
         log.append(turn);
         if (log.children.length>12) log.firstElementChild.remove();
+        FieldErrors.set(input);
         input.value="";
         get("clear").hidden=false;
         suggestions(!result.error);

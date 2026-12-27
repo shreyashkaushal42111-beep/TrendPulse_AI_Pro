@@ -3,6 +3,8 @@
 <link rel="icon" type="image/svg+xml" href="{% static 'studio/icon.svg' %}">
 {% block extra_head %}{% endblock %}<link rel="stylesheet" href="{% static 'studio/app.css' %}"><link rel="stylesheet" href="{% static 'studio/console.css' %}">{% if section == 'overview' or section == 'creators' or section == 'channel-compare' %}<link rel="stylesheet" href="{% static 'studio/workspace.css' %}"><script defer src="{% static 'studio/present.js' %}"></script>{% endif %}
 <link rel="stylesheet" href="{% static 'studio/navigation.css' %}">
+<link rel="stylesheet" href="{% static 'studio/field-errors.css' %}">
+<script defer src="{% static 'studio/field-errors.js' %}"></script>
 <script defer src="{% static 'studio/navigation.js' %}"></script>
 </head><body>
 <a class="skip-link" href="#content">Skip to content</a>

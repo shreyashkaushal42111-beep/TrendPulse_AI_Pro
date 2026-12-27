@@ -236,6 +236,7 @@ def research(request,pk=None):
         if not raw.isascii() or not raw.isdigit() or len(raw)>18:
             raise Http404
         snapshot = get_object_or_404(CollectionSnapshot.objects.only("pk","captured_at"),pk=int(raw))
+    question_error = ""
     if comparing:
         if compare_form.is_valid():
             return redirect("brief", pk=save_comparison(request, compare_form).pk)
@@ -243,7 +244,7 @@ def research(request,pk=None):
         question = request.POST.get("question","").strip()
         if 2 <= len(question) <= 400:
             return redirect("brief",pk=run_research(request,question,snapshot.pk if snapshot else None,parent=brief).pk)
-        messages.error(request,"Enter a question between 2 and 400 characters.")
+        question_error = "Enter a question between 2 and 400 characters."
     choices = [("findings","Findings"),("followup","Follow up"),("sources","Sources"),("method","Research steps")] if brief else [("ask","Ask a question"),("library","Saved briefs")]
     eligible_sources = {i for i, _ in compare_form.fields["source"].choices} if compare_form else set()
     if eligible_sources:
@@ -253,6 +254,9 @@ def research(request,pk=None):
             if selected is not None:
                 compare_form.initial["source"] = selected
     ctx = view_menu(request,choices)
+    if question_error:
+        ctx["active"] = "followup" if brief else "ask"
+        ctx["question_error"] = question_error
     ctx["compare_form"] = compare_form
     ctx["eligible_sources"] = eligible_sources
     if comparing:

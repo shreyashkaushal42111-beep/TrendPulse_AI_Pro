@@ -29,7 +29,7 @@ const EarningsUI=(()=>{
                 input.inputMode="numeric";
             } else {
                 input.maxLength=200;
-                input.placeholder="Title or total";
+                input.placeholder="Title or total (optional)";
             }
             wrapper.append(input);
             entry.append(wrapper);
@@ -46,43 +46,85 @@ const EarningsUI=(()=>{
         entries.append(entry);
         return entry;
     }
+    const calc=document.getElementById("cr-calc");
+    let submitted=false;
+    const entered=field=>!!field.value.trim() || field.validity.badInput;
+
     function manual() {
-        const rows=[];
-        const rates={Videos:read(get("video")),Shorts:read(get("short")),spread:Number(get("width").value)};
+        const rows=[], errors=new Map(), used=new Set();
+        const rates={spread:Number(get("width").value)};
+        function number(field,label,required,integer=false) {
+            field.setAttribute("aria-required",String(required));
+            const value=read(field,integer);
+            if (value===null && entered(field))
+                errors.set(field,integer?"Enter a whole number of 0 or more.":"Enter a valid RPM of 0 or more.");
+            else if (value===null && required) errors.set(field,"Enter "+label+".");
+            return value;
+        }
         for (const entry of entries.children) {
             const [title,views,engaged]=entry.querySelectorAll("input");
-            if (![title,views,engaged].some(el=>el?.value.trim())) continue;
+            const needed=[title,views,engaged].some(el=>el && entered(el));
             const format=entry.dataset.format;
-            const row={format,title:title.value.trim()||format+" · "+(rows.length+1),
-                views:read(views,true),engaged:engaged?read(engaged,true):null,history:[],date:""};
-            if (row.views===null) return {error:"Enter views for each row you use."};
-            if (engaged && row.engaged===null) return {error:"Add engaged views for each Short."};
-            if (engaged && row.engaged>row.views) return {error:"Engaged views cannot exceed total views for the same period."};
-            if (rates[format]===null) return {error:"Enter the "+(engaged?"Shorts":"video")+" RPM for your period."};
-            rows.push(row);
+            const total=number(views,"views",needed,true);
+            const active=engaged?number(engaged,"engaged views",needed,true):null;
+            if (!needed) continue;
+            if (active!==null && total!==null && active>total)
+                errors.set(engaged,"Engaged views cannot exceed total views.");
+            used.add(format);
+            rows.push({format,title:title.value.trim()||format+" · "+(rows.length+1),
+                views:total,engaged:active,history:[],date:""});
         }
-        return {rows,rates,name:get("name").value.trim()||"My earnings estimate",currency:get("unit").value,manual:true};
+        for (const [format,id,label] of [["Videos","video","video RPM"],["Shorts","short","Shorts RPM"]]) {
+            rates[format]=number(get(id),label,used.has(format));
+        }
+        if (!rows.length && entries.firstElementChild) {
+            // A single completed row is enough. Point to the format the user has started.
+            const target=Array.from(entries.children).find(entry=>rates[entry.dataset.format]!==null) ||
+                entries.firstElementChild;
+            const views=target.querySelector('input[type="number"]');
+            views.setAttribute("aria-required","true");
+            errors.set(views,"Enter views for a video or a Short.");
+            if (target.dataset.format==="Shorts" && rates.Shorts!==null) {
+                const engaged=target.querySelectorAll('input[type="number"]')[1];
+                engaged.setAttribute("aria-required","true");
+                errors.set(engaged,"Enter engaged views.");
+            }
+        }
+        const source={rows,rates,name:get("name").value.trim()||"My earnings estimate",currency:get("unit").value,manual:true};
+        return {source,errors};
     }
-    function preview() {
-        const source=manual();
-        get("error").textContent="";
-        get("preview").textContent=source.error?source.error:source.rows.length?
+    function preview(focus=false) {
+        const {source,errors}=manual();
+        const valid=source.rows.length && !errors.size;
+        get("preview").textContent=valid?
             "Estimated total · "+Earnings.range(Earnings.report(source,source.rows,source.rates),source.currency):"";
+        get("error").textContent=submitted && !entries.children.length?"Add a video or Short to continue.":"";
+        if (submitted) FieldErrors.show(calc,errors,focus);
+        else for (const field of calc.querySelectorAll('[aria-invalid="true"]')) FieldErrors.set(field,errors.get(field));
+        if (focus && !entries.children.length && !errors.size) get("add-video").focus();
+        return valid?source:null;
     }
     function setup(open) {
         for (const [id,format] of [["add-video","Videos"],["add-short","Shorts"]]) {
-            get(id).onclick=()=>add(format).querySelector("input").focus();
+            get(id).onclick=()=>{
+                const entry=add(format);
+                preview();
+                entry.querySelector("input").focus();
+            };
             add(format);
         }
-        const calc=document.getElementById("cr-calc");
-        calc.oninput=preview;
+        calc.noValidate=true;
+        calc.oninput=()=>preview();
+        calc.addEventListener("focusout",event=>{
+            if (!submitted && event.target.type==="number" && event.relatedTarget?.matches("input,select"))
+                FieldErrors.set(event.target,manual().errors.get(event.target));
+        });
         calc.onsubmit=e=>{
             e.preventDefault();
-            const source=manual();
-            if (source.error || !source.rows.length) {
-                get("error").textContent=source.error||"Enter figures for a video or Short to continue.";
-                return;
-            }
+            submitted=true;
+            const source=preview(true);
+            if (!source) return;
+            submitted=false;
             open(source);
             get("panel").scrollIntoView({block:"nearest"});
         };
@@ -121,6 +163,14 @@ const EarningsUI=(()=>{
         const {items,groups,amount,missing,reported,count:covered}=summary;
         const estimated=covered-reported;
         get("coverage").textContent=[reported+" from Studio",estimated+" estimated",missing+" missing"].join("  ·  ");
+        // Studio reports work without an estimate. Manual amounts need the rate for each visible format.
+        for (const [format,id,label] of [["Videos","rate-v","video"],["Shorts","rate-s","Shorts"]]) {
+            const field=get(id);
+            const required=data.manual && items.some(item=>item.row.format===format);
+            field.setAttribute("aria-required",String(!!required));
+            FieldErrors.set(field,read(field)!==null?"":entered(field)?"Enter a valid RPM of 0 or more.":
+                required?"Enter "+label+" RPM.":"");
+        }
         const cards=get("cards");
         cards.replaceChildren();
         function card(name,result,note,format) {

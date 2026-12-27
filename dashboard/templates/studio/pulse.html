@@ -117,7 +117,7 @@
   <form action="{% url 'discover' %}" class="psearch">
     <label for="pfind-all">Search the archive · {{ summary.count }} video{{ summary.count|pluralize }}</label>
     <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
-    <input id="pfind-all" name="q" placeholder="What are you tracking?" maxlength="120" required>
+    <div class="input-stack"><input id="pfind-all" name="q" placeholder="What are you tracking?" maxlength="120" required data-missing="Enter a topic, title or channel."></div>
     <button>Search</button>
   </form>
   {% endif %}
