@@ -35,7 +35,9 @@ The India overview compares views on the same videos across consecutive updates 
 
 The [International dashboard](https://trendpulseaipro-production.up.railway.app/?market=international#trends) combines up to 50 videos each from the US, UK, Brazil, Japan and South Korea. Each video counts once. The page identifies the available charts. Counts cover the video's global audience. Current charts are cached for 30 minutes with a fallback of up to three hours. Historical keyword analysis continues to use the India archive.
 
-**[Shorts planner](https://trendpulseaipro-production.up.railway.app/shorts/)** stores titles, channels, stages, links, target dates and notes in this browser. Export a CSV for your own records. Publishing and scheduling happen in YouTube Studio. Use **Analyze Studio CSV** to filter a Studio export by its Shorts content type.
+**[Shorts planner](https://trendpulseaipro-production.up.railway.app/shorts/)** saves titles, channels, stages, links, target dates and notes to your signed-in account. Sign in on any device to see your plans. Open tabs refresh when you return, or select **Refresh**. If two devices edit the same Short, the second can save a separate copy.
+
+Guest plans stay in their original browser. Sign in there and choose **Review and move** to select your existing plans. The browser removes only the selected entries confirmed in your account. CSV export is available in either mode. Use **Analyze Studio CSV** to filter a Studio export by its Shorts content type. Publishing and scheduling happen in YouTube Studio.
 
 | What do you want to do? | Where to start |
 | --- | --- |

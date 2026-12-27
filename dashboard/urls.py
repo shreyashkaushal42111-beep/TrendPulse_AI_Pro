@@ -4,7 +4,7 @@ from dashboard.scheduled_backup import backup_database
 from django.contrib.auth.views import LoginView, LogoutView
 from . import workspace as w
 from .markets import channels as market_channels
-from django.views.generic import TemplateView
+from .shorts import planner, plans_api
 from .views import analytics
 from .collection_views import shifts, shifts_api, video_themes
 from .growth import outcomes, outcomes_api
@@ -15,7 +15,8 @@ from .channel_lookup import lookup, previews, search as channel_search
 urlpatterns = [
     path("ops/database-backup/", backup_database, name="scheduled-database-backup"),
     path("ops/encrypted-archive/", backup_database, name="scheduled-encrypted-archive"),
-    path("shorts/", TemplateView.as_view(template_name="studio/shorts.html", extra_context={"section": "shorts"}), name="shorts"),
+    path("shorts/", planner, name="shorts"),
+    path("api/me/shorts/", plans_api, name="shorts-api"),
     path("channels/", creators, name="creators"),
     path("channels/popular/", market_channels, name="market-channels"),
     path("channels/compare/", compare_channels, name="channel-compare"),

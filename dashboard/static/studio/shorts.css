@@ -28,8 +28,18 @@ main:has(#shorts){max-width:1060px}
 #shorts #short-empty{padding:clamp(22px,5vw,52px);text-align:center}
 #short-first{margin-top:14px}
 #shorts .local-note{max-width:740px;line-height:1.6;margin-top:24px}
-#short-editor{border:1px solid #494865;border-radius:22px;width:min(92%,510px);padding:24px;background:#1c1e2e;color:#f6f3ff;max-height:94dvh;overflow-y:auto}
-#short-editor::backdrop{background:#050713aa}
+#shorts dialog{border:1px solid #494865;border-radius:22px;width:min(92%,510px);padding:24px;background:#1c1e2e;color:#f6f3ff;max-height:94dvh;overflow-y:auto}
+#shorts dialog::backdrop{background:#050713aa}
+#shorts :is(.sync-line,.move-banner,.move-option){display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+#shorts .move-banner{justify-content:space-between;border:1px solid #4d4669;background:#252338;border-radius:16px;margin-top:18px;padding:12px 16px;font-size:14px}
+#shorts #short-refresh,#shorts #short-review{padding:8px 13px;font-size:13px}
+#shorts .move-option{display:grid;grid-template-columns:20px 1fr;gap:12px;cursor:pointer;padding:12px 2px;border-bottom:1px solid #393d58}
+#shorts .move-option input{width:18px;height:18px;accent-color:#c6adff}
+#shorts #short-options{max-height:40dvh;overflow:auto}
+#short-import .short-buttons{margin-top:18px;justify-content:flex-end}
+#shorts .sync-line strong,#shorts #short-import strong{color:#a0f0d6;overflow-wrap:anywhere}
+#shorts #short-move-issue,#short-status.failure{color:#ffa0a8}
+#shorts button:disabled{opacity:.55;cursor:default}
 #short-editor label{display:block;margin-top:14px;font-size:14px;font-weight:700}
 #short-editor :is(input,textarea,select){width:100%;display:block;margin:6px 0 0}
 #short-editor .short-pair{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}

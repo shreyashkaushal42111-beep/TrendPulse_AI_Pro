@@ -1,4 +1,4 @@
 {% extends "studio/base.html" %}
 {% block title %}Sign in · TrendPulse AI Pro{% endblock %}
 {% block content %}
-<section class="panel formpanel account-form"><h1>Sign in</h1><p>Access your topic watchlist and research briefs.</p><form method="post">{% csrf_token %}{% include "studio/form_fields.html" %}<input type="hidden" name="next" value="{{ next }}"><button>Sign in</button></form><p>New to TrendPulse? <a href="{% url 'register' %}">Create an account</a></p></section>{% endblock %}
+<section class="panel formpanel account-form"><h1>Sign in</h1><p>Access your Shorts planner, watchlist and research briefs.</p><form method="post">{% csrf_token %}{% include "studio/form_fields.html" %}<input type="hidden" name="next" value="{{ next }}"><button>Sign in</button></form><p>New to TrendPulse? <a href="{% url 'register' %}">Create an account</a></p></section>{% endblock %}

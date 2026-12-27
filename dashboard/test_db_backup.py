@@ -12,7 +12,7 @@ from django.db import connection
 from django.test import SimpleTestCase, TransactionTestCase
 from django.utils import timezone
 
-from accounts.models import ResearchBrief, Workspace
+from accounts.models import ResearchBrief, ShortPlan, Workspace
 from api.models import Trend
 from dashboard import db_backup as db, scheduled_backup as api, scheduled_refresh as auth
 
@@ -67,6 +67,7 @@ class BackupPolicyTests(SimpleTestCase):
 class DatabaseRecoveryTests(TransactionTestCase):
     def test_backup_restore_freeze_and_rehearsal(self):
         account = get_user_model().objects.create_user(username="recovery-fixture")
+        plan = ShortPlan.objects.create(user=account, client_id="my-short", title="Review", notes="One\nTwo")
         workspace = Workspace.objects.create(user=account, role="Researcher", interests="news\ttravel")
         topic = Trend.objects.create(keyword="journey", frequency=2, growth_rate=1)
         workspace.watchlist.add(topic)
@@ -100,3 +101,5 @@ class DatabaseRecoveryTests(TransactionTestCase):
             self.assertEqual(cur.fetchone()[0], 1)
             cur.execute(f"SELECT interests FROM {schema}.accounts_workspace")
             self.assertEqual(cur.fetchone()[0], "news\ttravel")
+            cur.execute(f"SELECT user_id, notes, revision::text FROM {schema}.accounts_shortplan")
+            self.assertEqual(cur.fetchone(), (account.pk, plan.notes, str(plan.revision)))

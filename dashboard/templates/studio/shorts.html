@@ -3,11 +3,35 @@
 {% block title %}Shorts planner · TrendPulse AI Pro{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'studio/shorts.css' %}">{% endblock %}
 {% block content %}
-<section id="shorts">
+<section id="shorts" {% if user.is_authenticated %}data-account="{{ user.pk }}" data-api="{% url 'shorts-api' %}"{% endif %}>
   <header>
-    <div><h1>Shorts planner</h1><p>Organize ideas and track posting dates on this device.</p></div>
+    <div><h1>Shorts planner</h1>
+      {% if user.is_authenticated %}
+      <p class="sync-line">Synced to <strong>{{ user.get_username }}</strong> <button type="button" class="quiet" id="short-refresh">Refresh</button></p>
+      {% else %}
+      <p>Saved in this browser. <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Sign in to sync across devices →</a></p>
+      {% endif %}
+    </div>
     <a class="studio-link" href="{% url 'creators' %}#shorts">Analyze Studio CSV →</a>
   </header>
+  {% if user.is_authenticated %}
+  {{ account_plans|json_script:"short-data" }}
+  <div class="move-banner" id="short-browser" hidden>
+    <span id="short-browser-count"></span>
+    <button type="button" class="quiet" id="short-review">Review and move</button>
+  </div>
+  <dialog id="short-import" aria-labelledby="short-import-title">
+    <h2 id="short-import-title">Move browser plans</h2>
+    <p>Select your plans to move to <strong>{{ user.get_username }}</strong>. Only the selected plans will leave this browser after they’re saved to your account.</p>
+    <label class="move-option"><input type="checkbox" id="short-all"> Select all</label>
+    <div id="short-options"></div>
+    <p id="short-move-issue" role="alert"></p>
+    <div class="short-buttons">
+      <button type="button" class="quiet" id="short-back">Cancel</button>
+      <button type="button" id="short-move" disabled>Move selected</button>
+    </div>
+  </dialog>
+  {% endif %}
   <div class="planner-tools">
     <input type="search" id="short-search" aria-label="Search Shorts" placeholder="Search by title or channel">
     <button type="button" id="short-add">+ Add Short</button>
@@ -23,10 +47,11 @@
     <p>Save an idea, add a target date and move it to Ready when it’s finished.</p>
     <button type="button" id="short-first">Add your first Short</button>
   </section>
-  <p class="local-note">Plans stay in this browser. Export a copy before clearing browser data. Dates are for tracking only. Publish or schedule in <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Studio ↗</a>.</p>
+  <p class="local-note">Dates are for tracking only. Publish or schedule in <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Studio ↗</a>.</p>
   <dialog id="short-editor" aria-labelledby="short-heading">
     <h2 id="short-heading">Add Short</h2>
     <form id="short-form" autocomplete="off">
+      {% csrf_token %}
       <label for="short-title">Title or idea{% include "studio/required_mark.html" %}</label>
       <input id="short-title" placeholder="What will the video be about?" required maxlength="160" data-missing="Enter a title or idea." autofocus>
       <label for="short-channel">Channel</label>
@@ -42,11 +67,12 @@
       <div id="short-issue" role="alert"></div>
       <div class="short-buttons">
         <button type="button" class="quiet" id="short-cancel">Cancel</button>
+        <button type="button" id="short-copy" hidden>Save as copy</button>
         <button type="submit">Save Short</button>
       </div>
     </form>
   </dialog>
-  <noscript>Enable JavaScript to manage Shorts in this browser.</noscript>
+  <noscript>Enable JavaScript to manage Shorts.</noscript>
 </section>
 <script defer src="{% static 'studio/shorts.js' %}"></script>
 {% endblock %}

@@ -1,9 +1,14 @@
 "use strict";
 const test=require("node:test");
 const assert=require("node:assert/strict");
-const {valid,select,csv,videoLink}=require("./static/studio/shorts.js");
+const {valid,select,csv,videoLink,same}=require("./static/studio/shorts.js");
 const item={id:"short1",title:"Upcoming",channel:"@one",date:"2026-07-12",url:"",notes:"",stage:"Idea"};
 
+test("only browser drafts confirmed unchanged in the account can be cleared",()=>{
+    assert.ok(same(item,{...item,revision:"new"}));
+    for (const field of Object.keys(item)) assert.ok(!same(item,{...item,[field]:"changed"}));
+    assert.ok(!same(item,undefined));
+});
 test("Shorts plans allow YouTube videos and block unsafe or unrelated destinations",()=>{
     assert.ok(valid(item));
     assert.ok(videoLink("https://youtube.com/shorts/0123456789A?feature=share"));
