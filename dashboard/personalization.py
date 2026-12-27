@@ -3,6 +3,10 @@ from django.db.models.functions import Abs
 from api.models import Trend, TrendHistory
 
 RESEARCH_ACTIONS = {
+    "General": ("Explore this topic","Which videos about {topic} have the most views?"),
+    "Student": ("Find study examples","Which videos about {topic} could I compare for a class project?"),
+    "Teacher": ("Find classroom examples","Which videos about {topic} could I use to start a classroom discussion?"),
+    "Entrepreneur": ("Explore potential partners","Which videos about {topic} have the most views for a potential partnership?"),
     "Creator": ("Plan a video","Which videos about {topic} could inspire a new explainer?"),
     "Marketer": ("Build a campaign brief","Which videos about {topic} have the most views for a campaign brief?"),
     "Brand": ("Review brand fit","What does the video text sentiment around {topic} show?"),
@@ -30,5 +34,5 @@ def personal_signal(workspace):
     if topic is None:
         return None
     reason = "On your watchlist" if saved.filter(pk=topic.pk).exists() else "Matches your interests"
-    action,question = RESEARCH_ACTIONS.get(workspace.role,RESEARCH_ACTIONS["Creator"])
+    action,question = RESEARCH_ACTIONS.get(workspace.role,RESEARCH_ACTIONS["General"])
     return {"topic":topic,"reason":reason,"action":action,"question":question.format(topic=topic.keyword)}

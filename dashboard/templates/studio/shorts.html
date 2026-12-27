@@ -1,0 +1,52 @@
+{% extends "studio/base.html" %}
+{% load static %}
+{% block title %}Shorts planner · TrendPulse AI Pro{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'studio/shorts.css' %}">{% endblock %}
+{% block content %}
+<section id="shorts">
+  <header>
+    <div><h1>Shorts planner</h1><p>Organize ideas and track posting dates on this device.</p></div>
+    <a class="studio-link" href="{% url 'creators' %}#shorts">Analyze Studio CSV →</a>
+  </header>
+  <div class="planner-tools">
+    <input type="search" id="short-search" aria-label="Search Shorts" placeholder="Search by title or channel">
+    <button type="button" id="short-add">+ Add Short</button>
+  </div>
+  <div class="planner-toolbar">
+    <div id="short-filter" role="group" aria-label="Filter by stage"></div>
+    <button type="button" class="quiet" id="short-export" hidden>Export CSV</button>
+  </div>
+  <div class="short-feedback"><span id="short-status" role="status"></span><button id="short-undo" type="button" hidden>Undo</button></div>
+  <div id="short-list"></div>
+  <section id="short-empty">
+    <h2>What’s your next Short?</h2>
+    <p>Save an idea, add a target date and move it to Ready when it’s finished.</p>
+    <button type="button" id="short-first">Add your first Short</button>
+  </section>
+  <p class="local-note">Plans stay in this browser. Export a copy before clearing browser data. Dates are for tracking only. Publish or schedule in <a href="https://studio.youtube.com/" target="_blank" rel="noopener noreferrer">YouTube Studio ↗</a>.</p>
+  <dialog id="short-editor" aria-labelledby="short-heading">
+    <h2 id="short-heading">Add Short</h2>
+    <form id="short-form" autocomplete="off">
+      <label for="short-title">Title or idea{% include "studio/required_mark.html" %}</label>
+      <input id="short-title" placeholder="What will the video be about?" required maxlength="160" data-missing="Enter a title or idea." autofocus>
+      <label for="short-channel">Channel</label>
+      <input id="short-channel" placeholder="Name or @handle" maxlength="120">
+      <div class="short-pair">
+        <label>Stage<select id="short-stage"><option>Idea</option><option>In progress</option><option>Ready</option><option>Published</option></select></label>
+        <label>Target date<input type="date" id="short-date"></label>
+      </div>
+      <label for="short-url">YouTube link</label>
+      <input id="short-url" type="url" placeholder="https://youtube.com/shorts/…" maxlength="500">
+      <label for="short-notes">Notes</label>
+      <textarea id="short-notes" rows="3" maxlength="1500" placeholder="Opening line, shots or edit ideas"></textarea>
+      <div id="short-issue" role="alert"></div>
+      <div class="short-buttons">
+        <button type="button" class="quiet" id="short-cancel">Cancel</button>
+        <button type="submit">Save Short</button>
+      </div>
+    </form>
+  </dialog>
+  <noscript>Enable JavaScript to manage Shorts in this browser.</noscript>
+</section>
+<script defer src="{% static 'studio/shorts.js' %}"></script>
+{% endblock %}

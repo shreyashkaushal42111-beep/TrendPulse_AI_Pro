@@ -9,20 +9,20 @@
     const reset=get(overview?"preset":channel?"cr-reset":"cx-reset");
     let active=false,owned=false,position=0;
     function update() {
-        const ready=overview?get("pboard") && !get("pboard").hidden && !get("ppdf").disabled:
+        const ready=overview?!overview.classList.contains("simple") && get("pboard") && !get("pboard").hidden && !get("ppdf").disabled:
             channel?!get("cr-report").hidden && !get("cr-board").hidden:
             !get("cx-results").hidden && !get("cx-ask").disabled;
         start.hidden=!ready;
         if (!active) return;
         // Keep channel names and the scope visible when the setup form is hidden.
-        const title=overview?"YouTube India · "+get("pscope").textContent:
+        const title=overview?"YouTube "+overview.dataset.source+" · "+get("pscope").textContent:
             channel?get("cr-name").textContent+" · "+get("cr-caption").textContent:
             Array.from(get("cx-chips").querySelectorAll(".cx-chip span"),n=>n.textContent).join("  /  ");
         get("stage-title").textContent=title;
         get("stage-title").title=title;
     }
     const observer=new MutationObserver(update);
-    observer.observe(report,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","disabled"]});
+    observer.observe(report,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","disabled","class"]});
     function leave() {
         if (!active) return;
         active=false;

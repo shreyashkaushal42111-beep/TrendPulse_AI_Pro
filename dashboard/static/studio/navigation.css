@@ -18,6 +18,9 @@
 .panel.account-form form{margin-top:22px}
 .panel.account-form form button{width:100%;font-size:15px;font-weight:600;min-height:44px}
 .panel.account-form input:focus-visible{outline:2px solid #bea1ff}
+.panel.account-form .feedback-heading{font-size:19px;margin:26px 0 0}
+.panel.account-form .feedback-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #41445b;padding-top:12px;margin-top:12px;overflow-wrap:anywhere;font-size:14px}
+.panel.account-form .feedback-setting button{width:auto;flex:none}
 .browse-heading{display:flex;align-items:center;gap:15px;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}
 .browse-heading .eyebrow{margin:0 0 6px}
 .browse-heading h1{margin:0}
@@ -63,3 +66,10 @@
     .topbar .menu summary,.topbar .login{padding:7px 5px}
 }
 @media print{.topbar,.skip-link{display:none!important}}
+
+/* Keep primary actions and figures easy to scan throughout the workspace. */
+.topbar nav a,.topbar .menu summary,.topbar .login,.topbar .menu>div a{font-weight:650}
+main :is(h1,h2,h3),main :is(#creator,#cx) .report-head h1{font-weight:750}
+main :is(#creator,#cx) .source-tabs button,main :is(#creator,#cx) .source-panel label,
+main :is(#creator,#cx) :is(.cr-actions,.cx-head,.cx-controls,.cr-strip) :is(button,a),
+main .filters button,main .switch a,main .video-copy>a{font-weight:700}

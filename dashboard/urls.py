@@ -3,6 +3,8 @@ from dashboard.scheduled_refresh import refresh_slot
 from dashboard.scheduled_backup import backup_database
 from django.contrib.auth.views import LoginView, LogoutView
 from . import workspace as w
+from .markets import channels as market_channels
+from django.views.generic import TemplateView
 from .views import analytics
 from .collection_views import shifts, shifts_api, video_themes
 from .growth import outcomes, outcomes_api
@@ -13,7 +15,9 @@ from .channel_lookup import lookup, previews, search as channel_search
 urlpatterns = [
     path("ops/database-backup/", backup_database, name="scheduled-database-backup"),
     path("ops/encrypted-archive/", backup_database, name="scheduled-encrypted-archive"),
+    path("shorts/", TemplateView.as_view(template_name="studio/shorts.html", extra_context={"section": "shorts"}), name="shorts"),
     path("channels/", creators, name="creators"),
+    path("channels/popular/", market_channels, name="market-channels"),
     path("channels/compare/", compare_channels, name="channel-compare"),
     path("channels/lookup/", lookup, name="creator-lookup"),
     path("channels/search/", channel_search, name="creator-search"),
@@ -31,6 +35,7 @@ urlpatterns = [
     path("discover/changes/", shifts, name="collection-shifts"),
     path("api/collection-shifts/", shifts_api, name="collection-shifts-api"),
     path("watchlist/compare/",w.compare_saved,name="compare-saved"),
+    path("account/channel-feedback/",w.channel_feedback,name="channel-feedback"),
     path("api/me/preferences/",w.preferences_api),path("api/me/watchlist/",w.watch_api),
     path("api/me/watchlist/<int:pk>/",w.watch_api),
     path("videos/<int:pk>/",w.video_detail,name="video-detail"),

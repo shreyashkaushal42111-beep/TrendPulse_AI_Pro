@@ -1,0 +1,76 @@
+{% load humanize_studio %}
+<div id="landing">
+  <div class="feed-select" role="group" aria-label="Trend lists">
+    {% for feed in feeds %}
+      <button type="button" data-switch="{{ feed.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="list-{{ feed.id }} bars-{{ feed.id }}">{{ feed.label }}</button>
+    {% endfor %}
+    <a href="#leaders" class="jump-leaders">Channels ↓</a>
+  </div>
+  {% for feed in feeds %}
+  <section class="feed-list" id="list-{{ feed.id }}" data-scope="{{ feed.ids|join:',' }}" data-label="{{ feed.label }}" {% if not forloop.first %}hidden{% endif %}>
+    <div class="feed-heading">
+      {% if feed.id == "personal" %}
+      <h2>{{ feed.focus }}</h2><a href="{% url feed.action %}">{{ feed.cta }} →</a>
+      {% elif feed.id == "shorts" %}
+      <h2>Top Shorts</h2><a href="{% url 'shorts' %}">Shorts planner →</a>
+      {% else %}<h2>Most viewed</h2><small>{{ feed.count }} video{{ feed.count|pluralize }}</small>{% endif %}
+    </div>
+    {% if feed.id == "personal" %}
+    <p class="feed-note">{{ workspace.role }} · {{ feed.priority }}{% if workspace.interests %} · {{ workspace.interests|truncatechars:64 }}{% endif %}</p>
+    {% elif feed.id == "shorts" and feed.rows %}<p class="feed-note">Videos tagged #Shorts in the title</p>{% endif %}
+    {% for item in feed.rows %}
+    <div class="feed-row">
+      <button class="trend-video" type="button" data-video="{{ item.pk }}" title="Analyze {{ item.title }}">
+        <span class="position">{{ forloop.counter }}</span>
+        <span class="cover"><img class="video-cover" src="https://i.ytimg.com/vi/{{ item.video_id|urlencode }}/mqdefault.jpg" referrerpolicy="no-referrer" loading="lazy" alt=""></span>
+        <span class="video-text"><b dir="auto">{{ item.title }}</b>
+          <span class="byline" dir="auto">{{ item.channel_name }}{% if item.reason %} · <em>{{ item.reason }}</em>{% endif %}</span>
+        </span>
+        <span class="views">{% if item.views != None %}{{ item.views|compact }}{% else %}—{% endif %}<small>views</small></span>
+      </button>
+      {% if workspace and item.channel_name %}
+      <details class="tune">
+        <summary aria-label="Adjust recommendations for {{ item.channel_name }}" title="Adjust recommendations">⋯</summary>
+        <form action="{% url 'channel-feedback' %}" method="post">
+          {% csrf_token %}<input type="hidden" name="market" value="{{ market }}">
+          <input type="hidden" name="channel" value="{{ item.channel_name }}">
+          <b>{{ item.channel_name }}</b>
+          {% if item.preferred %}<button name="action" value="remove">Remove priority</button>{% else %}<button name="action" value="prefer">Prioritize channel</button>{% endif %}
+          <button name="action" value="hide">Hide from For you</button>
+        </form>
+      </details>
+      {% endif %}
+    </div>
+    {% empty %}
+      {% if feed.id == "shorts" %}<p class="no-trends">No titles tagged #Shorts in this selection. <a href="{% url 'creators' %}#shorts">Check a Studio CSV →</a></p>
+      {% else %}<p class="no-trends">No channels to show. <a href="{% url 'preferences' %}">Review hidden channels →</a></p>{% endif %}
+    {% endfor %}
+    {% if feed.topics and feed.id != "personal" %}
+    <div class="title-topics"><small>In titles</small>{% for word,n in feed.topics %}
+      <button type="button" data-topic="{{ word }}">{{ word }} <b>{{ n }}</b></button>{% endfor %}
+    </div>
+    {% endif %}
+    {% if feed.id == "personal" and signal %}
+    <a class="topic-link" href="{% url 'research' %}?question={{ signal.question|urlencode }}">{{ signal.action }} · {{ signal.topic.keyword|truncatechars:32 }} →</a>
+    {% endif %}
+  </section>
+  {% endfor %}
+  <div id="leaders">
+    {% for feed in feeds %}
+    <section class="channel-leaders" id="bars-{{ feed.id }}" data-scope="{{ feed.chart_ids|join:',' }}" data-label="{{ feed.label }}{% if feed.since %} · matched videos{% endif %}" {% if not forloop.first %}hidden{% endif %}>
+      {% if feed.channels %}
+      <h2>{% if feed.since %}Channel view changes{% else %}Top channels{% endif %}</h2>
+      <p class="feed-note">{% if feed.since %}Since {{ feed.since|date:"d M · H:i T" }} · {{ feed.matched }} matched video{{ feed.matched|pluralize }}{% else %}Total views across {{ feed.count }} video{{ feed.count|pluralize }}{% endif %}</p>
+      {% for channel in feed.channels %}
+      <button class="trend-channel" type="button" data-channel="{{ channel.name }}" title="Analyze {{ channel.name }}">
+        <span dir="auto">{{ channel.name }}</span>
+        <strong {% if channel.down %}class="loss"{% endif %}>{% if channel.down %}−{% elif channel.up %}+{% endif %}{{ channel.value|compact }}</strong>
+        <span class="track"><i style="width:{{ channel.width }}%"></i></span>
+      </button>
+      {% endfor %}
+      {% endif %}
+    </section>
+    {% endfor %}
+    {% include "studio/start.html" %}
+  </div>
+</div>

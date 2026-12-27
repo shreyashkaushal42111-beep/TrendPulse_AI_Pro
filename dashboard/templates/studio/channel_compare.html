@@ -11,7 +11,7 @@
     <button id="cx-edit" type="button" aria-controls="cx-start" aria-expanded="true" hidden>Change channels</button>
   </div>
   <div id="cx-start" class="cx-start source-panel">
-    <p class="intro-line">Compare 2–5 channels to see who leads on views, likes and comments.</p>
+    <p class="intro-line">Compare 2–5 channels from India or anywhere in the world.</p>
     <div class="source-tabs" role="group" aria-label="Comparison source">
       <button id="cx-public" type="button">YouTube</button>
       <button id="cx-archive" type="button">India archive</button>
@@ -29,6 +29,7 @@
         <button id="cx-add" type="submit">Compare →</button>
       </div>
       {% include "studio/channel_picker.html" %}
+      {% include "studio/channel_browser.html" %}
     </form>
     <div id="cx-picker" hidden>
       <select id="cx-select" aria-label="Recorded channel"></select>

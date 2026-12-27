@@ -1,5 +1,3 @@
-{% extends "studio/base.html" %}{% load humanize_studio %}{% block title %}YouTube trends in India · TrendPulse AI Pro{% endblock %}{% block content %}
+{% extends "studio/base.html" %}{% load humanize_studio %}{% block title %}YouTube trends and channel analytics · TrendPulse AI Pro{% endblock %}{% block content %}
 {% include "studio/pulse.html" %}
-{% if workspace %}{% include "studio/personal.html" %}{% endif %}
-{% if brief %}<a class="rowlink" href="{% url 'brief' brief.pk %}"><small>Continue your research</small><b>{{ brief.question|truncatechars:85 }} ↗</b></a>{% endif %}
 {% if user.is_staff %}<form action="{% url 'refresh' %}" method="post">{% csrf_token %}<button>Refresh from YouTube</button></form>{% endif %}{% endblock %}

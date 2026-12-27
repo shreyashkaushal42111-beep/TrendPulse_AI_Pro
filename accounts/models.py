@@ -2,10 +2,14 @@ from django.conf import settings
 from django.db import models
 
 class Workspace(models.Model):
-    ROLES = [(x,x) for x in ("Creator","Marketer","Brand","Agency","Social media manager","Researcher")]
+    ROLES = [(x,x) for x in ("General","Student","Teacher","Creator","Entrepreneur","Marketer",
+                              "Brand","Agency","Social media manager","Researcher")]
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
-    role = models.CharField(max_length=32, choices=ROLES, default="Creator")
+    role = models.CharField(max_length=32, choices=ROLES, default="General")
     interests = models.CharField(max_length=200, blank=True)
+    home_market = models.CharField(max_length=16, blank=True, null=True)
+    # Nullable for compatibility with earlier app versions during a rolling release.
+    channel_preferences = models.JSONField(blank=True, null=True)
     watchlist = models.ManyToManyField("api.Trend", blank=True)
 
 class ResearchBrief(models.Model):

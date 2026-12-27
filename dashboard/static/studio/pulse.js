@@ -112,13 +112,15 @@ function measure(rows,key) {
         const views=measure(valid,"views");
         return views?100*(measure(valid,"likes")+measure(valid,"comments_count"))/views:null;
     }
+    if (rows.length && !rows.some(r=>Number.isFinite(r[key]))) return null;
     return rows.reduce((sum,r)=>sum+(Number.isFinite(r[key])?r[key]:0),0);
 }
 function selectRows(all,s,skip="") {
     const q=(s.q||"").trim().toLowerCase();
     return all.filter(r=>{
         const d=dateOf(r);
-        return (!q || (r.title+" "+r.channel_name).toLowerCase().includes(q)) &&
+        return (!s.scope || s.scope.ids.has(r.pk)) &&
+            (!q || (r.title+" "+r.channel_name).toLowerCase().includes(q)) &&
             (skip==="channel" || !s.channel || r.channel_name===s.channel) &&
             (!s.from || d>=s.from) && (!s.to || (d && d<=s.to)) &&
             (skip==="bucket" || !s.bucket || (d>=s.bucket.start && d<=s.bucket.end)) &&
@@ -181,9 +183,34 @@ function dashboard() {
     const dates=all.map(dateOf).filter(Boolean).sort();
     const query=el("pquery"), channel=el("pchannel"), metric=el("pmetric"), period=el("pperiod");
     const jump=el("pjump"), channelURL=jump.href, changes=el("pevidence").href, brief=el("pbrief").href;
+    const root=el("pulse"),sourceName=root.dataset.source || "India archive";
+    el("toggle-report").onclick=()=>{
+        const simple=root.classList.toggle("simple");
+        el("toggle-report").setAttribute("aria-expanded",String(!simple));
+        el("toggle-report").textContent=simple?"Full dashboard":"Back to trends";
+        if (simple) {
+            choosePage("summary");
+        }
+        el("trends").scrollIntoView({block:"start"});
+    };
     const names=[...new Set(all.map(r=>r.channel_name).filter(Boolean))].sort();
     names.forEach(c=>channel.add(new Option(c,c)));
-    const empty={q:"",channel:"",period:"0",from:"",to:"",word:"",capture:null,range:null,bucket:null,video:null};
+    const empty={q:"",channel:"",period:"0",from:"",to:"",word:"",capture:null,range:null,bucket:null,video:null,scope:null};
+    for (const item of document.querySelectorAll("#landing :is([data-channel],[data-video],[data-topic])")) {
+        item.onclick=()=>{
+            const selection=item.dataset.channel?{channel:item.dataset.channel}:
+                item.dataset.topic?{word:item.dataset.topic}:{video:Number(item.dataset.video)};
+            const data=item.closest("[data-scope]").dataset;
+            const ids=new Set(data.scope.split(",").map(Number));
+            const scope=!selection.video && ids.size<all.length?{ids,label:data.label}:null;
+            termKey=selection.word||"";
+            highlighted=null;
+            update({...empty,...selection,scope});
+            choosePage("summary");
+            el("toggle-report").click();
+            el("toggle-report").focus({preventScroll:true});
+        };
+    }
     let s={...empty}, page="summary", key="views", rows=[], pageIndex=0, sortKey="views", desc=true;
     let termKey="", highlighted=null, exportBusy=false;
     const prev=[], perPage=12;
@@ -221,6 +248,7 @@ function dashboard() {
     }
     function tags() {
         const list=[];
+        if (s.scope) list.push([s.scope.label,{scope:null}]);
         if (s.q) list.push(["Search “"+s.q+"”",{q:""}]);
         if (s.channel) list.push([s.channel,{channel:""}]);
         if (s.from||s.to) list.push([(s.from||"Start")+" – "+(s.to||"Latest"),{period:"0",from:"",to:""}]);
@@ -239,7 +267,7 @@ function dashboard() {
         el("pempty").hidden=!!rows.length || page==="topics";
     }
     for (const b of el("ppages").children) b.onclick=()=>choosePage(b.dataset.page);
-    el("pshowall").onclick=()=>{choosePage("table");el("ppages").scrollIntoView({block:"start"});};
+    el("pshowall").onclick=()=>{if(root.classList.contains("simple")) el("toggle-report").click();choosePage("table");el("ppages").scrollIntoView({block:"start"});};
     query.oninput=()=>update({q:query.value},!s.q || !query.value);
     channel.onchange=()=>update({channel:channel.value});
     period.onchange=()=>{
@@ -291,7 +319,12 @@ function dashboard() {
                 note=count+(count===1?" channel":" channels");
             }
             else if (field==="rate") note="Interactions per 100 views";
-            else note=rows.length?shortNum.format(Math.round(n/rows.length))+" per video":"No videos";
+            else {
+                const counted=rows.filter(row=>Number.isFinite(row[field])).length;
+                note=!rows.length?"No videos":counted<rows.length?counted+" of "+rows.length+" measured":
+                    shortNum.format(Math.round(n/counted))+" per video";
+                if (counted<rows.length) b.title+=" · "+note;
+            }
             b.append(label,total,node("small",note));
             return b;
         }));
@@ -423,12 +456,13 @@ function dashboard() {
             d=>d.row.pk===s.video,d=>selectVideo(d.row),field);
         const insight=el("pinsight");
         insight.replaceChildren(...insightText(rows,key).map(t=>node("p",t)));
-        const unusual=anomaly(rows);
+        const complete=rows.filter(r=>[r.views,r.likes,r.comments_count].every(Number.isFinite));
+        const unusual=anomaly(complete);
         if (unusual) {
             const action=button("See the standout video →",()=>selectVideo(unusual.row),"plink");
             action.title=unusual.row.title;
             const feature=unusual.feature==="comments"?"comments_count":unusual.feature;
-            const values=rows.map(r=>r[feature]).sort((a,b)=>a-b);
+            const values=complete.map(r=>r[feature]).sort((a,b)=>a-b);
             const middle=Math.floor(values.length/2);
             const median=(values[middle]+values[Math.floor((values.length-1)/2)])/2;
             const channelName=unusual.row.channel_name;
@@ -560,8 +594,11 @@ function dashboard() {
         rows=ranked(selectRows(all,s),key==="videos"?"views":key);
         query.value=s.q;channel.value=s.channel;metric.value=key;period.value=s.period;
         el("pdates").hidden=s.period!=="custom";el("pfrom").value=s.from;el("pto").value=s.to;
-        jump.href=channel.value?channelURL+"?"+new URLSearchParams({channel:channel.value}):channelURL;
-        el("pjump-label").textContent=channel.value?"View channel":"Channel analytics";
+        const selected=channel.value && all.find(row=>row.channel_name===channel.value);
+        jump.href=selected?.channel_id?channelURL+"#lookup="+selected.channel_id:
+            channel.value?channelURL+"?"+new URLSearchParams({channel:channel.value}):
+            root.dataset.market?channelURL+"#countries="+encodeURIComponent(root.dataset.market):channelURL;
+        el("pjump-label").textContent=channel.value?"View channel":root.dataset.market?"Browse channels":"Channel analytics";
         el("pscope").textContent=(rows.length===all.length ? all.length+" recent" : rows.length+" of "+all.length)+(all.length===1?" video":" videos");
         el("ptags").replaceChildren(...tags().map(([text,removal])=>{
             const b=button(text+"  ×",()=>update({video:s.video,...removal}));
@@ -569,12 +606,13 @@ function dashboard() {
             return b;
         }));
         el("pundo").hidden=!prev.length;
+        root.classList.toggle("has-channel",!!channel.value);
         el("pstatus").textContent="";
         el("pexport").disabled=!rows.length;
         el("ppdf").disabled=exportBusy||!rows.length;
         kpis();choosePage(page);drawTimeline();reach();leaders();table();
         window.TrendChat?.update({
-            source:all,name:s.channel||"YouTube India",overview:true,dataset:"Selected videos",
+            source:all,name:s.channel||"YouTube "+sourceName,overview:true,dataset:"Selected videos",
             filters:[s,key],focus:s.video?rows[0]:null,
             focusRow(row){update({video:row?.pk||null});},
             metric:key==="comments_count"?"comments":key==="videos"?"views":key,
@@ -589,7 +627,7 @@ function dashboard() {
     }
     el("pexport").onclick=()=>{
         const keys=["title","channel_name","upload_date","views","likes","comments_count","url"];
-        const csv=[keys.join(","),...rows.map(r=>keys.map(k=>csvCell(k==="url"?location.origin+r.url:r[k])).join(","))];
+        const csv=[keys.join(","),...rows.map(r=>keys.map(k=>csvCell(k==="url"?new URL(r.url,location.origin).href:r[k])).join(","))];
         download("\uFEFF"+csv.join("\r\n"),"text/csv;charset=utf-8","selection.csv");
     };
     el("ppdf").onclick=async()=>{
@@ -600,13 +638,13 @@ function dashboard() {
         el("pstatus").textContent="Preparing your report…";
         try {
             const bytes=await PulseReport.create({
-                key,metric:measures[key],updated:el("pupdated")?.textContent||"",
+                key,region:sourceName,coverage:root.dataset.coverage,metric:measures[key],updated:el("pupdated")?.textContent||"",
                 filters:tags().map(t=>t[0]),stats:Object.keys(measures).map(k=>[measures[k],show(measure(rows,k),k)]),
                 timeline:timeline(rows,key),channels:channelValues(rows,key).slice(0,6),
                 insights:insightText(rows,key),videos:rows.slice(0,8)
             },el("ppdf").dataset.library);
             if (start!==rows) {el("pstatus").textContent="Selection changed. Download again to use the latest filters.";return;}
-            download(bytes,"application/pdf","India-report.pdf");
+            download(bytes,"application/pdf",(root.dataset.market||"India")+"-report.pdf");
             el("pstatus").textContent="";
         } catch {el("pstatus").textContent="The report could not be created. Try again or download the CSV.";}
         finally {exportBusy=false;el("ppdf").disabled=!rows.length;}

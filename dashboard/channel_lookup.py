@@ -281,6 +281,7 @@ def channel_data(selector):
         "publicChannel": {
             "url": "https://www.youtube.com/channel/" + channel["id"],
             "thumbnail": _photo(profile),
+            "country": profile.get("country", ""),
             "handle": handle,
             "created": profile.get("publishedAt", "")[:10],
             "description": profile.get("description", "")[:1000],

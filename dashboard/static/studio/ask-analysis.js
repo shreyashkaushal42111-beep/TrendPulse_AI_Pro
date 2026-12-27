@@ -132,7 +132,7 @@ const AskAnalysis = ((data,language) => {
         };
         if (op==="identity" || op==="created" || op==="profile") {
             const channels=overview?unique(rows.map(r=>r.channel_name)):null;
-            if (channels?.length>1) return finish("You’re exploring "+channels.length+" channels in the India archive. Choose a channel to narrow this conversation.");
+            if (channels?.length>1) return finish("You’re exploring "+channels.length+" channels in this selection. Choose a channel to narrow this conversation.");
             if (op==="created" && !publicChannel?.created)
                 return problem("The channel creation date is unavailable here. Try a public @handle lookup. The oldest visible video alone cannot establish the channel start date.");
             if (!publicChannel) return finish("You’re viewing "+(channels?.[0]||context.name)+" · "+rows.length+" "+unit(rows.length)+

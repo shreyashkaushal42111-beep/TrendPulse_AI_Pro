@@ -20,6 +20,21 @@ test("Channel, publication, chart, search and title selections intersect without
     assert.deepEqual([9999,10000,100000,1000000].map(views=>rangeOf({views})),[0,1,2,3]);
 });
 
+test("home chart selections preserve the exact list while switching channels and topics",()=>{
+    const scope={ids:new Set([7,9])};
+    assert.deepEqual(selectRows(data,{scope,channel:"Alpha"}),[data[0]]);
+    assert.deepEqual(selectRows(data,{scope,channel:"Alpha"},"channel"),[data[0],data[2]]);
+    assert.deepEqual(selectRows(data,{scope,word:"city"}),[data[0]]);
+});
+
+test("country charts distinguish hidden counters from reported zero",()=>{
+    const withheld={...data[0],likes:null,comments_count:null};
+    assert.equal(measure([withheld],"likes"),null);
+    assert.equal(measure([{...withheld,likes:0}],"likes"),0);
+    assert.equal(measure([withheld,data[0]],"likes"),data[0].likes);
+    assert.equal(measure([withheld],"rate"),null);
+});
+
 test("Historical points match archived video IDs even when titles have changed",()=>{
     const state={word:"travel",capture:{ids:[9,19]}};
     assert.deepEqual(selectRows(data,state),[data[2]]);

@@ -158,6 +158,53 @@ const ChannelPicker=(()=>{
         }
         return {attach,reset};
     }
+    function bindCountries(form,inputs,pick,alreadyAdded,valuesFor) {
+        const browser=form.querySelector(".country-browser");
+        if (!browser) return;
+        const select=browser.querySelector("select"), list=browser.querySelector(".market-list");
+        const status=browser.querySelector(".market-status");
+        let revision=0;
+        async function load() {
+            const market=select.value, current=++revision;
+            browser.querySelector("a").href="/?market="+encodeURIComponent(market)+"#trends";
+            status.textContent="Loading popular channels…";
+            list.replaceChildren();
+            try {
+                const response=await fetch(browser.dataset.feed+"?market="+encodeURIComponent(market),{mode:"same-origin"});
+                const data=await response.json();
+                if (revision!==current) return;
+                if (!response.ok) {status.textContent=data.error;return;}
+                const summary="Popular in "+data.coverage+". "+(data.partial?"Some charts are unavailable. ":"");
+                status.textContent=summary+"Choose a channel to continue.";
+                for (const channel of data.items) {
+                    const row=button("","market-choice",()=>{
+                        const visible=inputs.filter(input=>!input.closest("[hidden]"));
+                        const target=inputs.length===1?inputs[0]:visible.find(input=>!input.value.trim());
+                        if (!target) {status.textContent="Clear one of the channel fields first.";return;}
+                        if (alreadyAdded(channelURL(channel.id)) || inputs.length>1 && visible.some(input=>valuesFor(input)?.includes(channel.id))) {
+                            status.textContent="This channel is already selected.";
+                            return;
+                        }
+                        status.textContent=summary+"Selected "+channel.name+".";
+                        pick(target,channel,"");
+                    });
+                    const cover=node("img");
+                    cover.alt="";
+                    cover.loading="lazy";
+                    cover.referrerPolicy="no-referrer";
+                    cover.onerror=()=>cover.remove();
+                    cover.src="https://i.ytimg.com/vi/"+channel.videos[0].id+"/mqdefault.jpg";
+                    row.title=channel.videos.map(v=>v.title).join("\n");
+                    row.append(cover,node("strong",channel.name));
+                    list.append(row);
+                }
+            } catch {
+                if (revision===current) status.textContent="Could not load this chart. Try another country or search by name.";
+            }
+        }
+        browser.ontoggle=()=>{if (browser.open && !list.children.length) load();};
+        select.onchange=load;
+    }
     function mount(form,inputs,{onPick,onEdit,recorded,alreadyAdded=()=>false}) {
         const panel=form.querySelector(".cp-panel"),status=panel.querySelector(".cp-status");
         const list=panel.querySelector("[role=listbox]"),archive=panel.querySelector(".cp-recorded");
@@ -179,6 +226,8 @@ const ChannelPicker=(()=>{
             index=-1;
             currentQuery="";
             panel.hidden=true;
+            origin.hidden=true;
+            origin.onchange=null;
             list.replaceChildren();
             choices=[];
         }
@@ -211,7 +260,15 @@ const ChannelPicker=(()=>{
             active.setAttribute("aria-activedescendant",choice.id);
             choice.scrollIntoView({block:"nearest"});
         }
-        function render(input,items,recordedName) {
+        const origin=panel.querySelector(".cp-origin");
+        bindCountries(form,inputs,pick,alreadyAdded,values);
+        function render(input,items,recordedName,filtering=false) {
+            if (!filtering) {
+                origin.value="";
+                origin.hidden=!items.some(c=>c.country);
+                origin.onchange=()=>render(input,items,recordedName,true);
+            }
+            if (origin.value) items=items.filter(c=>c.country && (origin.value==="IN"?c.country==="IN":c.country!=="IN"));
             previews.reset();
             list.replaceChildren();
             choices=[];
@@ -221,6 +278,7 @@ const ChannelPicker=(()=>{
                 "No YouTube channels found. Try a shorter name or a different spelling.";
             if (recordedName) status.textContent=items.length?
                 "YouTube · Channels behind the recorded uploads":"No public profiles available for those uploads.";
+            if (origin.value) status.textContent=items.length?"By listed channel country":"No matches with this country in these results.";
             items.forEach((c,i)=>{
                 const line=node("div","","cp-row");
                 line.setAttribute("role","presentation");

@@ -1,0 +1,11 @@
+<details class="country-browser" data-feed="{% url 'market-channels' %}">
+  <summary>Browse channels by country</summary>
+  <div class="market-options">
+    <select aria-label="Browse channels popular in">
+      {% for code,name in markets.items %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+    </select>
+    <a href="/?market=international#trends">View charts →</a>
+  </div>
+  <div class="market-status" role="status"></div>
+  <div class="market-list"></div>
+</details>

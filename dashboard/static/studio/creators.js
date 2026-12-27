@@ -37,6 +37,7 @@
         get("fetch").disabled=false;
         get("feedback").textContent="";
         source=next;
+        get("shorts-note").hidden=true;
         const archive = source===original;
         const jump=get("compare");
         if (jump) {
@@ -69,6 +70,9 @@
         };
         fillFormats();
         get("earn-links").hidden=local;
+        const planner=new URL(get("plan-shorts").href);
+        planner.search=local?"":new URLSearchParams({channel:source.publicChannel?.handle||source.name});
+        get("plan-shorts").href=planner.href;
         get("shorts-link").hidden=!source.publicChannel;
         if (source.publicChannel) get("shorts-link").href=source.publicChannel.url+"/shorts";
         EarningsUI.start(source,render,()=>{
@@ -108,7 +112,9 @@
         }
         const link=create("a",(info.handle||"YouTube")+" ↗");
         link.href=info.url;
-        box.append(link,create("strong","Channel totals"));
+        box.append(link);
+        if (info.country) box.append(create("span","Country · "+info.country));
+        box.append(create("strong","Channel totals"));
         for(const [k,n] of [["subscribers",info.subscribers],["views",info.views],["public videos",info.videos]]) {
             const span=create("span",fmt(n,k,true)+" "+k);
             span.title=fmt(n,k)+" "+k;
@@ -692,6 +698,14 @@
             const data=importCSV(await file.text());
             if (ticket!==lookupId) return;
             useSource({...data,name:file.name});
+            if (location.hash==="#shorts") {
+                if (data.rows.some(row=>row.format==="Shorts")) {
+                    get("format").value="Shorts";
+                    get("format").onchange();
+                } else {
+                    get("shorts-note").hidden=false;
+                }
+            }
         } catch (error) {
             get("upload-error").textContent=error.message;
         }
@@ -716,12 +730,35 @@
         setTimeout(()=>URL.revokeObjectURL(a.href),1000);
     };
     useSource(original);
-    function openCalculator() {
-        if (location.hash!=="#earnings") return;
+    function openTool() {
+        const hash=location.hash;
+        if (hash.startsWith("#lookup=")) {
+            const id=new URLSearchParams(hash.slice(1)).get("lookup");
+            if (!id || id.length>300 || ChannelPicker.directList(id)?.length!==1) return;
+            if (get("start").hidden) get("back").click();
+            get("public").click();
+            channelPicker.clear();
+            handle.value=id;
+            get("fetch").textContent="Analyze channel →";
+            // Only follow on-site dashboard selections automatically.
+            if (document.referrer && new URL(document.referrer).origin===location.origin) lookup.requestSubmit();
+            return;
+        }
+        const market=new URLSearchParams(hash.slice(1)).get("countries");
+        const mode=market!==null?"public":{"#earnings":"manual","#csv":"csv","#shorts":"csv"}[hash];
+        if (!mode) return;
         if (get("start").hidden) get("back").click();
-        get("manual").click();
-        get("manual").focus();
+        get(mode).click();
+        get(mode).focus();
+        if (market!==null) {
+            const browser=document.querySelector(".country-browser"),select=browser.querySelector("select");
+            if (market && Array.from(select.options).some(o=>o.value===market)) {
+                select.value=market;
+                if (browser.open) select.onchange();
+            }
+            browser.open=true;
+        }
     }
-    window.addEventListener("hashchange",openCalculator);
-    openCalculator();
+    window.addEventListener("hashchange",openTool);
+    openTool();
 })();

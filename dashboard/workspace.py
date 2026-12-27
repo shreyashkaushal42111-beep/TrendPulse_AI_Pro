@@ -4,6 +4,7 @@ from django.contrib.auth.views import redirect_to_login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.http import Http404
+from django.http import HttpResponseBadRequest
 from django.db import transaction
 from django.db.models import Count, Max, Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -20,6 +21,8 @@ from accounts.models import Workspace, ResearchBrief
 from api.models import CollectionSnapshot, Trend, YouTubePost
 from api.collection_signals import title_terms
 from dashboard.pulse import keyword_history
+from dashboard.markets import MARKETS, chart
+from dashboard.home import home_feeds
 from api.trend_service import determine_lifecycle, update_trends_and_history
 from dashboard.compare_brief import ComparisonForm
 from dashboard.growth import GrowthInputError, brief_inputs
@@ -29,10 +32,13 @@ from dashboard.history_chart import history_context
 from ml.forecast import forecast
 
 class Preferences(forms.ModelForm):
+    home_market = forms.ChoiceField(label="Default chart", required=False,
+                                   choices=[("", "India archive"), *MARKETS.items()])
+
     class Meta:
         model = Workspace
-        fields = ("role","interests")
-        help_texts = {"interests":"Separate keywords with commas."}
+        fields = ("role","interests","home_market")
+        help_texts = {"interests":"Separate topics or channel names with commas. For example, technology, cricket."}
 
 def profile(request):
     return Workspace.objects.get_or_create(user=request.user)[0] if request.user.is_authenticated else None
@@ -48,9 +54,14 @@ def page(request,section="overview"):
     if request.method == "POST" and section == "overview":
         return refresh(request)
     if section == "overview":
-        summary = YouTubePost.objects.aggregate(count=Count("pk"), latest=Max("collected_date"))
-        brief = ResearchBrief.objects.filter(user=request.user).first() if request.user.is_authenticated else None
         workspace = profile(request)
+        context = {"section": section, "markets": MARKETS, "workspace": workspace}
+        market = request.GET.get("market", workspace.home_market if workspace else "")
+        if market in MARKETS:
+            data = chart(market)
+            return render(request, "studio/home.html", {**context, **data,
+                **home_feeds(data["archive"], workspace, market=market)})
+        summary = YouTubePost.objects.aggregate(count=Count("pk"), latest=Max("collected_date"))
         # Bound browser-side similarity work and expose only public fields.
         archive = list(YouTubePost.objects.order_by("-collected_date", "-pk").values(
             "pk", "video_id", "title", "channel_name", "views", "likes", "comments_count", "upload_date"
@@ -60,10 +71,10 @@ def page(request,section="overview"):
             if row["upload_date"]:
                 row["upload_date"] = timezone.localtime(row["upload_date"]).isoformat()
             row["words"] = sorted(title_terms(row["title"]))
-        return render(request, "studio/home.html", {"section": section, "summary": summary, "brief": brief,
-            "archive": archive,
-            "pulse_history": keyword_history(archive),
-            "workspace": workspace, "signal": personal_signal(workspace) if workspace else None})
+        return render(request, "studio/home.html", {**context, "summary": summary, "archive": archive,
+            "signal": personal_signal(workspace) if workspace else None,
+            **home_feeds(archive, workspace),
+            "market_name": "India archive", "pulse_history": keyword_history(archive)})
     query = request.GET.get("q","").strip()[:120]
     stages = ["Emerging","Rising","Stable","Peak","Declining","Unobserved"]
     mode = "videos" if section == "discover" and request.GET.get("view") == "videos" else "topics"
@@ -171,7 +182,32 @@ def preferences(request):
     if request.method=="POST" and form.is_valid():
         form.save()
         return redirect("dashboard")
-    return render(request,"studio/form.html",{"title":"Workspace preferences","form":form,"button":"Save preferences"})
+    return render(request,"studio/form.html",{"title":"Customize your dashboard","form":form,
+        "feedback": list((form.instance.channel_preferences or {}).items()),"button":"Save preferences"})
+
+@never_cache
+@login_required
+@require_POST
+@transaction.atomic
+def channel_feedback(request):
+    action = request.POST.get("action")
+    name = request.POST.get("channel", "").strip()
+    if action not in ("prefer", "hide", "remove") or not 1 <= len(name) <= 300:
+        return HttpResponseBadRequest("Choose a channel and a feedback option.")
+    workspace, _ = Workspace.objects.select_for_update().get_or_create(user=request.user)
+    choices = workspace.channel_preferences or {}
+    choices.pop(name, None)
+    if action != "remove":
+        choices[name] = action
+    if len(choices) > 100:
+        messages.info(request, "Remove a channel in Preferences before adding another.")
+        return redirect("preferences")
+    workspace.channel_preferences = choices
+    workspace.save(update_fields=["channel_preferences"])
+    if request.POST.get("from") == "preferences":
+        return redirect("preferences")
+    market = request.POST.get("market")
+    return redirect(reverse("dashboard") + "?market=" + (market if market in MARKETS else "") + "#personal")
 
 def run_research(request,question,snapshot_id=None,parent=None,*,growth_data=None,growth_video=None,compare_spec=None):
     from ml.research import agent
@@ -322,12 +358,13 @@ def preferences_api(request):
     if request.method == "PATCH":
         if not hasattr(request.data, "get"):
             return Response({"error":"Send an object."}, status=400)
-        data = {"role":request.data.get("role",workspace.role),"interests":request.data.get("interests",workspace.interests)}
+        data = {"role":request.data.get("role",workspace.role),"interests":request.data.get("interests",workspace.interests),
+                  "home_market":request.data.get("home_market",workspace.home_market)}
         form = Preferences(data,instance=workspace)
         if not form.is_valid():
             return Response(form.errors,status=400)
         workspace = form.save()
-    return Response({"role":workspace.role,"interests":workspace.interests})
+    return Response({"role":workspace.role,"interests":workspace.interests,"home_market":workspace.home_market or ""})
 
 @never_cache
 @api_view(["GET","PUT","DELETE"])

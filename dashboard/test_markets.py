@@ -1,0 +1,76 @@
+from unittest.mock import patch
+
+from django.core.cache import cache
+from django.test import TestCase
+from django.urls import reverse
+
+from api.models import YouTubePost, CollectionSnapshot
+from .markets import chart, INTERNATIONAL
+
+
+def video(n, channel="A"):
+    return {
+        "id": str(n).zfill(11),
+        "snippet": {
+            "title": "New music " + str(n), "channelTitle": "Music",
+            "channelId": "UC" + channel*22, "publishedAt": "2026-10-01T01:00:00Z"
+        },
+        "statistics": {"viewCount": "1024", "likeCount": "0"},
+    }
+
+
+@patch.dict("os.environ", {"YOUTUBE_API_KEY": "chart-test-only"})
+class MarketTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.addCleanup(cache.clear)
+
+    @patch("dashboard.markets._items")
+    def test_charts_do_not_mix_with_archive_or_double_count(self, items):
+        items.side_effect = lambda resource, **kw: [video(1), video(2, "B")] if kw["regionCode"]=="US" else [video(1)]
+        result = chart("international")
+        self.assertEqual(result["summary"]["count"], 2)
+        self.assertEqual(items.call_count, len(INTERNATIONAL))
+        self.assertEqual({c.kwargs["regionCode"] for c in items.call_args_list}, set(INTERNATIONAL))
+        first, other = result["archive"]
+        self.assertNotEqual(first["channel_name"], other["channel_name"])
+        self.assertIsNone(first["comments_count"])
+        self.assertEqual(first["likes"], 0)
+        page = self.client.get("/?market=US")
+        self.assertContains(page, "Popular in United States")
+        self.assertEqual(page.context["pulse_history"], [])
+        self.assertEqual(items.call_count, len(INTERNATIONAL))
+        self.assertFalse(YouTubePost.objects.exists())
+        self.assertFalse(CollectionSnapshot.objects.exists())
+
+    @patch("dashboard.markets._items")
+    def test_browser_uses_ids_and_reuses_chart(self, items):
+        items.return_value = [video(1), video(2), video(3), video(4)]
+        feed = self.client.get(reverse("market-channels"), {"market":"IN"}).json()
+        self.assertEqual(len(feed["items"]), 1)
+        self.assertEqual(len(feed["items"][0]["videos"]), 3)
+        self.assertEqual(feed["items"][0]["id"], "UC"+"A"*22)
+        self.assertEqual(items.call_args.kwargs["regionCode"], "IN")
+        self.assertEqual(self.client.get("/channels/popular/?market=BAD").status_code, 400)
+        self.assertEqual(items.call_count, 1)
+
+    @patch("dashboard.markets._items")
+    def test_partial_and_missing_results_are_explicit(self, items):
+        def load(resource, **params):
+            if params["regionCode"]=="JP":
+                return [video(1)]
+            raise OSError("unavailable")
+        items.side_effect = load
+        page = self.client.get("/?market=international")
+        self.assertContains(page, "Some charts are unavailable")
+        self.assertEqual(page.context["coverage"], "Japan")
+        self.assertContains(self.client.get("/?market=GB"), "This chart is unavailable")
+        self.assertEqual(self.client.get("/channels/popular/?market=GB").status_code, 503)
+
+    def test_simple_home_and_planner(self):
+        home = self.client.get("/")
+        self.assertContains(home, 'id="home-query"')
+        self.assertContains(home, 'href="/shorts/"')
+        self.assertContains(home, 'class="simple"')
+        self.assertContains(self.client.get("/shorts/"), "Shorts planner")
+        self.assertContains(self.client.get("/channels/compare/"), "Browse channels by country")

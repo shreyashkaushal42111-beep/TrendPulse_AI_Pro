@@ -6,7 +6,7 @@ const PulseReport=(()=>{
     async function create(s,url) {
         const lib=await ChannelReport.library(url);
         const pdf=await lib.PDFDocument.create();
-        pdf.setTitle("TrendPulse · YouTube India performance");
+        pdf.setTitle("TrendPulse · YouTube "+(s.region||"India")+" performance");
         const fonts=[lib.StandardFonts.Helvetica,lib.StandardFonts.HelveticaBold];
         const [regular,bold]=await Promise.all(fonts.map(f=>pdf.embedFont(f)));
         const {page,images}=ChannelReport.writer(pdf,lib,regular,bold,()=>document.createElement("canvas"));
@@ -14,7 +14,7 @@ const PulseReport=(()=>{
         const ink="#1C2340", muted="#53607C", purple="#6241BF", green="#117C70", pale="#F2F4FB", white="#FFFFFF";
         box(0,0,700,93,ink);
         box(0,0,6,93,"#AC94FF");
-        text("TRENDPULSE   /   YOUTUBE INDIA",30,29,10,"#9BF1DC",true);
+        text("TRENDPULSE   /   YOUTUBE "+(s.region||"India").toUpperCase(),30,29,10,"#9BF1DC",true);
         text(s.updated,670,29,10,white,false,300,true);
         text("Performance dashboard",30,68,26,white,true);
         text("Selected measure   /   "+s.metric,670,66,11,"#DED6FF",true,285,true);
@@ -65,8 +65,8 @@ const PulseReport=(()=>{
             columns.forEach(([,x,w],j)=>text(values[j],x,y,9,ink,j===0,w,j>=2));
             line(30,y+11,670,y+11);
         });
-        text("Metrics are recorded totals grouped by publish date in India. Interaction rate is (likes + comments) / views.",30,845,9,muted,false,640);
-        text("Use the CSV for the complete filtered video list.",30,861,9,muted);
+        text("Metrics are recorded totals grouped by publish date (IST). Interaction rate is (likes + comments) / views.",30,845,9,muted,false,640);
+        text(s.coverage?"Charts · "+s.coverage+". Counts are global.":"Use the CSV for the complete filtered video list.",30,861,9,muted);
         text("TrendPulse AI Pro    /    1",670,875,9,purple,true,180,true);
         await Promise.all(images);
         return pdf.save();

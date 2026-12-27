@@ -1,0 +1,18 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'studio/channel-picker.css' %}">
+<link rel="stylesheet" href="{% static 'studio/start.css' %}">
+<section id="start-search" aria-label="YouTube channel search">
+  <form id="home-lookup" action="{% url 'creators' %}" data-search="{% url 'creator-search' %}" autocomplete="off">
+    {% csrf_token %}
+    <h2><label for="home-query">Find a channel{% include "studio/required_mark.html" %}</label></h2>
+    <div class="home-line">
+      <div class="input-stack">
+        <input type="search" id="home-query" placeholder="Name, @handle or channel link" maxlength="300" required data-missing="Enter a channel name, @handle or link." spellcheck="false">
+      </div>
+      <button type="submit" aria-label="Search YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg></button>
+    </div>
+    {% include "studio/channel_picker.html" %}
+  </form>
+</section>
+<script defer src="{% static 'studio/channel-picker.js' %}"></script>
+<script defer src="{% static 'studio/start.js' %}"></script>

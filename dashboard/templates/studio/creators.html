@@ -23,7 +23,7 @@
     </div>
   </div>
   <div id="cr-start" class="source-panel">
-    <p class="intro-line">See which videos get the most views, when a channel posts and how viewers respond.</p>
+    <p class="intro-line">Search YouTube worldwide or browse channels popular in a country.</p>
     <div class="source-tabs" role="group" aria-label="Channel source">
       <button id="cr-public" type="button" aria-pressed="true">YouTube</button>
       <button id="cr-archive" type="button" aria-pressed="false">India archive</button>
@@ -37,8 +37,9 @@
         <div class="input-stack"><input id="cr-handle" type="text" name="creator" placeholder="Channel name, @handle or link" maxlength="300" required data-missing="Enter a channel name, @handle or link." autocomplete="off" spellcheck="false"></div>
         <button id="cr-fetch" type="submit">Search →</button>
       </div>
-      <small>Type part of a name and check the thumbnails. Select a channel to see up to 20 recent public uploads.</small>
+      <small>Select a channel to analyze its latest 20 public uploads.</small>
       {% include "studio/channel_picker.html" %}
+      {% include "studio/channel_browser.html" %}
     </form>
     <div id="cr-picker" hidden>
       <input type="search" id="cr-find" placeholder="Search recorded channels" aria-label="Search recorded channels" autocomplete="off">
@@ -64,6 +65,7 @@
     {% include "studio/saved_channels.html" %}
   </div>
   <div id="cr-report" hidden>
+  <p id="cr-shorts-note" class="notice" role="status" hidden>This file has no rows labelled Shorts. Showing all rows. For a Shorts-only export, choose Shorts under Earnings by format.</p>
   <div class="cr-strip">
     <input id="cr-filter" type="search" placeholder="Filter video titles" aria-label="Filter video titles" autocomplete="off">
     <select id="cr-format" aria-label="Filter by format or title tag"></select>
@@ -89,6 +91,7 @@
     <span>Earnings are private. Use your own figures.</span>
     <button id="cr-open-calc" type="button" class="cr-link">Estimate an earnings range</button>
     <button id="cr-open-studio" type="button" class="cr-link">Open Studio CSV</button>
+    <a id="cr-plan-shorts" href="{% url 'shorts' %}">Plan Shorts</a>
     <a id="cr-shorts-link" hidden>View Shorts on YouTube ↗</a>
   </div>
   {% include "studio/earnings_panel.html" %}

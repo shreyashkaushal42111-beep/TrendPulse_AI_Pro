@@ -25,9 +25,21 @@ The report compares two channels, explains the engagement metrics and keyword fo
 
 ## Start here
 
+The [home page](https://trendpulseaipro-production.up.railway.app/) opens with ranked videos and channel charts. Select a title, keyword or channel for a filtered report. **Full dashboard** includes date filters, AI chat, the complete video table and PDF or CSV downloads. **Back to trends** restores the short overview.
+
+**Customize** saves your role, interests and default chart after sign-in. **For you** ranks suggestions using those choices, saved topics and channel feedback. Use the three-dot menu to prioritize a channel or hide it from recommendations. Reset these choices in Preferences. Feedback uses the displayed channel name and leaves public rankings unchanged.
+
+The India overview compares views on the same videos across consecutive updates when available. Otherwise it shows recorded totals. The Shorts list uses #Short or #Shorts in public titles and can miss untagged clips. Use a Studio export with content types for an accurate breakdown.
+
+**[Browse by country](https://trendpulseaipro-production.up.railway.app/channels/#countries)** to find channels represented on a country's YouTube chart. You can pick each side of a comparison from a different country. A channel's listed country is a separate, optional profile field. Name search includes channels without a listed country.
+
+The [International dashboard](https://trendpulseaipro-production.up.railway.app/?market=international#trends) combines up to 50 videos each from the US, UK, Brazil, Japan and South Korea. Each video counts once. The page identifies the available charts. Counts cover the video's global audience. Current charts are cached for 30 minutes with a fallback of up to three hours. Historical keyword analysis continues to use the India archive.
+
+**[Shorts planner](https://trendpulseaipro-production.up.railway.app/shorts/)** stores titles, channels, stages, links, target dates and notes in this browser. Export a CSV for your own records. Publishing and scheduling happen in YouTube Studio. Use **Analyze Studio CSV** to filter a Studio export by its Shorts content type.
+
 | What do you want to do? | Where to start |
 | --- | --- |
-| Find popular topics in India | Open [Overview](https://trendpulseaipro-production.up.railway.app/) and select a keyword or date to narrow the charts. |
+| Find popular topics in India | Open [Overview](https://trendpulseaipro-production.up.railway.app/) and choose **Full dashboard** to filter by keyword or date. |
 | Understand one channel | Open [Channels](https://trendpulseaipro-production.up.railway.app/channels/) and type part of a name. Check the profile photo, handle and public counts, then select a channel. You can also paste a channel link or open a Studio CSV. |
 | Compare channels | Use [Compare](https://trendpulseaipro-production.up.railway.app/channels/compare/) to select two channels by name. Add up to five channels or paste multiple @handles separated by commas. |
 

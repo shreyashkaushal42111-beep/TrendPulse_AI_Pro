@@ -266,6 +266,14 @@ def combined_examples(s):
     return {"sources":sources,"overview":summary,"steps":result["steps"]+["Pair related videos with available keyword history"]}
 
 def role_actions(role,sources):
+    if sources and role in ("General", "Student", "Teacher", "Entrepreneur"):
+        subject = sources[0].get("label") or "the first result"
+        return [{
+            "General": f"Open “{subject}” [1] and check its date and source before comparing it with another result.",
+            "Student": f"Use “{subject}” [1] as a case study. Record one observation and check it against a second source.",
+            "Teacher": f"Ask students to identify one claim in “{subject}” [1] and find the evidence they would need to check it.",
+            "Entrepreneur": f"Use “{subject}” [1] to draft a customer interview question. Check real demand before committing a budget.",
+        }[role]]
     first = sources[0]["label"]
     if "views" in sources[0]:
         valid = [(i,v) for i,v in enumerate(sources,1) if (v.get("views") or 0)>0]
