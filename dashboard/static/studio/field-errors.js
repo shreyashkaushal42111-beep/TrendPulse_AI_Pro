@@ -39,6 +39,21 @@ const FieldErrors = (() => {
         if (first && focus) first.focus();
         return !first;
     }
+    // Dynamic fields use the same marker as server-rendered labels. Place it
+    // before the input, inside its label, so inline errors stay below it.
+    function markRequired(field, required, showMark = required) {
+        field.setAttribute("aria-required", String(required));
+        let mark = field.previousElementSibling;
+        if (!mark?.classList.contains("required-mark")) {
+            if (!showMark) return;
+            mark = document.createElement("span");
+            mark.className = "required-mark";
+            mark.setAttribute("aria-hidden", "true");
+            mark.textContent = "*";
+            field.before(mark);
+        }
+        mark.hidden = !showMark;
+    }
     function message(field) {
         if (!field.willValidate) return "";
         const value = field.type === "password" ? field.value : field.value.trim();
@@ -93,6 +108,6 @@ const FieldErrors = (() => {
             if (form.querySelector("[required]")) bind(form);
         }
     }
-    return {set, show, message};
+    return {set, show, message, markRequired};
 })();
 if (typeof module !== "undefined") module.exports = FieldErrors;

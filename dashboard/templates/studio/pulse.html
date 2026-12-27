@@ -115,7 +115,7 @@
   {% else %}<p>The India archive is empty. <a href="{% url 'creators' %}">Analyze a YouTube channel</a> or open a YouTube Studio CSV to get started.</p>{% endif %}
   {% if archive %}
   <form action="{% url 'discover' %}" class="psearch">
-    <label for="pfind-all">Search the archive · {{ summary.count }} video{{ summary.count|pluralize }}</label>
+    <label for="pfind-all">Search the archive · {{ summary.count }} video{{ summary.count|pluralize }}{% include "studio/required_mark.html" %}</label>
     <select name="view" aria-label="Search in"><option value="topics">Topics</option><option value="videos">Videos</option></select>
     <div class="input-stack"><input id="pfind-all" name="q" placeholder="What are you tracking?" maxlength="120" required data-missing="Enter a topic, title or channel."></div>
     <button>Search</button>

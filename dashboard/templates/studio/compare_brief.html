@@ -5,17 +5,17 @@
   <input type="hidden" name="mode" value="compare">
   {{ compare_form.non_field_errors }}
   <div class="compare-anchor">
-    {{ compare_form.source.label_tag }}
+    {% include "studio/field_label.html" with field=compare_form.source %}
     {{ compare_form.source }}
     {{ compare_form.source.errors }}
   </div>
   <div>
-    {{ compare_form.query.label_tag }}
+    {% include "studio/field_label.html" with field=compare_form.query %}
     {{ compare_form.query }}
     {{ compare_form.query.errors }}
   </div>
   <div>
-    {{ compare_form.metric.label_tag }}
+    {% include "studio/field_label.html" with field=compare_form.metric %}
     {{ compare_form.metric }}
     {{ compare_form.metric.errors }}
   </div>

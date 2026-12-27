@@ -72,6 +72,23 @@ class WorkspaceTests(TestCase):
             self.assertNotContains(result, "From the India archive")
         self.assertContains(self.client.get("/channels/"), 'id="cr-pin"')
 
+    def test_required_labels_render_before_submit(self):
+        marker = '<span class="required-mark" aria-hidden="true">*</span>'
+        for path, captions in (
+            ("/channels/", ["Find a YouTube channel", "Your question"]),
+            ("/channels/compare/", ["First channel</span>", "Second channel"]),
+            ("/account/login/", ["Username", "Password"]),
+            ("/account/register/", ["Username", "Password", "Password confirmation"]),
+        ):
+            page = self.client.get(path)
+            for caption in captions:
+                self.assertContains(page, caption + marker)
+        self.client.force_login(self.a)
+        preferences = self.client.get("/account/preferences/")
+        self.assertContains(preferences, "Role" + marker)
+        self.assertNotContains(preferences, "Interests" + marker)
+        self.assertContains(self.client.get("/research/"), "What would you like to investigate?" + marker)
+
     def test_required_field_feedback(self):
         for path in ("/", "/channels/", "/channels/compare/", "/account/login/", "/account/register/"):
             response = self.client.get(path)

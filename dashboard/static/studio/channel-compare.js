@@ -109,6 +109,7 @@
         get("first-label").textContent=sets.public.length?"Add another channel":"First channel";
         get("add").textContent=sets.public.length?"Add channel":"Compare →";
         get("add").disabled=sets.public.length>=limit;
+        updateRequired();
         showSaved();
         showChannels(mode);
         get("chips").replaceChildren();
@@ -667,7 +668,15 @@
         }
         return {items,errors,unresolved};
     }
+    function updateRequired() {
+        // Two distinct handles in either box satisfy the entire comparison.
+        const adding=sets.public.length>0;
+        const hasPair=field=>new Set(picker.values(field)||[]).size>=2;
+        FieldErrors.markRequired(input,sets.public.length<limit && (adding || !hasPair(second)));
+        FieldErrors.markRequired(second,!adding && !hasPair(input));
+    }
     function updateInputErrors(field) {
+        updateRequired();
         const {errors}=inputState();
         for (const box of [input,second]) {
             if (box===field || box.hasAttribute("aria-invalid")) FieldErrors.set(box,errors.get(box));

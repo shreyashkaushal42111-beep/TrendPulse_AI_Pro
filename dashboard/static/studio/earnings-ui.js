@@ -52,9 +52,10 @@ const EarningsUI=(()=>{
 
     function manual() {
         const rows=[], errors=new Map(), used=new Set();
+        const firstByFormat=new Map();
         const rates={spread:Number(get("width").value)};
         function number(field,label,required,integer=false) {
-            field.setAttribute("aria-required",String(required));
+            FieldErrors.markRequired(field,required);
             const value=read(field,integer);
             if (value===null && entered(field))
                 errors.set(field,integer?"Enter a whole number of 0 or more.":"Enter a valid RPM of 0 or more.");
@@ -65,6 +66,7 @@ const EarningsUI=(()=>{
             const [title,views,engaged]=entry.querySelectorAll("input");
             const needed=[title,views,engaged].some(el=>el && entered(el));
             const format=entry.dataset.format;
+            if (!firstByFormat.has(format)) firstByFormat.set(format,{views,engaged});
             const total=number(views,"views",needed,true);
             const active=engaged?number(engaged,"engaged views",needed,true):null;
             if (!needed) continue;
@@ -77,18 +79,21 @@ const EarningsUI=(()=>{
         for (const [format,id,label] of [["Videos","video","video RPM"],["Shorts","short","Shorts RPM"]]) {
             rates[format]=number(get(id),label,used.has(format));
         }
-        if (!rows.length && entries.firstElementChild) {
-            // A single completed row is enough. Point to the format the user has started.
-            const target=Array.from(entries.children).find(entry=>rates[entry.dataset.format]!==null) ||
-                entries.firstElementChild;
-            const views=target.querySelector('input[type="number"]');
-            views.setAttribute("aria-required","true");
-            errors.set(views,"Enter views for a video or a Short.");
-            if (target.dataset.format==="Shorts" && rates.Shorts!==null) {
-                const engaged=target.querySelectorAll('input[type="number"]')[1];
-                engaged.setAttribute("aria-required","true");
-                errors.set(engaged,"Enter engaged views.");
+        if (!rows.length && firstByFormat.size) {
+            // Show what each alternative needs before entry, without requiring
+            // both formats. Once a rate is entered, guide that format first.
+            const choices=[...firstByFormat.keys()];
+            const rateFor=format=>get(format==="Videos"?"video":"short");
+            const chosen=choices.find(format=>entered(rateFor(format)));
+            for (const format of chosen?[chosen]:choices) {
+                const {views,engaged}=firstByFormat.get(format);
+                FieldErrors.markRequired(rateFor(format),false,true);
+                FieldErrors.markRequired(views,!!chosen,true);
+                if (engaged) FieldErrors.markRequired(engaged,!!chosen,true);
             }
+            const {views,engaged}=firstByFormat.get(chosen||choices[0]);
+            errors.set(views,"Enter views for a video or a Short.");
+            if (chosen && engaged) errors.set(engaged,"Enter engaged views.");
         }
         const source={rows,rates,name:get("name").value.trim()||"My earnings estimate",currency:get("unit").value,manual:true};
         return {source,errors};
@@ -113,6 +118,7 @@ const EarningsUI=(()=>{
             };
             add(format);
         }
+        preview();
         calc.noValidate=true;
         calc.oninput=()=>preview();
         calc.addEventListener("focusout",event=>{
@@ -167,7 +173,7 @@ const EarningsUI=(()=>{
         for (const [format,id,label] of [["Videos","rate-v","video"],["Shorts","rate-s","Shorts"]]) {
             const field=get(id);
             const required=data.manual && items.some(item=>item.row.format===format);
-            field.setAttribute("aria-required",String(!!required));
+            FieldErrors.markRequired(field,!!required);
             FieldErrors.set(field,read(field)!==null?"":entered(field)?"Enter a valid RPM of 0 or more.":
                 required?"Enter "+label+" RPM.":"");
         }

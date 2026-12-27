@@ -20,10 +20,10 @@
     <form id="cx-lookup" method="post" action="{% url 'creator-lookup' %}" data-search="{% url 'creator-search' %}">
       {% csrf_token %}
       <div class="lookup-row">
-        <label><span id="cx-first-label">First channel</span>
+        <label><span id="cx-first-label">First channel</span>{% include "studio/required_mark.html" %}
           <input id="cx-input" type="text" placeholder="Channel name, @handle or link" maxlength="1510" autocomplete="off" spellcheck="false">
         </label>
-        <label id="cx-second-label">Second channel
+        <label id="cx-second-label">Second channel{% include "studio/required_mark.html" %}
           <input id="cx-second" type="text" placeholder="Channel name, @handle or link" maxlength="1510" autocomplete="off" spellcheck="false">
         </label>
         <button id="cx-add" type="submit">Compare →</button>

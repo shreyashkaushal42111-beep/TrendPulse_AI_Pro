@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const {message, show} = require("./static/studio/field-errors.js");
+const {message, show, markRequired} = require("./static/studio/field-errors.js");
 
 const input = (overrides = {}) => ({
     tagName:"INPUT", type:"text", name:"question", required:true,
@@ -53,4 +53,18 @@ test("only affected fields are marked, existing descriptions survive corrections
         if (previous===undefined) delete global.document;
         else global.document=previous;
     }
+});
+
+test("the same star can switch between required, optional and conditional fields", () => {
+    const mark={classList:{contains:name=>name==="required-mark"}};
+    const field={previousElementSibling:mark,setAttribute(key,value){this[key]=value;}};
+    markRequired(field,true);
+    assert.equal(mark.hidden,false);
+    assert.equal(field["aria-required"],"true");
+    markRequired(field,false);
+    assert.equal(mark.hidden,true);
+    assert.equal(field["aria-required"],"false");
+    markRequired(field,false,true);
+    assert.equal(mark.hidden,false);
+    assert.equal(field["aria-required"],"false");
 });

@@ -1,3 +1,9 @@
+main .required-mark {
+    display:inline-block;margin-inline-start:3px;color:#ff7886;
+    font-size:1.1em;font-weight:700;line-height:1;vertical-align:baseline
+}
+main .required-mark[hidden]{display:none}
+main #ask label[for="ask-input"]{display:block;margin:0 0 6px;color:#e5e6f3;font-size:13px;font-weight:600}
 main .field-error,main .errorlist,main .errorlist li {
     display:block;color:#ff9199;font:500 13px/1.4 "Segoe UI",sans-serif;
     margin:6px 0 0;padding:0;text-align:left;overflow-wrap:anywhere;white-space:normal
