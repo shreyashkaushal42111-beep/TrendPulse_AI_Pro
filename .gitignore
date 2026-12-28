@@ -8,6 +8,8 @@ venv/
 *.sqlite3
 .models/
 .local-secret
+client_secret*.json
+google-oauth*.json
 TrendPulse_AI_Pro/
 .vscode/
 /type

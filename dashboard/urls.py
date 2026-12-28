@@ -3,6 +3,7 @@ from dashboard.scheduled_refresh import refresh_slot
 from dashboard.scheduled_backup import backup_database
 from django.contrib.auth.views import LoginView, LogoutView
 from . import workspace as w
+from . import youtube_analytics, youtube_oauth
 from .markets import channels as market_channels
 from .shorts import planner, plans_api
 from .views import analytics
@@ -18,6 +19,11 @@ urlpatterns = [
     path("shorts/", planner, name="shorts"),
     path("api/me/shorts/", plans_api, name="shorts-api"),
     path("channels/", creators, name="creators"),
+    path("channels/mine/", youtube_analytics.mine, name="youtube-mine"),
+    path("channels/mine/connect/", youtube_oauth.connect, name="youtube-connect"),
+    path("channels/mine/callback/", youtube_oauth.callback, name="youtube-callback"),
+    path("channels/mine/disconnect/", youtube_oauth.disconnect, name="youtube-disconnect"),
+    path("api/me/youtube/", youtube_analytics.report, name="youtube-report"),
     path("channels/popular/", market_channels, name="market-channels"),
     path("channels/compare/", compare_channels, name="channel-compare"),
     path("channels/lookup/", lookup, name="creator-lookup"),

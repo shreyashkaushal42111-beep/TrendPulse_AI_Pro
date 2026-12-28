@@ -1,0 +1,37 @@
+#youtube-mine{max-width:1060px;margin:30px auto 56px;padding:0 6px;color:#f6f5ff;line-height:1.55}
+#youtube-mine [hidden]{display:none!important}
+#youtube-mine .mine-head,#youtube-mine .mine-filters,#youtube-mine .mine-switch{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin:0 0 18px}
+#youtube-mine .mine-head{justify-content:space-between;align-items:center}
+#youtube-mine h1{font-size:clamp(28px,4vw,42px);line-height:1.2;letter-spacing:-1.3px;margin:4px 0;overflow-wrap:anywhere}
+#youtube-mine h2{font-size:19px;line-height:1.4;margin:0 0 6px;overflow-wrap:anywhere}
+#youtube-mine p{font-size:14px;color:#c3c6dc;margin:6px 0 15px}
+#youtube-mine a{color:#cbbaff}
+#youtube-mine .mine-tag,#youtube-mine label{font-size:14px;color:#d1c3fc;font-weight:750;display:block;margin:0 0 5px}
+#youtube-mine .mine-manage summary{cursor:pointer;font-weight:700;color:#d1c3fc}
+#youtube-mine .mine-intro{max-width:700px;padding:clamp(20px,4vw,38px)}
+#youtube-mine .mine-intro p{font-size:16px;max-width:62ch}
+#youtube-mine .mine-card{padding:clamp(16px,2.4vw,28px);border:1px solid #3a3d56;background:#1b1c2c;border-radius:20px;min-width:0}
+#youtube-mine .mine-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:18px;align-items:start}
+#youtube-mine aside.mine-card{display:block;min-height:0}
+#youtube-mine .mine-head h1{color:#f6f5ff}
+#youtube-mine :is(button,.mine-cta,select){font-weight:700;font-size:14px;color:#f4f1ff;border:1px solid #50516c;background:#24263b;padding:10px 16px;min-height:44px;border-radius:24px;text-decoration:none;cursor:pointer}
+#youtube-mine :is(.mine-cta,button[aria-pressed=true]){display:inline-block;border-color:transparent;color:#19152d;background:#c7b4ff}
+#youtube-mine :is(button,.mine-cta,summary):hover{border-color:#c9b4ff;text-decoration:underline}
+#youtube-mine p.mine-error{color:#ffadbd;font-weight:700}
+#youtube-mine .mine-filters>div:first-child{flex:1;min-width:160px;max-width:400px}
+#youtube-mine .country-picker{width:100%;min-width:0}
+#youtube-mine #mine-countries button{display:flex;gap:12px;justify-content:space-between;text-align:left;width:100%;border-radius:12px;margin-top:8px;overflow-wrap:anywhere}
+#youtube-mine #mine-countries strong{font-variant-numeric:tabular-nums}
+#youtube-mine #mine-total{color:#d6c8ff;font-weight:700}
+#youtube-mine .mine-note{margin-top:15px}
+#youtube-mine .mine-privacy{border-top:1px solid #343549;padding-top:18px;margin-top:32px;max-width:80ch}
+#youtube-mine .mine-privacy h2{font-size:16px}
+#youtube-mine .mine-privacy p{font-size:13px}
+@media(max-width:740px){
+ #youtube-mine{margin:18px auto;padding:0}
+ #youtube-mine .mine-grid{grid-template-columns:minmax(0,1fr)}
+ #youtube-mine .mine-filters>div:first-child{flex-basis:100%;max-width:none}
+ #youtube-mine .mine-filters>div:nth-child(2){flex:1}
+ #youtube-mine .mine-filters select{width:100%}
+ #youtube-mine #viewer-list{font-size:14px}
+}

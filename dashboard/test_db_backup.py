@@ -61,6 +61,7 @@ class BackupPolicyTests(SimpleTestCase):
         with self.assertRaises(InvalidToken):
             db.cipher().decrypt(payload[:-8] + b"bad-data")
         self.assertNotIn("django_session", db.app_tables())
+        self.assertNotIn("dashboard_youtubeconnection", db.app_tables())
 
 
 @skipUnless(connection.vendor == "postgresql", "PostgreSQL recovery integration")

@@ -146,7 +146,7 @@ const CountryPicker=(()=>{
                 if (item.value.length===2 && item.value!=="IN") filter.add(new Option(item.textContent,item.value));
             }
         }
-        document.querySelectorAll("#market,#explore-market,.country-browser select,#id_home_market,.cp-origin").forEach(mount);
+        document.querySelectorAll("#market,#my-country,#explore-market,.country-browser select,#id_home_market,.cp-origin").forEach(mount);
     }
     return {init,rank};
 })();

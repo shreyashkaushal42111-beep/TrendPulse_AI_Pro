@@ -46,10 +46,11 @@ def ident(name):
 
 
 def app_tables():
-    # Include implicit many-to-many tables. Old login sessions must never be restored.
+    # A restore must not bring back old login sessions or revoked OAuth grants.
     return sorted({"django_migrations"} | {
         m._meta.db_table for m in apps.get_models(include_auto_created=True)
-        if m._meta.managed and not m._meta.proxy and m._meta.db_table != "django_session"
+        if m._meta.managed and not m._meta.proxy
+        and m._meta.db_table not in ("django_session", "dashboard_youtubeconnection")
     })
 
 

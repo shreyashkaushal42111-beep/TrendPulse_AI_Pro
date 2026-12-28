@@ -79,10 +79,26 @@ const ViewerRankings=(()=>{
             return {...row,rank};
         });
     }
-    return {parse,build,ranked};
+    function renderRows(list,rows,pageSize) {
+        list.replaceChildren();
+        for (const row of rows.slice(0,pageSize)) {
+            const li=document.createElement("li"), rank=document.createElement("b");
+            const body=document.createElement("div"), bar=document.createElement("i"), views=document.createElement("strong");
+            rank.textContent="#"+row.rank;
+            body.textContent=row.title;
+            body.dir="auto";
+            bar.style.width=(rows[0].views?row.views/rows[0].views*100:0)+"%";
+            body.append(bar);
+            views.textContent=row.views.toLocaleString("en-US");
+            li.append(rank,body,views);
+            VideoLinks.append(li,row,true);
+            list.append(li);
+        }
+    }
+    return {parse,build,ranked,renderRows};
 })();
 if (typeof module!=="undefined") module.exports=ViewerRankings;
-else mountViewerRankings();
+else if (document.getElementById("viewer-file")) mountViewerRankings();
 
 function mountViewerRankings() {
     const get=id=>document.getElementById(id);
@@ -128,19 +144,7 @@ function mountViewerRankings() {
             fmt(total)+" views from "+name()+" · "+fmt(rows.length)+" "+label+" in this export":
             "No "+label+" with reported views from "+name()+" in this export.")+
             (report.skipped?" · "+fmt(report.skipped)+" unusable rows skipped":"");
-        for (const row of rows.slice(0,pageSize)) {
-            const li=document.createElement("li"), rank=document.createElement("b");
-            const body=document.createElement("div"), bar=document.createElement("i"), views=document.createElement("strong");
-            rank.textContent="#"+row.rank;
-            body.textContent=row.title;
-            body.dir="auto";
-            bar.style.width=(rows[0].views?row.views/rows[0].views*100:0)+"%";
-            body.append(bar);
-            views.textContent=fmt(row.views);
-            li.append(rank,body,views);
-            VideoLinks.append(li,row,true);
-            list.append(li);
-        }
+        ViewerRankings.renderRows(list,rows,pageSize);
         get("viewer-more").hidden=rows.length<=pageSize;
     }
     function updateCountry() {

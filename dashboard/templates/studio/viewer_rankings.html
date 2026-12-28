@@ -3,6 +3,7 @@
 <section id="viewer-ranking" aria-label="Views by viewer country">
   <div class="country-info">
     {% if coverage %}<span>Popular in {{ country_name }} · YouTube chart positions for local channels.</span>{% endif %}
+    <a href="{% url 'youtube-mine' %}">My YouTube · Country views →</a>
     <button id="viewer-open" type="button" aria-expanded="false" aria-controls="viewer-import">Rank by views in {{ country_name }} · Studio CSV →</button>
   </div>
   <div id="viewer-import" hidden>
