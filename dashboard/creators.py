@@ -27,7 +27,7 @@ def compare_channels(request):
     archive = {}
     recent = YouTubePost.objects.exclude(channel_name="").order_by(
         "-upload_date", "-pk"
-    ).values("pk", "title", "channel_name", "upload_date", "views", "likes", "comments_count")[:1500]
+    ).values("pk", "video_id", "title", "channel_name", "upload_date", "views", "likes", "comments_count")[:1500]
     for video in recent:
         name = video["channel_name"]
         rows = archive.setdefault(name, [])
@@ -35,7 +35,7 @@ def compare_channels(request):
             continue
         rows.append({
             "date": timezone.localtime(video["upload_date"]).date().isoformat() if video["upload_date"] else "",
-            "title": video["title"], "views": video["views"], "likes": video["likes"],
+            "title": video["title"], "video_id": video["video_id"], "views": video["views"], "likes": video["likes"],
             "comments": video["comments_count"], "url": reverse("video-detail", args=[video["pk"]]),
         })
     ordered = sorted(archive.items(), key=lambda pair: (-len(pair[1]), pair[0].casefold()))
@@ -114,7 +114,7 @@ def creators(request):
             records.append({
                 "title": video.title, "date": timezone.localtime(video.upload_date).date().isoformat(),
                 "observed": observed, "history": series,
-                "url": reverse("video-detail", args=[video.pk]),
+                "url": reverse("video-detail", args=[video.pk]), "video_id": video.video_id,
                 "reference": reference, **counters,
             })
     return render(request, "studio/creators.html", {

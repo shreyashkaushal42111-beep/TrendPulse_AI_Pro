@@ -4,6 +4,7 @@ from django.shortcuts import render
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 from api.collection_signals import collection_report
+from api.models import YouTubePost
 
 def report_for(request):
     raw = request.GET.get("snapshot")
@@ -49,5 +50,11 @@ def video_themes(request, key=None):
         groups = [group for group in groups if term in group["label"].casefold() or
                   any(term in video["title"].casefold() for video in group["videos"])]
     listing = selected["videos"] if selected else groups
+    results = Paginator(listing,5).get_page(request.GET.get("page"))
+    # Existing indexes store the database key only. Resolve IDs just for this page.
+    if selected:
+        keys = [row["pk"] for row in results]
+        ids = dict(YouTubePost.objects.filter(pk__in=keys).values_list("pk","video_id"))
+        results.object_list = [{**row, "video_id": ids.get(row["pk"])} for row in results]
     return render(request,"studio/themes.html",{"section":"discover","catalog":catalog,"selected":selected,
-        "q":query,"results":Paginator(listing,5).get_page(request.GET.get("page"))})
+        "q":query,"results":results})

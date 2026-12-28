@@ -29,7 +29,11 @@ The [home page](https://trendpulseaipro-production.up.railway.app/) opens with r
 
 **Customize** saves your role, interests and default chart after sign-in. **For you** ranks suggestions using those choices, saved topics and channel feedback. Use the three-dot menu to prioritize a channel or hide it from recommendations. Reset these choices in Preferences. Feedback uses the displayed channel name and leaves public rankings unchanged.
 
-The India overview compares views on the same videos across consecutive updates when available. Otherwise it shows recorded totals. The Shorts list uses #Short or #Shorts in public titles and can miss untagged clips. Use a Studio export with content types for an accurate breakdown.
+**Top channels** ranks channels by total views on the videos in the current list. Select a channel to see those videos in the full dashboard. The Shorts list uses #Short or #Shorts in public titles and can miss untagged clips. Use a Studio export with content types for an accurate breakdown.
+
+Type a country name or code in the chart selector to narrow 250 countries and territories. The list supports partial names and aliases such as UK and UAE. Chart availability varies by region.
+
+Select the red play icon beside a video to open it on YouTube in a new tab. Select the chart bar to filter the report. For Studio CSVs, include a Content or Video ID column, or a YouTube URL. Rows without a valid ID keep their analytics but have no watch link.
 
 **[Browse by country](https://trendpulseaipro-production.up.railway.app/channels/#countries)** to find channels represented on a country's YouTube chart. You can pick each side of a comparison from a different country. A channel's listed country is a separate, optional profile field. Name search includes channels without a listed country.
 
@@ -107,7 +111,7 @@ Public and archived channel data cannot establish earnings. The **#Shorts in tit
 
 A scheduled GitHub Actions workflow triggers a YouTube India refresh every six hours. Studio files go directly to the browser’s analysis code.
 
-**Channel search** starts after three characters and a short pause. Press Enter to search for a shorter name. On Channels and Compare, each visible result loads up to three recent public video thumbnails and titles. Select any thumbnail to choose its channel, or use the arrow keys and Enter. Similar names remain separate because the dashboard opens the selected channel ID. Recorded India archive suggestions are labelled separately and grouped by recorded name.
+**Channel search** starts after two characters and a short pause. Press Enter to search for a shorter name. On Channels and Compare, each visible result loads up to three recent public video thumbnails and titles. Select any thumbnail to choose its channel, or use the arrow keys and Enter. Similar names remain separate because the dashboard opens the selected channel ID. Recorded India archive suggestions are labelled separately and grouped by recorded name.
 
 Previews load separately from search and are cached for up to 15 minutes. TrendPulse checks the ten most recent upload entries per channel, skips upcoming and non-public videos, and shows the newest three with available thumbnails. You can still choose a channel if previews are unavailable.
 

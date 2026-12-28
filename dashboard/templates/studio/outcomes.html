@@ -91,7 +91,7 @@
         <span class="growth-result {{ row.status }}">{% if row.view_gain != None %}+{{ row.view_gain|floatformat:"0g" }} views · {% endif %}{{ row.reason }}</span>
       </summary>
       <p>{{ row.channel }} · Baseline views {{ row.views|default_if_none:"unavailable" }}{% if end %} → Follow-up views {{ row.followup_views|default_if_none:"unavailable" }}{% endif %}</p>
-      <a href="{{ row.url }}" rel="noreferrer">YouTube ↗</a>
+      <a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">YouTube ↗</a>
       {% if not selected_video %} · <a href="{{ permalink }}&amp;video={{ row.video_id|urlencode }}">View this evidence →</a>{% endif %}
     </details>
   {% empty %}<p>No videos match this filter. <a href="{{ permalink }}">See all videos</a></p>{% endfor %}

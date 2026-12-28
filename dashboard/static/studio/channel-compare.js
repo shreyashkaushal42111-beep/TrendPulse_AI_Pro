@@ -422,6 +422,7 @@
         function highlight(btn,c,r,v) {
             for (const dot of dots) dot.dataset.preview=String(dot===btn);
             read.replaceChildren(node("b",label(c)+" · "+format(v,key)+" "+labels[key]+(r.date?" · "+r.date:"")),link(r.title,r.url));
+            VideoLinks.append(read,r);
             read.firstChild.style.color=c.color;
         }
         let firstSeriesEnd,activePoint;
@@ -485,6 +486,7 @@
             for (const r of rows.slice(0,3)) {
                 const row=node("div","","cx-video");
                 row.append(link(r.title,r.url),node("small",(r.date||"Undated")+" · "+format(value(r,k),k)+" "+labels[k]));
+                VideoLinks.append(row,r);
                 card.append(row);
             }
             panel.append(card);
@@ -529,7 +531,27 @@
             card.title="Measured uploads · "+m.coverage;
             if (m.leaders.length===1) card.style.setProperty("--channel",m.leaders[0].c.color);
             const gap=m.gap.replace(" pp over "," percentage points ahead of ").replace(" over "," more than ");
-            card.append(node("small",m.title),node("strong",m.result),node("b",m.leader),node("small",gap));
+            const compact=n=>new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2}).format(n);
+            const winner=m.leaders[0] || (single?m.entries[0]:null);
+            const large=m.key!=="rate" && winner?.amount>=10000;
+            card.append(node("small",m.title),node("strong",large?compact(winner.amount):m.result),node("b",m.leader));
+            card.title=m.result+" · "+gap+" · "+m.coverage;
+            if (!single && m.entries.every(e=>e.amount===null || e.amount>=0)) {
+                const plot=node("span","","cx-mini");
+                const max=Math.max(...m.entries.map(e=>e.amount||0))||1;
+                for (const entry of m.entries) {
+                    const row=node("span","","cx-mini-row"),track=node("span","","cx-mini-track");
+                    row.style.setProperty("--ink",entry.c.color);
+                    row.title=label(entry.c)+" · "+entry.display;
+                    const fill=node("i");
+                    fill.style.width=100*(entry.amount||0)/max+"%";
+                    track.append(fill);
+                    const value=m.key!=="rate" && entry.amount>=10000?compact(entry.amount):entry.display;
+                    row.append(node("span",entry.c.letter),track,node("span",value));
+                    plot.append(row);
+                }
+                card.append(plot);
+            } else card.append(node("small",gap));
             if (m.entries.some(x=>x.count<x.c.rows.length || !x.count)) {
                 card.append(node("small","Measured · "+m.coverage,"cx-coverage"));
             }
@@ -541,7 +563,11 @@
             };
             cards.append(card);
         }
-        get("findings").replaceChildren(...report.notes.map(note=>node("li",note)));
+        get("findings").replaceChildren(...report.notes.map((note,i)=>{
+            const item=node("li",note);
+            VideoLinks.append(item,report.noteVideos[i],true);
+            return item;
+        }));
         const totals=get("profiles");
         totals.replaceChildren();
         if (report.profiles.length) totals.append(node("b","Channel totals"));

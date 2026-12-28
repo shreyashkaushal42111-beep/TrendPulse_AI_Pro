@@ -6,7 +6,7 @@
   {% for row in comparison.rows %}
     <div class="comparison-row{% if forloop.first %} anchor-row{% endif %}">
       <div>
-        <a href="{{ row.url }}" rel="noreferrer">[{{ row.ref }}] {{ row.label }} ↗</a>
+        <a href="{{ row.url }}" target="_blank" rel="noopener noreferrer">[{{ row.ref }}] {{ row.label }} ↗</a>
         <small>{% if forloop.first %}Saved{% else %}Search result{% endif %} · {{ row.date }}</small>
       </div>
       <strong{% if not row.available %} class="muted"{% endif %}>{{ row.value }}</strong>

@@ -208,7 +208,7 @@ else (() => {
             info.append(node("span",(overdue?"Overdue · ":"Target · ")+date,overdue?"overdue":""));
         }
         if (item.url) {
-            const link=node("a","Watch ↗");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";info.append(link);
+            const link=node("a","YouTube ↗","yt-watch");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";info.append(link);
         }
         if (item.notes) {
             const note=node("details","");note.append(node("summary","Notes"),node("p",item.notes));info.append(note);

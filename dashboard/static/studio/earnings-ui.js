@@ -239,6 +239,7 @@ const EarningsUI=(()=>{
             title.className="cr-link";
             title.onclick=()=>selectRow(row);
             cell.append(title);
+            VideoLinks.append(cell,row,true);
             const basis=Number.isFinite(rpm)?source+" · "+rpm:source;
             tr.append(cell,...[row.format,count(row.views),count(row.engaged),range(item),basis].map(v=>node("td",v)));
             body.append(tr);

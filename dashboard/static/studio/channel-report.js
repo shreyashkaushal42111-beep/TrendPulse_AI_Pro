@@ -12,6 +12,7 @@ const ChannelReport=((data,insights,analysis)=>{
     // Layout uses points from the top left. Keep numbers and Latin text searchable.
     // For other scripts let the browser shape the glyphs using its local fonts.
     function writer(pdf,lib,regular,bold,canvasFactory) {
+        const links=typeof module!=="undefined"?require("./video-links.js"):VideoLinks;
         const images=[];
         const rgb=hex=>lib.rgb(...hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255));
         function page(p) {
@@ -69,7 +70,17 @@ const ChannelReport=((data,insights,analysis)=>{
                 dot(x,y-3,7,color(c));
                 text(c.letter,x-3,y,8,"#FFFFFF",true);
             };
-            return {text,box,line,dot,tag};
+            function video(row,x,y,width) {
+                const url=links.watch(row);
+                if (!url) return false;
+                const link=pdf.context.obj({
+                    Type:"Annot",Subtype:"Link",Rect:[x,H-y-3,x+width,H-y+11],Border:[0,0,0],
+                    A:{Type:"Action",S:"URI",URI:lib.PDFString.of(url)}
+                });
+                p.node.addAnnot(pdf.context.register(link));
+                return true;
+            }
+            return {text,box,line,dot,tag,video};
         }
         return {page,images};
     }
@@ -210,7 +221,9 @@ const ChannelReport=((data,insights,analysis)=>{
             const row=insights.best(c.rows,metric);
             const y=676+19*i;
             tag(c,43,y);
-            text(row?.title||"No measured upload",57,y,9.5,ink,false,331);
+            const linked=draw.video(row,57,y,331);
+            if (linked) text("YouTube",57,y,9,purple,true,47);
+            text(row?.title||"No measured upload",linked?104:57,y,9.5,ink,false,linked?284:331);
             text(row?.date||"-",454,y,9,muted,false,61,true);
             text(row?format(value(row,metric),metric):"-",559,y,9,ink,true,98,true);
         });

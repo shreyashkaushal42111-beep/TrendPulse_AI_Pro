@@ -23,6 +23,7 @@
       <div class="video-copy">
         <a href="{% url 'video-detail' m.video_id %}?panel=history">{{ m.video.title }}</a>
         <small>{{ m.video.channel_name }} · <time datetime="{{ m.calculated_date|date:'c' }}">{{ m.calculated_date|date:"d M Y · H:i T" }}</time></small>
+        {% watch_link m.video.video_id m.video.title %}
       </div>
       <div class="video-numbers">
         <span><b title="{{ m.views }}">{{ m.views|compact }}</b> views</span>

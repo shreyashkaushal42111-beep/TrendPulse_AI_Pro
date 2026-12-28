@@ -13,15 +13,8 @@ from django.views.decorators.http import require_GET
 from api.collection_signals import title_terms
 from .channel_lookup import _allow_miss, _count, _items
 
-COUNTRIES = {
-    "IN": "India", "US": "United States", "GB": "United Kingdom", "AU": "Australia",
-    "BD": "Bangladesh", "BR": "Brazil", "CA": "Canada", "EG": "Egypt", "FR": "France",
-    "DE": "Germany", "ID": "Indonesia", "IT": "Italy", "JP": "Japan", "MX": "Mexico",
-    "NP": "Nepal", "NZ": "New Zealand", "NG": "Nigeria", "PK": "Pakistan", "PH": "Philippines",
-    "SA": "Saudi Arabia", "SG": "Singapore", "ZA": "South Africa", "KR": "South Korea",
-    "ES": "Spain", "LK": "Sri Lanka", "TH": "Thailand", "TR": "Turkey",
-    "AE": "United Arab Emirates", "VN": "Vietnam",
-}
+from .countries import COUNTRIES
+
 INTERNATIONAL = ("US", "GB", "BR", "JP", "KR")
 MARKETS = {"international": "International", **COUNTRIES}
 

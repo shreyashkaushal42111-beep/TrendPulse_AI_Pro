@@ -99,7 +99,12 @@ const ChannelPicker=(()=>{
                 img.src=video.thumbnail;
                 frame.append(img);
                 tile.title=video.title+" · "+date;
-                tile.append(frame,node("span",video.title,"cp-caption"));
+                const choose=button("","cp-pick-video",()=>strip.parentElement.querySelector(".cp-option").click());
+                choose.disabled=strip.parentElement.querySelector(".cp-option").disabled;
+                choose.setAttribute("aria-label","Select channel for "+video.title);
+                choose.append(frame,node("span",video.title,"cp-caption"));
+                tile.append(choose);
+                VideoLinks.append(tile,video,true);
                 strip.append(tile);
             }
         }
@@ -140,7 +145,7 @@ const ChannelPicker=(()=>{
             if (!c.previewRef || c.videos===0) return;
             const strip=node("span","","cp-previews");
             strip.setAttribute("aria-label","Latest public videos");
-            option.append(strip);
+            option.after(strip);
             const saved=cache.get(c.id);
             if (saved?.until>Date.now()) return display(strip,saved.rows);
             strip.setAttribute("aria-busy","true");
@@ -194,9 +199,10 @@ const ChannelPicker=(()=>{
                     cover.referrerPolicy="no-referrer";
                     cover.onerror=()=>cover.remove();
                     cover.src="https://i.ytimg.com/vi/"+channel.videos[0].id+"/mqdefault.jpg";
-                    row.title=channel.videos.map(v=>v.title).join("\n");
+                    const video=channel.videos[0];
+                    row.title=video.title;
                     row.append(cover,node("strong",channel.name));
-                    list.append(row);
+                    list.append(VideoLinks.beside(row,{video_id:video.id,title:video.title}));
                 }
             } catch {
                 if (revision===current) status.textContent="Could not load this chart. Try another country or search by name.";
@@ -207,7 +213,7 @@ const ChannelPicker=(()=>{
     }
     function mount(form,inputs,{onPick,onEdit,recorded,alreadyAdded=()=>false}) {
         const panel=form.querySelector(".cp-panel"),status=panel.querySelector(".cp-status");
-        const list=panel.querySelector("[role=listbox]"),archive=panel.querySelector(".cp-recorded");
+        const list=panel.querySelector("#cp-results"),archive=panel.querySelector(".cp-recorded");
         const other=panel.querySelector(".cp-other"),multiple=inputs.length>1;
         const selected=new Map(),cache=new Map();
         const previews=videoPreviews(form,panel,list);
@@ -268,7 +274,8 @@ const ChannelPicker=(()=>{
                 origin.hidden=!items.some(c=>c.country);
                 origin.onchange=()=>render(input,items,recordedName,true);
             }
-            if (origin.value) items=items.filter(c=>c.country && (origin.value==="IN"?c.country==="IN":c.country!=="IN"));
+            origin.dispatchEvent(new Event("country-sync"));
+            if (origin.value) items=items.filter(c=>c.country && (origin.value==="other"?c.country!=="IN":c.country===origin.value));
             previews.reset();
             list.replaceChildren();
             choices=[];
@@ -406,14 +413,14 @@ const ChannelPicker=(()=>{
                 status.textContent="Enter up to 100 characters of a channel name.";
                 return;
             }
-            if (!now && size<3) {
+            if (!now && size<2) {
                 status.textContent="Keep typing or press Enter to search YouTube.";
                 return;
             }
             const token=ticket;
             status.textContent="Finding channels…";
             if (now || cache.get("query:"+q.toLowerCase())?.until>Date.now()) load(input,q,token);
-            else timer=setTimeout(()=>load(input,q,token),q.startsWith("@")?1100:650);
+            else timer=setTimeout(()=>load(input,q,token),q.startsWith("@")?650:390);
         }
         function find(input) {
             input.focus();

@@ -70,6 +70,12 @@ class MarketTests(TestCase):
     def test_simple_home_and_planner(self):
         home = self.client.get("/")
         self.assertContains(home, 'id="home-query"')
+        self.assertNotContains(home, 'Find a channel<span class="required-mark"')
+        self.assertContains(home, 'value="CH"')
+        self.assertContains(home, '>Switzerland</option>')
+        self.assertContains(home, "country-picker.js")
+        self.assertContains(self.client.get("/discover/"), 'id="explore-market"')
+        self.assertContains(self.client.get("/channels/compare/"), 'value="KE">Kenya')
         self.assertContains(home, 'href="/shorts/"')
         self.assertContains(home, 'class="simple"')
         self.assertContains(self.client.get("/shorts/"), "Shorts planner")

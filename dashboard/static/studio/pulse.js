@@ -339,7 +339,7 @@ function dashboard() {
             clicked(b,selected(d));
             b.style.setProperty("--bar",(100*d.value/max)+"%");
             b.append(node("span",d.name),node("i"),node("b",show(d.value,field,true)));
-            return b;
+            return d.row?VideoLinks.beside(b,d.row):b;
         }));
     }
     function drawTimeline() {
@@ -482,6 +482,11 @@ function dashboard() {
             const card=(label,r)=>{
                 const box=node("div");
                 box.append(node("small",label),anchor(r.title+" ↗",r.url));
+                if (root.dataset.market) {
+                    box.lastChild.target="_blank";
+                    box.lastChild.rel="noopener noreferrer";
+                }
+                VideoLinks.append(box,r);
                 matches.append(box);
             };
             card(focus?"Selected video":"Leading video",seed);
@@ -573,9 +578,13 @@ function dashboard() {
                     const title=button(r.title,()=>selectVideo(r));
                     title.title=r.title;
                     clicked(title,s.video===r.pk);
-                    const link=anchor("↗",r.url);
-                    link.setAttribute("aria-label","Open "+r.title);
-                    td.append(title,link);
+                    td.append(title);
+                    if (!root.dataset.market) {
+                        const link=anchor("↗",r.url);
+                        link.setAttribute("aria-label","Open analytics for "+r.title);
+                        td.append(link);
+                    }
+                    VideoLinks.append(td,r,true);
                 } else if(k==="channel_name") td.textContent=r[k];
                 else if(k==="upload_date") td.textContent=dateOf(r)||"—";
                 else td.textContent=show(measure([r],k),k);
@@ -626,8 +635,10 @@ function dashboard() {
         setTimeout(()=>URL.revokeObjectURL(a.href),30000);
     }
     el("pexport").onclick=()=>{
-        const keys=["title","channel_name","upload_date","views","likes","comments_count","url"];
-        const csv=[keys.join(","),...rows.map(r=>keys.map(k=>csvCell(k==="url"?new URL(r.url,location.origin).href:r[k])).join(","))];
+        const keys=["title","channel_name","upload_date","views","likes","comments_count","youtube_url"];
+        if (!root.dataset.market) keys.push("analytics_url");
+        const csv=[keys.join(","),...rows.map(r=>keys.map(k=>csvCell(k==="youtube_url"?VideoLinks.watch(r):
+            k==="analytics_url"?new URL(r.url,location.origin).href:r[k])).join(","))];
         download("\uFEFF"+csv.join("\r\n"),"text/csv;charset=utf-8","selection.csv");
     };
     el("ppdf").onclick=async()=>{

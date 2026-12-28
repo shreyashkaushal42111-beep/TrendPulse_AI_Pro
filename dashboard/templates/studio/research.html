@@ -21,7 +21,7 @@
   {% include "studio/compare_findings.html" with comparison=brief.result.comparison %}
 {% endif %}
 <a href="?panel=sources">Inspect all {{ brief.result.sources|length }} sources →</a>{% else %}<p>{{ brief.result.answer }}</p>{% endif %}{% if brief.result.idea %}<h3>Suggested next step</h3><p>{{ brief.result.idea }}</p>{% endif %}
-{% elif active == 'sources' %}<h2>Source observations</h2>{% for source in items %}<div class="source"><a href="{{ source.url }}">[{{ items.start_index|add:forloop.counter0 }}] {{ source.label }} ↗</a><p>{{ source.fact }}</p>
+{% elif active == 'sources' %}<h2>Source observations</h2>{% for source in items %}<div class="source"><a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">[{{ items.start_index|add:forloop.counter0 }}] {{ source.label }} ↗</a><p>{{ source.fact }}</p>
 {% with ref=items.start_index|add:forloop.counter0 %}
   {% if ref in eligible_sources %}<a href="?panel=compare&amp;source={{ ref }}">Compare this video →</a> · {% endif %}
 {% endwith %}

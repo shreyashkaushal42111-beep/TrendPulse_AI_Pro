@@ -121,7 +121,13 @@ window.TrendChat=(()=>{
             fill.style.width=100*Math.abs(p.amount)/span+"%";
             if (p.amount<0) fill.className="ask-negative";
             track.append(fill);
-            item.append(label,node("b",p.display||AskAnalysis.format(p.amount,key)),track);
+            const watch=VideoLinks.link(p.row,true);
+            if (watch) {
+                const title=node("div","","yt-pair");
+                title.append(label,watch);
+                item.append(title);
+            } else item.append(label);
+            item.append(node("b",p.display||AskAnalysis.format(p.amount,key)),track);
             if (p.date && !current.daily) item.append(node("small",p.date));
             target.append(item);
         }
@@ -162,6 +168,7 @@ window.TrendChat=(()=>{
         });
         function select(i) {
             info.textContent=dots[i].title;
+            VideoLinks.append(info,points[i].row,true);
             dots.forEach((d,j)=>{d.tabIndex=i===j?0:-1;d.setAttribute("aria-pressed",String(i===j));});
         }
         select(points.length-1);
@@ -170,7 +177,11 @@ window.TrendChat=(()=>{
         target.append(scale,plot,axis,info);
         const table=node("details");
         table.append(node("summary","Show all plotted values"));
-        for (const dot of dots) table.append(node("div",dot.title));
+        dots.forEach((dot,i)=>{
+            const row=node("div",dot.title);
+            VideoLinks.append(row,points[i].row,true);
+            table.append(row);
+        });
         target.append(table);
     }
 

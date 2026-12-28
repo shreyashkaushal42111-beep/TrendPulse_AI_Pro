@@ -1,5 +1,6 @@
 {% load humanize_studio %}
 <div id="landing">
+  {% include "studio/start.html" %}
   <div class="feed-select" role="group" aria-label="Trend lists">
     {% for feed in feeds %}
       <button type="button" data-switch="{{ feed.id }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}" aria-controls="list-{{ feed.id }} bars-{{ feed.id }}">{{ feed.label }}</button>
@@ -28,6 +29,7 @@
         </span>
         <span class="views">{% if item.views != None %}{{ item.views|compact }}{% else %}—{% endif %}<small>views</small></span>
       </button>
+      {% watch_link item.video_id item.title True %}
       {% if workspace and item.channel_name %}
       <details class="tune">
         <summary aria-label="Adjust recommendations for {{ item.channel_name }}" title="Adjust recommendations">⋯</summary>
@@ -57,20 +59,19 @@
   {% endfor %}
   <div id="leaders">
     {% for feed in feeds %}
-    <section class="channel-leaders" id="bars-{{ feed.id }}" data-scope="{{ feed.chart_ids|join:',' }}" data-label="{{ feed.label }}{% if feed.since %} · matched videos{% endif %}" {% if not forloop.first %}hidden{% endif %}>
+    <section class="channel-leaders" id="bars-{{ feed.id }}" data-scope="{{ feed.ids|join:',' }}" data-label="{{ feed.label }}" {% if not forloop.first %}hidden{% endif %}>
       {% if feed.channels %}
-      <h2>{% if feed.since %}Channel view changes{% else %}Top channels{% endif %}</h2>
-      <p class="feed-note">{% if feed.since %}Since {{ feed.since|date:"d M · H:i T" }} · {{ feed.matched }} matched video{{ feed.matched|pluralize }}{% else %}Total views across {{ feed.count }} video{{ feed.count|pluralize }}{% endif %}</p>
+      <h2>Top channels</h2>
+      <p class="feed-note">Total views across {{ feed.count }} video{{ feed.count|pluralize }} in this list</p>
       {% for channel in feed.channels %}
       <button class="trend-channel" type="button" data-channel="{{ channel.name }}" title="Analyze {{ channel.name }}">
         <span dir="auto">{{ channel.name }}</span>
-        <strong {% if channel.down %}class="loss"{% endif %}>{% if channel.down %}−{% elif channel.up %}+{% endif %}{{ channel.value|compact }}</strong>
+        <strong>{{ channel.value|compact }}</strong>
         <span class="track"><i style="width:{{ channel.width }}%"></i></span>
       </button>
       {% endfor %}
       {% endif %}
     </section>
     {% endfor %}
-    {% include "studio/start.html" %}
   </div>
 </div>

@@ -29,10 +29,20 @@ class HomeTests(TestCase):
         videos, shorts = page.context["feeds"]
         self.assertEqual(videos["rows"][0]["channel_name"], "Live")
         self.assertEqual([r["channel_name"] for r in shorts["rows"]], ["Teacher"])
-        self.assertIsNone(videos["since"])
+        self.assertEqual(videos["channels"][0]["value"], 1500)
         self.client.force_login(self.student)
         self.assertEqual(self.client.get("/").context["feeds"][0]["id"], "videos")
         self.assertEqual(Workspace.objects.get(user=self.student).role, "General")
+
+    def test_youtube_links_use_public_id_separately_from_analysis(self):
+        video = YouTubePost.objects.get(video_id="0")
+        video.video_id = "abc-DEF_123"
+        video.save()
+        for path in ("/", "/discover/?view=videos"):
+            page = self.client.get(path)
+            self.assertContains(page, 'href="https://www.youtube.com/watch?v=abc-DEF_123" target="_blank"')
+            self.assertNotContains(page, 'href="https://www.youtube.com/watch?v=1"')
+        self.assertContains(self.client.get("/discover/?view=videos"), f'href="/videos/{video.pk}/"')
 
     def test_account_feedback_and_public_rankings_are_independent(self):
         url = reverse("channel-feedback")
@@ -70,10 +80,9 @@ class HomeTests(TestCase):
         CollectionSnapshot.objects.create(captured_at=now, previous=before,
             videos=[sample(0,1500),sample(1,200),sample(2,450),sample(3,120)])
         videos = self.client.get("/").context["feeds"][0]
-        self.assertEqual(videos["matched"], 2)
-        self.assertEqual([r["name"] for r in videos["channels"]], ["Teacher","Business"])
-        self.assertEqual(videos["channels"][0]["value"], 50)
-        self.assertTrue(videos["channels"][1]["down"])
+        self.assertEqual([r["name"] for r in videos["channels"]], ["Live","Business","Teacher","Sport"])
+        self.assertEqual([r["value"] for r in videos["channels"]], [1500,450,200,120])
+        self.assertEqual([r["change"] for r in videos["rows"]], [None,-50,50,None])
 
     @patch("dashboard.workspace.chart")
     def test_default_chart_and_explicit_archive(self, chart):

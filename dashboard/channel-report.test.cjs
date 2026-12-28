@@ -75,6 +75,17 @@ test("rounding ties, negative values, zero views and absent engagement remain di
     assert.equal(by(s,"comments").result,"0");
 });
 
+test("comparison PDF links open the measured video on YouTube",async()=>{
+    const lib=require("./static/studio/vendor/pdf-lib.min.js");
+    const template=fs.readFileSync(path.join(studio,"comparison-sheet.pdf"));
+    const report=make(sources.map(c=>({...c,rows:c.rows.map(row=>({...row,video_id:"abc-DEF_123"}))})));
+    const pdf=await lib.PDFDocument.load(await build(report,lib,template));
+    const annotations=pdf.getPages()[1].node.Annots();
+    assert.equal(annotations.size(),2);
+    const action=annotations.lookup(0).lookup(lib.PDFName.of("A"));
+    assert.equal(action.lookup(lib.PDFName.of("URI")).decodeText(),"https://www.youtube.com/watch?v=abc-DEF_123");
+});
+
 test("the bundled template produces two PDF pages including the selected metric for five channels",async()=>{
     const lib=require("./static/studio/vendor/pdf-lib.min.js");
     const template=fs.readFileSync(path.join(studio,"comparison-sheet.pdf"));

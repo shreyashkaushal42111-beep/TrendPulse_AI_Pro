@@ -1,6 +1,12 @@
 {% extends "studio/base.html" %}{% load humanize_studio %}{% block title %}{% if section == 'watchlist' %}Topic watchlist{% elif mode == 'videos' %}Video analytics{% else %}Explore topics{% endif %} · TrendPulse AI Pro{% endblock %}
 {% block content %}
 <div class="browse-heading">
+  {% if section == 'discover' %}
+  <select id="explore-market" aria-label="Browse charts by country">
+    <option value="">Search countries</option>
+    {% for code,name in markets.items %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+  </select>
+  {% endif %}
   <div><p class="eyebrow">YouTube India archive</p><h1>{% if section == 'watchlist' %}My watchlist{% elif mode == 'videos' %}Video analytics{% else %}Explore topics{% endif %}</h1></div>
   {% if mode == 'videos' %}<a href="{% url 'analytics' %}?q={{ q|urlencode }}">View history →</a>{% endif %}
 </div>

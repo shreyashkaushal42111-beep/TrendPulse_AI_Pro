@@ -213,7 +213,7 @@ def _preview_batch(playlists):
             continue
         thumbnail = _photo(snippet, ("medium", "high", "default"))
         if thumbnail and snippet.get("title") and snippet.get("publishedAt"):
-            groups[cid].append({"title": snippet["title"], "thumbnail": thumbnail,
+            groups[cid].append({"video_id": video["id"], "title": snippet["title"], "thumbnail": thumbnail,
                                 "published": snippet["publishedAt"]})
     return {cid: sorted(rows, key=lambda row: row["published"], reverse=True)[:3]
             for cid, rows in groups.items()}

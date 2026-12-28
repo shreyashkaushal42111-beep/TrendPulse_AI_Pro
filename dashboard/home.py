@@ -102,23 +102,20 @@ def recommended(rows, workspace):
     return [row for _, row in picks], note
 
 
-def feed(key, label, rows, since=None):
-    # For growth, count only matched videos. A new upload's lifetime views are not a gain.
-    matched = [r for r in rows if r.get("change") is not None]
+def feed(key, label, rows):
+    # Rank the channel totals for exactly the videos available to drill into.
     by_name = defaultdict(int)
-    for row in matched or rows:
-        value = row["change"] if matched else row["views"]
+    for row in rows:
+        value = row["views"]
         if value is not None and row["channel_name"]:
             by_name[row["channel_name"]] += value
     leaders = sorted(by_name.items(), key=lambda pair: pair[1], reverse=True)[:4]
-    scale = max((abs(n) for _, n in leaders), default=0) or 1
-    channels = [{"name": name, "value": abs(n), "down": n < 0, "up": bool(matched and n > 0),
-                 "width": round(abs(n)*100/scale)} for name, n in leaders]
+    scale = max(by_name.values(), default=0) or 1
+    channels = [{"name": name, "value": n, "width": round(n*100/scale)} for name, n in leaders]
     counts = Counter(term for row in rows for term in row["words"] if 3 <= len(term) <= 16)
     topics = [(term, n) for term, n in counts.most_common(3) if n >= 2]
     return {"id": key, "label": label, "rows": rows[:5], "count": len(rows), "channels": channels,
-            "topics": topics, "ids": [r["pk"] for r in rows], "chart_ids": [r["pk"] for r in matched or rows],
-            "since": since if matched else None, "matched": len(matched)}
+            "topics": topics, "ids": [r["pk"] for r in rows]}
 
 
 def home_feeds(archive, workspace=None, market=None):
@@ -130,14 +127,14 @@ def home_feeds(archive, workspace=None, market=None):
 
     changes = {r["pk"]: r for r in latest}
     shorts = [changes.get(r["pk"], r) for r in archive if SHORT_TAG.search(r["title"])]
-    feeds = [feed("videos", "Videos", popular(latest), since), feed("shorts", "Shorts", popular(shorts), since)]
+    feeds = [feed("videos", "Videos", popular(latest)), feed("shorts", "Shorts", popular(shorts))]
     if workspace:
         # Use the wider recent archive for explicit interests and subject-specific roles.
         broader = (workspace.role in ("Student", "Teacher", "Entrepreneur") or workspace.interests
                    or workspace.channel_preferences or workspace.watchlist.exists())
         scope = [changes.get(r["pk"], r) for r in archive] if broader else latest
         picks, note = recommended(scope, workspace)
-        personal = feed("personal", "For you", picks[:5], since)
+        personal = feed("personal", "For you", picks[:5])
         personal["focus"], personal["priority"], personal["action"], personal["cta"] = FOCUS[workspace.role]
         if workspace.role == "Creator" and not since:
             personal["priority"] = "Most viewed first"

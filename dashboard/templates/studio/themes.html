@@ -1,10 +1,10 @@
-{% extends "studio/base.html" %}{% block content %}
+{% extends "studio/base.html" %}{% load humanize_studio %}{% block content %}
 {% if selected %}
 <p class="eyebrow"><a href="{% url 'video-themes' %}">← Video themes</a></p>
 <h1 class="detail-title">{{ selected.label }}</h1>
 <p class="muted">{{ selected.count }} semantically related videos in the indexed collection.</p>
 <section class="panel"><h2>Videos in this theme</h2>
-{% for v in results %}<a class="rowlink" href="{% url 'video-detail' v.pk %}"><b>{{ v.title }}</b><small>{{ v.channel }} ↗</small></a>{% endfor %}
+{% for v in results %}<div class="rowlink"><a href="{% url 'video-detail' v.pk %}"><b>{{ v.title }}</b><br><small>{{ v.channel }} ↗</small></a>{% watch_link v.video_id v.title %}</div>{% endfor %}
 {% else %}
 <p class="eyebrow"><a href="{% url 'discover' %}">← Explore topics</a></p><h1>Video themes</h1>
 <p class="muted">Explore groups of videos with similar titles and metadata.</p>

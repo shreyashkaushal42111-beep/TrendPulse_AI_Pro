@@ -17,7 +17,12 @@ body main:has(#start-search){max-width:1280px;padding:0 clamp(18px,4vw,56px) 40p
 #pulse .kpi strong{font-weight:800}
 #pulse .pbar{font-size:14px}
 #landing{display:grid;grid-template-columns:minmax(0,1.73fr) minmax(330px,1fr);align-items:start;gap:18px 22px}
-#landing .feed-select{grid-column:1/-1;display:flex;align-items:center;gap:7px}
+#landing .feed-select{grid-column:1;grid-row:1;display:flex;align-items:center;gap:7px;align-self:center}
+#pulse #landing #start-search{position:relative;grid-column:2;grid-row:1;background:none;padding:0;border:0}
+#landing #start-search h2{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#landing #start-search .cp-panel{position:absolute;z-index:12;top:100%;right:0;width:min(685px,88vw);box-shadow:0 20px 36px #050615aa}
+#landing .feed-list{grid-column:1;grid-row:2}
+#landing #leaders{grid-column:2;grid-row:2}
 #landing .feed-select button{border-radius:24px;padding:9px 21px;font-weight:700;background:#202235;border-color:#41425d;color:#d7d9ea}
 #landing .feed-select button[aria-pressed=true]{color:#efe6ff;background:#47366e;border-color:#ab92ee}
 #landing .feed-select button:hover{border-color:#a491de}
@@ -45,11 +50,9 @@ body main:has(#start-search){max-width:1280px;padding:0 clamp(18px,4vw,56px) 40p
 #leaders .channel-leaders:not(:has(h2)){display:none}
 #landing .trend-channel{grid-template-columns:minmax(0,1fr) auto;gap:9px 12px;padding:11px 0;font-size:15px;font-weight:700}
 #landing .trend-channel strong{color:#7be7cf}
-#landing .trend-channel .loss{color:#ff9da7}
 #landing .track,#landing .track i{border-radius:6px;display:block;height:7px;background:#35374e}
 #landing .track{grid-column:1/-1}
 #landing .track i{background:linear-gradient(90deg,#9b88fa,#92c3ff)}
-#landing .loss+.track i{background:#fb9ca7}
 #landing .no-trends{padding:30px 0;color:#c5c8de}
 #landing .topic-link{display:inline-block;margin-top:14px;overflow-wrap:anywhere}
 #landing .title-topics{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;border-top:1px solid #323549;padding-top:12px}
@@ -75,6 +78,11 @@ main #home-query{display:block;border-radius:27px;border:1px solid #575475;paddi
 #start-search .cp-head{flex-wrap:wrap}
 @media(max-width:960px){
     #landing{grid-template-columns:minmax(0,1fr);gap:14px}
+    #pulse #landing #start-search{grid-column:1;grid-row:1}
+    #landing #start-search .cp-panel{width:100%}
+    #landing .feed-select{grid-row:2}
+    #landing .feed-list{grid-row:3}
+    #landing #leaders{grid-column:1;grid-row:4}
     #landing .jump-leaders{display:block;margin-left:auto}
     #pulse #trends{padding-top:22px}
 }
@@ -101,6 +109,7 @@ main #home-query{display:block;border-radius:27px;border:1px solid #575475;paddi
     #landing .tune summary{padding:8px 3px;font-size:17px}
     #landing .feed-note{font-size:12px}
     main #home-query{font-size:16px}
+    #home-query::placeholder{font-size:13px}
     #leaders{gap:14px}
 }
 @media(max-width:380px){

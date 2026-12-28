@@ -357,6 +357,7 @@
             });
             const current=points[point];
             get("reading").replaceChildren(create("b",fmt(current.amount,active)+" "+labels[active]),create("div",current.text));
+            VideoLinks.append(get("reading"),line?view.single:current.items.length===1?current.items[0]:null);
             get("prev").disabled=!point;
             get("next").disabled=point===points.length-1;
         }
@@ -400,9 +401,9 @@
             btn.onclick=()=>{
                 if (s.capture) change({capture:null});
                 else focus(s.focus===row?null:row);
-                get("rank").children[i]?.focus({preventScroll:true});
+                get("rank").querySelectorAll(".cr-row")[i]?.focus({preventScroll:true});
             };
-            target.append(btn);
+            target.append(VideoLinks.beside(btn,row));
         });
         get("pages").hidden=pages<=1;
         get("first").disabled=!page;
@@ -412,9 +413,10 @@
     function renderInsights() {
         const box=get("advice");
         box.replaceChildren();
-        const item=(label,text)=>{
+        const item=(label,text,video)=>{
             const row=create("div");
             row.append(create("small",label),create("p",text));
+            VideoLinks.append(row.lastChild,video,true);
             box.append(row);
         };
         const order=ranking(visible,active);
@@ -440,7 +442,7 @@
         const total=summary(viewed,"views").amount;
         if (active!=="views" && viewed.length>1 && total>0) {
             const share=100*leader.views/total;
-            item("Reach",clip(description(leader))+" accounted for "+share.toFixed(1)+"% of recorded views in this selection.");
+            item("Reach",clip(description(leader))+" accounted for "+share.toFixed(1)+"% of recorded views in this selection.",leader);
         } else if (visible.length===1 && leader.history?.length>=2) {
             const measured=leader.history.filter(s=>valid(s.views));
             if (measured.length>=2) {
@@ -460,10 +462,10 @@
             const diff=Math.abs(comparison.gap);
             item("Similar reach",clip(description(focus))+" had a "+fmt(rate(focus),"rate")+" interaction rate, "+
                 (diff<.005?"level with":diff.toFixed(2)+" percentage points "+direction)+" the median of "+comparison.count+
-                " comparable "+units(comparison.count)+" ("+fmt(comparison.median,"rate")+").");
+                " comparable "+units(comparison.count)+" ("+fmt(comparison.median,"rate")+").",focus);
         } else if (rated.length>1) {
             item("Interaction leader",clip(description(rated[0]))+" led at "+fmt(rate(rated[0]),"rate")+" among "+rated.length+
-                " "+units(rated.length)+" with 100+ views and complete counts.");
+                " "+units(rated.length)+" with 100+ views and complete counts.",rated[0]);
         }
         const signal=source.daily ? null : titleSignal(visible);
         if (signal) {
@@ -483,11 +485,13 @@
         } else {
             item("More evidence needed","One upload or missing counts cannot establish a pattern. Try a longer date range or a Studio export with several videos.");
         }
-        if (leader.url) {
-            const link=create("a",source.publicChannel?"Watch on YouTube ↗":selected?"Open video analytics ↗":"Inspect leading video ↗");
-            link.href=leader.url;
+        const featured=order[0]||leader;
+        if (featured.url && !VideoLinks.videoId(featured.url)) {
+            const link=create("a",selected?"Open video analytics ↗":"Inspect leading video ↗");
+            link.href=featured.url;
             box.append(link);
         }
+        VideoLinks.append(box,featured);
     }
 
 
@@ -754,6 +758,7 @@
             const browser=document.querySelector(".country-browser"),select=browser.querySelector("select");
             if (market && Array.from(select.options).some(o=>o.value===market)) {
                 select.value=market;
+                select.dispatchEvent(new Event("country-sync"));
                 if (browser.open) select.onchange();
             }
             browser.open=true;

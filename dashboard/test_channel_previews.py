@@ -65,6 +65,7 @@ class ChannelPreviewTests(SimpleTestCase):
         self.assertEqual([v["title"] for v in previews[self.first]], ["Title 4", "Title 3", "Title 2"])
         self.assertEqual([v["title"] for v in previews[self.second]], ["Title 10"])
         self.assertEqual(previews[self.first][0]["thumbnail"], "https://i.ytimg.com/vi/clip4/mqdefault.jpg")
+        self.assertEqual(previews[self.first][0]["video_id"], "clip4")
         self.assertEqual(self.client.post(self.url, {"ref": refs[::-1]}).json(), result.json())
         self.assertEqual(calls.count("playlistItems"), 2)
         self.assertEqual(calls.count("videos"), 1)

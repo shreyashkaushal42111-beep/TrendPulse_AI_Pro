@@ -5,6 +5,7 @@
     <div class="video-copy">
       <a href="{% url 'video-detail' video.pk %}">{{ video.title }}</a>
       <small><a href="{% url 'creators' %}?channel={{ video.channel_name|urlencode:"" }}">{{ video.channel_name }}</a>{% if video.upload_date %} · {{ video.upload_date|date:"d M Y" }}{% endif %}</small>
+      {% watch_link video.video_id video.title %}
     </div>
     <div class="video-numbers">
       <span><b title="{{ video.views }}">{{ video.views|compact }}</b> views</span>

@@ -2,6 +2,7 @@
 
 // All parsing, charts and comparisons use the same normalized rows.
 const CreatorData = (() => {
+    const links=typeof module!=="undefined"?require("./video-links.js"):VideoLinks;
     const labels = {
         views: "Views", likes: "Likes", comments: "Comments", rate: "Interaction rate",
         hours: "Watch hours", subscribers: "Subscribers", impressions: "Impressions",
@@ -146,6 +147,8 @@ const CreatorData = (() => {
         if (keys.views<0 || (daily && keys.date<0))
             throw new Error("Include Views and either Video title or Date. Use the English Table data or Totals export.");
         const id = header.indexOf("content");
+        const references=["video id","youtube video id","content","video url","youtube url",
+            "video link","youtube link","url","link"].map(name=>header.indexOf(name)).filter(i=>i>=0);
         const {columns,currency}=moneyColumns(header,lines);
         const variation=header.indexOf("rpm variation (%)");
         const widths=new Set();
@@ -161,6 +164,10 @@ const CreatorData = (() => {
             }
             const date = dateKey(rawDate);
             const entry = {title:daily ? date : title,date,history:[]};
+            if (!daily) {
+                const ids=new Set(references.map(i=>links.videoId(line[i])).filter(Boolean));
+                if (ids.size===1) entry.video_id=ids.values().next().value;
+            }
             entry.format=contentType(line[keys.format]);
             for (const [key,i] of Object.entries(columns)) {
                 entry[key]=number(line[i].replace(/^(?:[a-z]{3}|[₹$£€])\s*/i,""),key);
@@ -253,6 +260,7 @@ const CreatorData = (() => {
         return best;
     }
     function csv(rows,keys,daily=false,extra=[]) {
+        if (!daily && rows.some(row=>links.watch(row))) extra=[...extra,{name:"YouTube URL",read:links.watch}];
         const field = v => {
             if (valid(v)) return String(+v.toFixed(10));
             const s = String(v??"");

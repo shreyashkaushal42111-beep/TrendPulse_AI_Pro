@@ -39,9 +39,11 @@ main :is(#cx,#creator,#start-search) .cp-panel :is(.cp-link,button.cp-small,butt
 main :is(#cx,#creator,#start-search) .cp-panel button.cp-close{color:#dcd3fc}
 main :is(#cx,#creator,#start-search) .cp-panel :is(.cp-link,button.cp-small,button.cp-close):hover{background:#343a55;color:#f4f1ff}
 .cp-link{flex:none;white-space:nowrap}
-main :is(#cx,#creator,#start-search) form .cp-panel button.cp-option:has(.cp-previews){
-    display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,50%);align-items:center
-}
+.cp-row:has(.cp-previews){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,48%) auto;gap:6px}
+.cp-row:has(.cp-previews) .cp-previews{padding:10px 0}
+main :is(#cx,#creator,#start-search) form .cp-panel button.cp-pick-video{display:grid;gap:5px;align-content:start;width:100%;min-width:0}
+.cp-pick-video:hover .cp-caption{text-decoration:underline}
+.cp-tile .yt-watch{justify-self:center}
 .cp-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
 .cp-tile{display:grid;align-content:start;min-width:0;gap:4px}
 .cp-frame{
@@ -61,10 +63,11 @@ main :is(#cx,#creator,#start-search) form .cp-panel button.cp-option:has(.cp-pre
 .cp-recorded .cp-match{display:flex;align-items:center;gap:2px;max-width:100%;background:#212538;border-radius:8px}
 main :is(#cx,#creator,#start-search) .cp-panel .cp-match .cp-open{color:#d4c6ff;font-size:11px;white-space:nowrap;border-left:1px solid #404567}
 @media(max-width:820px){
-    .cp-row:has(.cp-previews){position:relative;padding-right:0}
+    .cp-row:has(.cp-previews){position:relative;padding-right:0;grid-template-columns:minmax(0,1fr);gap:0}
+    .cp-row:has(.cp-previews) .cp-previews{padding:0 10px 8px}
     .cp-row:has(.cp-previews) .cp-link{position:absolute;right:7px;top:12px}
-    main :is(#cx,#creator,#start-search) form .cp-panel button.cp-option:has(.cp-previews){
-        grid-template-columns:38px minmax(0,1fr);align-items:start;padding:11px 10px;gap:9px
+    main :is(#cx,#creator,#start-search) form .cp-panel .cp-row:has(.cp-previews) button.cp-option{
+        align-items:start;padding:11px 10px;gap:9px
     }
     .cp-row:has(.cp-previews) .cp-avatar{width:38px;height:38px}
     .cp-row:has(.cp-previews) .cp-name{padding-right:77px}
@@ -83,7 +86,7 @@ main :is(#cx,#creator,#start-search) .cp-panel .cp-match .cp-open{color:#d4c6ff;
     main :is(#cx,#creator,#start-search) .cp-panel .cp-link{font-size:11px;padding:10px 3px}
     #cp-results{max-height:53vh}
     .cp-row:has(.cp-previews) .cp-name{padding-right:62px}
-    main :is(#cx,#creator,#start-search) form .cp-panel button.cp-option:has(.cp-previews){padding:11px 7px;gap:8px}
+    main :is(#cx,#creator,#start-search) form .cp-panel .cp-row:has(.cp-previews) button.cp-option{padding:11px 7px;gap:8px}
 }
 @media print{.cp-panel{display:none!important}}
 
@@ -102,3 +105,7 @@ main :is(#cx,#creator,#start-search) .source-panel .market-list button:hover{bor
 .market-list img{flex:none;width:77px;aspect-ratio:16/9;object-fit:cover;border-radius:7px}
 .market-list strong{overflow-wrap:anywhere;line-height:1.4}
 .market-list button:disabled{opacity:.5}
+#start-search .cp-row:has(.cp-previews){grid-template-columns:minmax(0,1fr) auto;gap:0}
+#start-search .cp-row:has(.cp-previews) .cp-link{position:static;grid-column:2;grid-row:1}
+#start-search .cp-row:has(.cp-previews) .cp-name{padding-right:0}
+#start-search .cp-row .cp-previews{grid-column:1/-1;grid-row:2;padding:0 10px 8px}

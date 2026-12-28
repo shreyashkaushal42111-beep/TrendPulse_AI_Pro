@@ -10,7 +10,7 @@ const PulseReport=(()=>{
         const fonts=[lib.StandardFonts.Helvetica,lib.StandardFonts.HelveticaBold];
         const [regular,bold]=await Promise.all(fonts.map(f=>pdf.embedFont(f)));
         const {page,images}=ChannelReport.writer(pdf,lib,regular,bold,()=>document.createElement("canvas"));
-        const {box,line,text}=page(pdf.addPage([700,900]));
+        const {box,line,text,video}=page(pdf.addPage([700,900]));
         const ink="#1C2340", muted="#53607C", purple="#6241BF", green="#117C70", pale="#F2F4FB", white="#FFFFFF";
         box(0,0,700,93,ink);
         box(0,0,6,93,"#AC94FF");
@@ -62,7 +62,12 @@ const PulseReport=(()=>{
         s.videos.forEach((row,i)=>{
             const y=591+i*30;
             const values=[row.title,row.channel_name,dateOf(row)||"Undated",show(row.views),show(row.likes),show(row.comments_count)];
-            columns.forEach(([,x,w],j)=>text(values[j],x,y,9,ink,j===0,w,j>=2));
+            const linked=video(row,39,y,214);
+            if (linked) text("YouTube",39,y,9,"#5532AA",true,46);
+            columns.forEach(([,x,w],j)=>{
+                const indent=j===0 && linked?46:0;
+                text(values[j],x+indent,y,9,ink,j===0,w-indent,j>=2);
+            });
             line(30,y+11,670,y+11);
         });
         text("Metrics are recorded totals grouped by publish date (IST). Interaction rate is (likes + comments) / views.",30,845,9,muted,false,640);

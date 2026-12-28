@@ -50,7 +50,7 @@ const ChannelInsights=((data,channels,analysis)=>{
             return Number.isFinite(v) && (!top || v>value(top,key))?row:top;
         },null);
     }
-    function findings(groups,metrics,medians) {
+    function findings(groups,metrics,medians,references) {
         const notes=[];
         const views=metrics.find(m=>m.key==="views"),rate=metrics.find(m=>m.key==="rate");
         const sole=m=>!m?.partial && m?.leaders.length===1?m.leaders[0].c:null;
@@ -81,6 +81,7 @@ const ChannelInsights=((data,channels,analysis)=>{
             if (!similar || similar.gap<0.01) continue;
             notes.push("Channel "+c.letter+" · “"+short(row.title,48)+"” had a "+format(value(row,"rate"),"rate")+
                 " interaction rate, "+format(similar.gap,"views")+" percentage points above the median of "+similar.count+" uploads with similar views on that channel.");
+            references.set(notes.at(-1),row);
             break;
         }
         const sizes=groups.map(c=>c.rows.length), min=Math.min(...sizes),max=Math.max(...sizes);
@@ -92,7 +93,7 @@ const ChannelInsights=((data,channels,analysis)=>{
         if (!notes.length) notes.push("Compare the channel medians alongside the averages. A large gap can point to a small number of unusually popular videos.");
         return notes.slice(0,3);
     }
-    function focusedFindings(c,parent,metrics,medians) {
+    function focusedFindings(c,parent,metrics,medians,references) {
         const {rows}=c;
         if (!rows.length) return ["No matching uploads for "+name(c)+". Change the filters or clear the chart selection."];
         const notes=[];
@@ -102,6 +103,7 @@ const ChannelInsights=((data,channels,analysis)=>{
             notes.push("“"+short(r.title,70)+"”"+(r.date?" was published on "+r.date+" and":"")+
                 " has "+format(r.views,"views")+" views."+(Number.isFinite(value(r,"rate"))?
                     " Its interaction rate is "+format(value(r,"rate"),"rate")+".":""));
+            references.set(notes.at(-1),r);
             if (parent && parent.rows.length>1) {
                 const rest=parent.rows.filter(row=>row!==r);
                 const median=measure(rest,"views","median");
@@ -122,11 +124,13 @@ const ChannelInsights=((data,channels,analysis)=>{
             notes.push(name(c)+" averages "+views.result+" views across "+rows.length+
                 " uploads. The median is "+medians.result+" views.");
             if (sum>0) notes.push("“"+short(top.title,60)+"” accounts for "+format(100*top.views/sum,"rate")+" of the selected views.");
+            if (sum>0) references.set(notes.at(-1),top);
             const interaction=best(rows,"rate");
             if (interaction) {
                 const measured=metrics.find(m=>m.key==="rate").entries[0].count;
                 notes.push("“"+short(interaction.title,60)+"” "+(measured>1?"has the highest measured interaction rate":"is the only upload with a measured interaction rate")+
                     " ("+format(value(interaction,"rate"),"rate")+").");
+                references.set(notes.at(-1),interaction);
             }
         }
         return notes;
@@ -137,8 +141,10 @@ const ChannelInsights=((data,channels,analysis)=>{
         const metrics=keys.map(k=>describe(groups,k));
         const profiles=mode==="public"?Object.keys(totals).map(k=>describe(groups,k,true)):[];
         const medians=describe(groups,"views",false,"median");
-        const notes=groups.length===1?focusedFindings(groups[0],parent,metrics,medians):findings(groups,metrics,medians);
-        return {groups,metrics,profiles,medians,notes,source,mode,query:query.trim(),period,size,metric,focus,
+        const references=new Map();
+        const notes=groups.length===1?focusedFindings(groups[0],parent,metrics,medians,references):findings(groups,metrics,medians,references);
+        const noteVideos=notes.map(note=>references.get(note));
+        return {groups,metrics,profiles,medians,notes,noteVideos,source,mode,query:query.trim(),period,size,metric,focus,
             canExport:groups.some(c=>c.rows.length>0)};
     }
     return {snapshot,best};

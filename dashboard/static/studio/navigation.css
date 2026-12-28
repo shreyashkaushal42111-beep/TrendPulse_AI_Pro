@@ -1,5 +1,65 @@
 .skip-link{position:fixed;top:-100px;left:12px;padding:10px 18px;background:#eee7ff;color:#221635;border-radius:8px;z-index:50}
 .skip-link:focus{top:10px}
+/* Country selectors keep the native select as the submitted value. */
+body main .country-picker{position:relative;min-width:0;width:220px;max-width:100%;text-align:left}
+body main .country-picker .country-native,body main .country-picker:has(.country-native[hidden]){display:none!important}
+body #content .country-picker input.country-search{
+    margin:0;display:block;width:100%;max-width:100%;min-width:0;min-height:44px;padding:10px 12px 10px 39px;
+    color:#f0f0ff;font:700 14px/1.4 "Segoe UI",sans-serif;border:1px solid #545974;border-radius:22px;
+    background:#1f2236 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c5b8ff' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='M15 15l6 6'/%3E%3C/svg%3E") 13px center/17px no-repeat;
+    text-overflow:ellipsis;cursor:text
+}
+body main .country-picker input.country-search::placeholder{color:#cccfe6}
+body main .country-picker input.country-search:focus{outline:2px solid #c6afff;outline-offset:2px}
+body main .country-picker .country-list{
+    position:absolute;left:0;top:calc(100% + 7px);z-index:35;width:max(100%,235px);max-width:calc(100vw - 38px);
+    max-height:min(300px,42dvh);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 14px 30px #0706128a;
+    padding:5px;border:1px solid #535875;color:#edeefd;background:#202337;border-radius:14px
+}
+body main .country-picker.above .country-list{top:auto;bottom:calc(100% + 7px)}
+body main .country-list[hidden]{display:none!important}
+body main .country-list>div{display:flex;align-items:center;justify-content:space-between;gap:7px;padding:12px 10px;cursor:pointer;border-radius:9px;font:650 14px/1.3 "Segoe UI",sans-serif}
+body main .country-list>div[aria-selected=true]{background:#493973;color:#fff}
+body main .country-list>div:hover{background:#383c56}
+body main .country-list>div small{color:#d1cdee;font-size:12px}
+body main .account-form .country-picker{width:100%}
+body main .cp-head .country-picker{width:164px;max-width:100%}
+body main .cp-head .country-picker .country-list{left:auto;right:0}
+body main .cp-panel:has(.country-search:focus){overflow:visible!important}
+body main .browse-heading .country-picker{order:2}
+body main .browse-heading .country-list{right:0;left:auto}
+@media(max-width:690px){
+    body #content .country-picker input.country-search{font-size:16px}
+    body main .browse-heading .country-picker{width:100%}
+    body main .trend-actions .country-picker{flex:1;width:0}
+    body main .cp-head .country-picker{order:3;width:100%;flex-basis:100%}
+    body main .cp-head .country-picker .country-list{width:100%}
+    body main .country-browser .country-picker{width:100%}
+}
+/* Keep the watch action outside buttons that filter the report. */
+body main a.yt-watch,body main :is(#pulse,#creator,#cx,#ask,#shorts) a.yt-watch{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;vertical-align:middle;
+    color:#f1eefa;font:700 12px/1.3 "Segoe UI",sans-serif;white-space:nowrap;width:max-content;
+    min-height:30px;padding:4px 6px;margin:0;border-radius:9px;text-decoration:none;background:transparent
+}
+body main a.yt-watch::before{content:"";display:inline-block;width:22px;height:16px;border-radius:5px;background:#e92038 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 16'%3E%3Cpath d='M9 4.5 15 8 9 11.5Z' fill='white'/%3E%3C/svg%3E") center/contain no-repeat}
+body main a.yt-watch:is(:focus-visible,:hover){background:#503044!important;outline:1px solid #ff9daa;outline-offset:1px}
+body main .yt-pair{display:flex;align-items:center;gap:6px;min-width:0}
+body main .yt-pair>button{flex:1;min-width:0}
+body main #landing .yt-watch{margin-left:8px}
+body main #landing .trend-video{min-width:0;flex:1}
+body main #creator .yt-pair .cr-row{min-width:0;width:0}
+#creator .yt-pair .yt-watch{margin-top:8px}
+#pulse #prows .yt-watch{margin-left:4px}
+#cx .cx-video a.yt-watch{justify-self:start}
+@media(max-width:650px){
+    body main #landing .yt-watch{margin-left:3px;padding-inline:4px;min-height:40px}
+    body main #landing .trend-video{grid-template-columns:68px minmax(0,1fr) auto;gap:7px}
+}
+@media(max-width:365px){
+    body main #landing .trend-video{grid-template-columns:52px minmax(0,1fr) auto;gap:6px}
+    body main #landing .tune{margin-left:0}
+}
 #content:focus{outline:none}
 .topbar{padding-inline:clamp(14px,3.4vw,52px);gap:16px}
 .topbar .menu{z-index:21;margin:0}

@@ -105,7 +105,7 @@ def page(request,section="overview"):
     results = Paginator(listing,5).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page",None)
-    return render(request,"studio/page.html",{"section":section,"mode":mode,"results":results,
+    return render(request,"studio/page.html",{"section":section,"mode":mode,"results":results,"markets":MARKETS,
         "params":params.urlencode(),"sorts":sorts,"sort":sort,"sort_label":sorts[sort],
         "stage":stage,"stages":stages,"q":query,
         })

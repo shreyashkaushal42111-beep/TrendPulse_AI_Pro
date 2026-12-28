@@ -7,6 +7,7 @@
     });
     form.onsubmit=event=>{
         event.preventDefault();
+        if (!input.value.trim()) {input.focus();return;}
         const choice=picker.values(input)?.[0];
         if (!choice) {picker.find(input);return;}
         picker.close();
