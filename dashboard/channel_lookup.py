@@ -17,6 +17,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
+from .countries import COUNTRIES
 
 
 def channel_selector(value):
@@ -67,15 +68,19 @@ def _photo(snippet, sizes=("default", "medium")):
     return ""
 
 
-def _search_channels(query):
-    # Preserve YouTube's relevance order. Display names are not unique.
-    results = _items("search", part="snippet", type="channel", q=query, maxResults=7)
+def _search_channels(query, market=""):
+    params = {"regionCode":market} if market else {}
+    results = _items("search", part="snippet", type="channel", q=query, maxResults=25 if market else 7, **params)
     matches = {}
     for result in results:
         channel_id = result.get("id", {}).get("channelId", "")
         if re.fullmatch(r"UC[\w-]{22}", channel_id, re.ASCII):
             matches.setdefault(channel_id, result.get("snippet", {}))
-    return _channel_options(matches)
+    options = _channel_options(matches)
+    if market:
+        # Stable partition keeps YouTube relevance within each group.
+        options.sort(key=lambda c: c["country"] != market)
+    return options[:7]
 
 
 def _recorded_channels(name):
@@ -149,6 +154,11 @@ def _allow_miss(bucket, limit, timeout):
 def search(request):
     """Suggest public channels only. Analysis is a separate, explicit ID lookup."""
     recorded = request.POST.get("source") == "recorded"
+    market = "" if recorded else request.POST.get("market", request.session.get("chart_market",""))
+    if market == "international":
+        market = ""
+    if market and market not in COUNTRIES:
+        return JsonResponse({"error":"Choose a valid country."},status=400)
     query = request.POST.get("q", "")
     if not recorded:
         query = unicodedata.normalize("NFC", " ".join(query.split())).lstrip("@").strip()
@@ -160,7 +170,7 @@ def search(request):
         return JsonResponse({"error": unavailable}, status=503)
     bucket = "yt-recorded" if recorded else "yt-search"
     term = query if recorded else query.casefold()
-    key = bucket + "-" + hashlib.sha256(term.encode()).hexdigest()
+    key = bucket + "-" + market + "-" + hashlib.sha256(term.encode()).hexdigest()
     items = cache.get(key)
     if items is not None:
         return JsonResponse({"items": items})
@@ -168,7 +178,7 @@ def search(request):
     if cache.get(bucket+"-paused") or not _allow_miss(bucket+"-minute", 15, 60):
         return JsonResponse({"error": "Name search is busy. Try later or use an @handle or channel link."}, status=429)
     try:
-        items = _recorded_channels(query) if recorded else _search_channels(query)
+        items = _recorded_channels(query) if recorded else _search_channels(query,market)
     except HTTPError as exc:
         if exc.code in (403, 429):
             cache.set(bucket+"-paused", True, 300)

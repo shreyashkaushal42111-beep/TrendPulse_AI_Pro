@@ -29,9 +29,9 @@ The [home page](https://trendpulseaipro-production.up.railway.app/) opens with r
 
 **Customize** saves your role, interests and default chart after sign-in. **For you** ranks suggestions using those choices, saved topics and channel feedback. Use the three-dot menu to prioritize a channel or hide it from recommendations. Reset these choices in Preferences. Feedback uses the displayed channel name and leaves public rankings unchanged.
 
-**Top channels** ranks channels by total views on the videos in the current list. Select a channel to see those videos in the full dashboard. The Shorts list uses #Short or #Shorts in public titles and can miss untagged clips. Use a Studio export with content types for an accurate breakdown.
+**Top channels** ranks channels by total worldwide views on the videos in the current list. Select a channel to see those videos in the full dashboard. The India archive identifies Shorts by #Short or #Shorts in titles. Country feeds look for tagged clips up to three minutes long from local trending channels and rank the last 14 days by worldwide views. This estimate can miss untagged Shorts. Use a Studio export for an accurate breakdown.
 
-Type a country name or code in the chart selector to narrow 250 countries and territories. The list supports partial names and aliases such as UK and UAE. Chart availability varies by region.
+Type a country name or code in the chart selector to narrow 250 countries and territories. The list supports partial names and aliases such as UK and UAE. A single-country chart keeps channels that publicly list that country. Channel search shows local matches first, followed by other matches. Your choice carries over to channel analysis and comparison. Chart availability varies by region.
 
 Select the red play icon beside a video to open it on YouTube in a new tab. Select the chart bar to filter the report. For Studio CSVs, include a Content or Video ID column, or a YouTube URL. Rows without a valid ID keep their analytics but have no watch link.
 

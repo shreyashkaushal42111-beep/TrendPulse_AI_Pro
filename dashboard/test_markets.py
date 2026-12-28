@@ -1,4 +1,6 @@
 from unittest.mock import patch
+from datetime import timedelta
+from django.utils import timezone
 
 from django.core.cache import cache
 from django.test import TestCase
@@ -27,7 +29,11 @@ class MarketTests(TestCase):
 
     @patch("dashboard.markets._items")
     def test_charts_do_not_mix_with_archive_or_double_count(self, items):
-        items.side_effect = lambda resource, **kw: [video(1), video(2, "B")] if kw["regionCode"]=="US" else [video(1)]
+        def load(resource, **kw):
+            if resource == "channels":
+                return [{"id":"UC"+"A"*22,"snippet":{"country":"US"}}]
+            return [video(1), video(2, "B")] if kw["regionCode"]=="US" else [video(1)]
+        items.side_effect = load
         result = chart("international")
         self.assertEqual(result["summary"]["count"], 2)
         self.assertEqual(items.call_count, len(INTERNATIONAL))
@@ -39,20 +45,59 @@ class MarketTests(TestCase):
         page = self.client.get("/?market=US")
         self.assertContains(page, "Popular in United States")
         self.assertEqual(page.context["pulse_history"], [])
-        self.assertEqual(items.call_count, len(INTERNATIONAL))
+        self.assertEqual(items.call_count, len(INTERNATIONAL)+1)
+        self.assertEqual([r["channel_id"] for r in page.context["archive"]], ["UC"+"A"*22])
         self.assertFalse(YouTubePost.objects.exists())
         self.assertFalse(CollectionSnapshot.objects.exists())
 
     @patch("dashboard.markets._items")
     def test_browser_uses_ids_and_reuses_chart(self, items):
-        items.return_value = [video(1), video(2), video(3), video(4)]
+        items.side_effect = [[video(1), video(2), video(3), video(4)],
+                             [{"id":"UC"+"A"*22,"snippet":{"country":"IN"}}]]
         feed = self.client.get(reverse("market-channels"), {"market":"IN"}).json()
         self.assertEqual(len(feed["items"]), 1)
         self.assertEqual(len(feed["items"][0]["videos"]), 3)
         self.assertEqual(feed["items"][0]["id"], "UC"+"A"*22)
-        self.assertEqual(items.call_args.kwargs["regionCode"], "IN")
+        self.assertEqual(items.call_args_list[0].kwargs["regionCode"], "IN")
+        self.assertEqual(items.call_args_list[1].kwargs["id"], "UC"+"A"*22)
         self.assertEqual(self.client.get("/channels/popular/?market=BAD").status_code, 400)
-        self.assertEqual(items.call_count, 1)
+        self.assertEqual(items.call_count, 2)
+
+    @patch("dashboard.markets._items")
+    def test_switch_isolates_country_channels_shorts_and_session(self, items):
+        channels = {"UC"+"A"*22:"IN","UC"+"B"*22:"GB"}
+        def clip(n, owner, seconds=30, days=1):
+            result = video(n, owner)
+            result["snippet"].update(title="Short #shorts",publishedAt=(timezone.now()-timedelta(days=days)).isoformat())
+            result["contentDetails"] = {"duration":f"PT{seconds}S"}
+            return result
+        def source(resource, **kw):
+            if resource == "channels":
+                return [{"id":id,"snippet":{"country":code},
+                         "contentDetails":{"relatedPlaylists":{"uploads":"UU"+id[2:]}}}
+                        for id,code in channels.items()]
+            if resource == "playlistItems":
+                return [{"contentDetails":{"videoId":"00000000006"}}]
+            if "id" in kw:
+                blocked = clip(10, "A")
+                blocked["contentDetails"]["regionRestriction"] = {"blocked": ["IN"]}
+                return [clip(6,"A"),clip(7,"A",days=30),clip(8,"B"),clip(9,"A",seconds=181),blocked]
+            restricted = video(11)
+            restricted["contentDetails"] = {"regionRestriction": {"allowed": ["GB"]}}
+            return [video(1),video(2,"B"),clip(3,"A"),clip(4,"B"),video(5,"C"),restricted]
+        items.side_effect = source
+        page=self.client.get("/?market=IN")
+        self.assertEqual([r["video_id"] for r in page.context["archive"]], ["00000000001"])
+        self.assertContains(page,"Top channels in India")
+        self.assertContains(self.client.get("/channels/"), 'value="IN" selected>India')
+        shorts=self.client.get("/?market=IN&feed=shorts")
+        self.assertEqual({r["video_id"] for r in shorts.context["archive"]},{"00000000003","00000000006"})
+        self.assertContains(shorts,"Last 14 days")
+        self.client.get("/?market=GB")
+        uk=self.client.get("/")
+        self.assertEqual([r["video_id"] for r in uk.context["archive"]],["00000000002"])
+        self.assertContains(self.client.get("/channels/compare/"),'value="GB" selected>United Kingdom')
+        self.assertContains(self.client.get("/?market="),"The India archive is empty")
 
     @patch("dashboard.markets._items")
     def test_partial_and_missing_results_are_explicit(self, items):

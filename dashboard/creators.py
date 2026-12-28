@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET
 
 from api.models import CollectionSnapshot, YouTubePost
-from dashboard.markets import MARKETS
+from dashboard.markets import MARKETS, selected_market
 
 
 def _current_url(request, view):
@@ -40,7 +40,7 @@ def compare_channels(request):
         })
     ordered = sorted(archive.items(), key=lambda pair: (-len(pair[1]), pair[0].casefold()))
     return render(request, "studio/channel_compare.html", {
-        "section": "channel-compare", "markets": MARKETS,
+        "section": "channel-compare", "markets": MARKETS, "active_market":selected_market(request),
         "sample": [{"name": name, "rows": rows} for name, rows in ordered],
     })
 
@@ -118,6 +118,7 @@ def creators(request):
                 "reference": reference, **counters,
             })
     return render(request, "studio/creators.html", {
-        "section": "creators", "markets": MARKETS, "channels": channels, "selected_channel": chosen,
+        "section": "creators", "markets": MARKETS, "active_market":selected_market(request),
+        "channels": channels, "selected_channel": chosen,
         "records": records,
     })

@@ -163,19 +163,23 @@ const ChannelPicker=(()=>{
         }
         return {attach,reset};
     }
-    function bindCountries(form,inputs,pick,alreadyAdded,valuesFor) {
+    function bindCountries(form,inputs,pick,alreadyAdded,valuesFor,close) {
         const browser=form.querySelector(".country-browser");
         if (!browser) return;
         const select=browser.querySelector("select"), list=browser.querySelector(".market-list");
         const status=browser.querySelector(".market-status");
         let revision=0;
-        async function load() {
+        const label=browser.querySelector(".market-label");
+        const name=()=>{label.textContent=select.value.length===2?" · "+select.selectedOptions[0].textContent:"";};
+        name();
+        async function load(chosen=false) {
             const market=select.value, current=++revision;
+            name();
             browser.querySelector("a").href="/?market="+encodeURIComponent(market)+"#trends";
             status.textContent="Loading popular channels…";
             list.replaceChildren();
             try {
-                const response=await fetch(browser.dataset.feed+"?market="+encodeURIComponent(market),{mode:"same-origin"});
+                const response=await fetch(browser.dataset.feed+"?market="+encodeURIComponent(market)+(chosen?"&choose=1":""),{mode:"same-origin"});
                 const data=await response.json();
                 if (revision!==current) return;
                 if (!response.ok) {status.textContent=data.error;return;}
@@ -209,7 +213,7 @@ const ChannelPicker=(()=>{
             }
         }
         browser.ontoggle=()=>{if (browser.open && !list.children.length) load();};
-        select.onchange=load;
+        select.onchange=()=>{close();load(true);};
     }
     function mount(form,inputs,{onPick,onEdit,recorded,alreadyAdded=()=>false}) {
         const panel=form.querySelector(".cp-panel"),status=panel.querySelector(".cp-status");
@@ -267,7 +271,10 @@ const ChannelPicker=(()=>{
             choice.scrollIntoView({block:"nearest"});
         }
         const origin=panel.querySelector(".cp-origin");
-        bindCountries(form,inputs,pick,alreadyAdded,values);
+        bindCountries(form,inputs,pick,alreadyAdded,values,close);
+        const country=document.getElementById("market") || form.querySelector(".country-browser select");
+        const region=()=>country?.value || (country?.id==="market"?"IN":"");
+        const queryKey=q=>"query:"+region()+":"+q.toLowerCase();
         function render(input,items,recordedName,filtering=false) {
             if (!filtering) {
                 origin.value="";
@@ -285,6 +292,11 @@ const ChannelPicker=(()=>{
                 "No YouTube channels found. Try a shorter name or a different spelling.";
             if (recordedName) status.textContent=items.length?
                 "YouTube · Channels behind the recorded uploads":"No public profiles available for those uploads.";
+            const local=region(),countryName=local==="IN"?"India":country?.selectedOptions[0]?.textContent||"";
+            if (!recordedName && !origin.value && items.length && local.length===2) {
+                items=[...items].sort((a,b)=>Number(b.country===local)-Number(a.country===local));
+                status.textContent=items.some(c=>c.country===local)?countryName+" first · All results":"No local matches · Other channels";
+            }
             if (origin.value) status.textContent=items.length?"By listed channel country":"No matches with this country in these results.";
             items.forEach((c,i)=>{
                 const line=node("div","","cp-row");
@@ -304,6 +316,7 @@ const ChannelPicker=(()=>{
                 }
                 const copy=node("span","","cp-copy"),name=node("span","","cp-name");
                 name.append(node("strong",c.name),node("span",c.handle||c.id));
+                if (local.length===2 && c.country===local) name.append(node("em",countryName,"cp-local"));
                 copy.append(name);
                 const info=facts(c);
                 if (info) copy.append(node("span",info,"cp-facts"));
@@ -337,7 +350,7 @@ const ChannelPicker=(()=>{
             }
             other.hidden=!other.children.length;
             archive.replaceChildren();
-            const names=Array.from(compact(q)).length<2?[]:recorded().map(c=>({...c,score:match(c.name,q)}))
+            const names=Array.from(compact(q)).length<2 || region().length===2 && region()!=="IN"?[]:recorded().map(c=>({...c,score:match(c.name,q)}))
                 .filter(c=>c.score).sort((a,b)=>b.score-a.score).slice(0,3);
             if (names.length) {
                 archive.append(node("strong","Names in the India archive"));
@@ -370,11 +383,12 @@ const ChannelPicker=(()=>{
         }
         async function load(input,q,token,fromArchive=false) {
             if (token!==ticket) return;
-            const key=fromArchive?"archive:"+q:"query:"+q.toLowerCase(),saved=cache.get(key);
+            const key=fromArchive?"archive:"+q:queryKey(q),saved=cache.get(key);
             if (saved?.until>Date.now()) return render(input,saved.items,fromArchive);
             status.textContent=fromArchive?"Checking uploaders on YouTube…":"Searching YouTube…";
             const body=new FormData();
             body.set("q",q);
+            if (!fromArchive) body.set("market",region());
             if (fromArchive) body.set("source","recorded");
             body.set("csrfmiddlewaretoken",form.elements.csrfmiddlewaretoken.value);
             const controller=new AbortController();
@@ -419,7 +433,7 @@ const ChannelPicker=(()=>{
             }
             const token=ticket;
             status.textContent="Finding channels…";
-            if (now || cache.get("query:"+q.toLowerCase())?.until>Date.now()) load(input,q,token);
+            if (now || cache.get(queryKey(q))?.until>Date.now()) load(input,q,token);
             else timer=setTimeout(()=>load(input,q,token),q.startsWith("@")?650:390);
         }
         function find(input) {

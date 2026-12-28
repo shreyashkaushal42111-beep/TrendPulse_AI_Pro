@@ -50,6 +50,20 @@ class ChannelSearchTests(SimpleTestCase):
         self.assertEqual(api.call_count, 2)
 
     @patch("dashboard.channel_lookup._items")
+    def test_region_priority_keeps_global_fallback_and_separate_caches(self, api):
+        def source(resource, **params):
+            if resource=="search":
+                return [{"id":{"channelId":key},"snippet":{"title":"Same name"}} for key in (self.first,self.second)]
+            return [{"id":self.first,"snippet":{"country":"GB"}},{"id":self.second,"snippet":{"country":"IN"}}]
+        api.side_effect=source
+        for market in ("IN","GB","IN"):
+            rows=self.client.post(self.url,{"q":"Same","market":market}).json()["items"]
+            self.assertEqual(rows[0]["country"],market)
+            self.assertEqual(len(rows),2)
+        self.assertEqual([c.kwargs["regionCode"] for c in api.call_args_list if c.args[0]=="search"],["IN","GB"])
+        self.assertEqual(self.client.post(self.url,{"q":"Same","market":"ZZ"}).status_code,400)
+
+    @patch("dashboard.channel_lookup._items")
     def test_non_latin_name_and_missing_metadata(self, api):
         api.side_effect = [[{"id": {"channelId": self.first}, "snippet": {"title": "संगीत",
                             "thumbnails": {"default": {"url": "https://example.org/fake"}}}}], OSError()]

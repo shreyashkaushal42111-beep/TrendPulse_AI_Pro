@@ -118,7 +118,7 @@ def feed(key, label, rows):
             "topics": topics, "ids": [r["pk"] for r in rows]}
 
 
-def home_feeds(archive, workspace=None, market=None):
+def home_feeds(archive, workspace=None, market=None, shorts_view=False):
     if not archive:
         return {}
     latest, since = (archive, None) if market else recent_changes(archive)
@@ -126,8 +126,13 @@ def home_feeds(archive, workspace=None, market=None):
         return sorted(rows, key=lambda r: r["views"] if r["views"] is not None else -1, reverse=True)
 
     changes = {r["pk"]: r for r in latest}
-    shorts = [changes.get(r["pk"], r) for r in archive if SHORT_TAG.search(r["title"])]
-    feeds = [feed("videos", "Videos", popular(latest)), feed("shorts", "Shorts", popular(shorts))]
+    if market and market != "international":
+        # Single-country feeds have separate, independently filtered report data.
+        videos, shorts = ([],latest) if shorts_view else (latest,[])
+    else:
+        videos = popular(latest)
+        shorts = [changes.get(r["pk"], r) for r in archive if SHORT_TAG.search(r["title"])]
+    feeds = [feed("videos", "Videos", videos), feed("shorts", "Shorts", popular(shorts))]
     if workspace:
         # Use the wider recent archive for explicit interests and subject-specific roles.
         broader = (workspace.role in ("Student", "Teacher", "Entrepreneur") or workspace.interests

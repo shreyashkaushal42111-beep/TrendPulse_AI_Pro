@@ -1,9 +1,9 @@
 {% load static %}
 <link rel="stylesheet" href="{% static 'studio/pulse.css' %}">
-<section id="pulse" class="simple" data-source="{{ market_name }}" data-market="{{ market }}" data-coverage="{{ coverage }}" aria-label="YouTube performance report">
+<section id="pulse" class="simple" data-source="{{ market_name }}" data-market="{{ market }}" data-feed="{% if shorts_view %}shorts{% else %}videos{% endif %}" data-coverage="{{ coverage }}" aria-label="YouTube performance report">
   <header class="trend-heading" id="trends">
     <div>
-      <h1>YouTube trends</h1>
+      <h1>{% if local_market %}Trending in {{ country_name }}{% else %}YouTube trends{% endif %}</h1>
       <div class="trend-stamp">{% if summary.latest %}<span id="pupdated">Updated {{ summary.latest|date:"d M Y · H:i T" }}</span>{% endif %}</div>
     </div>
     <div class="trend-actions">
@@ -15,7 +15,7 @@
       {% if workspace %}<a class="customize" href="{% url 'preferences' %}">Customize</a>{% endif %}
     </div>
   </header>
-  {% if coverage %}<p class="coverage">Popular in {{ coverage }}.{% if partial %} Some charts are unavailable.{% endif %} View counts are worldwide.</p>{% endif %}
+  {% if coverage %}<p class="coverage">Popular in {{ coverage }}.{% if local_market %} Only channels listed in {{ country_name }}.{% endif %}{% if partial %} Some charts are unavailable.{% endif %} View counts are worldwide.</p>{% endif %}
   {% if archive %}{% include "studio/trends.html" %}{% endif %}
   {% if archive %}
   <div id="pboard" hidden>
@@ -109,7 +109,7 @@
       </article>
     </div>
     <details class="pnotes"><summary>How to read this report</summary>
-      <p>{% if market %}Each selected country contributes up to 50 videos from its YouTube chart. Videos on multiple lists count once. The country describes the chart, not the channel’s origin or where the views came from.{% else %}The overview covers up to 300 recently collected videos.{% endif %} Select a KPI to change the chart measure. Select a chart item to filter the other visuals, insights, chat, and exports. Its own chart keeps the other options visible for comparison. Select it again to clear.</p>
+      <p>{% if local_market %}Only channels on the {{ country_name }} chart with a matching public country are included. {% if shorts_view %}The Shorts list includes recent tagged clips up to three minutes long from those channels. It samples up to ten recent uploads each from up to ten channels. Untagged Shorts may be missed.{% else %}Video order follows the country chart. Identified Shorts are separate.{% endif %}{% elif market %}Each selected country contributes up to 50 videos from its YouTube chart. Videos on multiple lists count once.{% else %}The overview covers up to 300 recently collected videos.{% endif %} Select a KPI to change the chart measure. Select a chart item to filter the other visuals, insights, chat, and exports. Select it again to clear.</p>
       <p>Date filters use publish dates in India. Preset ranges end on the newest upload in the report. Charts show recorded totals grouped by publication date. They do not measure views earned on a particular day. Interaction rate is likes plus comments divided by views, shown as a percentage.</p>
       {% if not market %}<p>The keyword trend uses the last 24 India lists as a reference. A point selects videos in the current archive that appeared with the keyword at that update. Counts on those videos are the latest recorded totals. Older videos may have left the archive.</p>
       <p>After eight captures and three appearances we compare a ridge regression with repeating the latest share. The smaller average error over three checks wins.</p>{% endif %}<p>The pattern finder compares views, likes and comments against five nearby videos. Related titles are ranked by shared keywords using TF-IDF.</p>
@@ -122,6 +122,8 @@
   <script defer src="{% static 'studio/channel-report.js' %}"></script>
   <script defer src="{% static 'studio/pulse-report.js' %}"></script>
   <script defer src="{% static 'studio/pulse.js' %}"></script>
+  {% elif shorts_view %}<p class="chart-unavailable" role="status">No recent tagged Shorts could be verified for {{ country_name }}. <a href="/?market={{ market }}#videos">Show videos from {{ country_name }} →</a></p>
+  {% elif local_market and coverage %}<p class="chart-unavailable" role="status">No videos from channels listed in {{ country_name }} were found on this chart. <a href="/?market={{ market }}&amp;feed=shorts#shorts">Check Shorts →</a></p>
   {% elif market %}<p class="chart-unavailable" role="status">This chart is unavailable right now. Choose another country or <a href="/?market=#trends">open the India archive</a>.</p>
   {% else %}<p>The India archive is empty. <a href="{% url 'creators' %}">Analyze a YouTube channel</a> or open a YouTube Studio CSV to get started.</p>{% endif %}
   {% if not archive %}{% include "studio/start.html" %}{% endif %}

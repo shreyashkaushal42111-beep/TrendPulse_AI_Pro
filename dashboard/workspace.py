@@ -21,7 +21,8 @@ from accounts.models import Workspace, ResearchBrief
 from api.models import CollectionSnapshot, Trend, YouTubePost
 from api.collection_signals import title_terms
 from dashboard.pulse import keyword_history
-from dashboard.markets import MARKETS, chart
+from dashboard.markets import MARKETS, chart, selected_market
+from dashboard.countries import COUNTRIES
 from dashboard.home import home_feeds
 from api.trend_service import determine_lifecycle, update_trends_and_history
 from dashboard.compare_brief import ComparisonForm
@@ -56,11 +57,14 @@ def page(request,section="overview"):
     if section == "overview":
         workspace = profile(request)
         context = {"section": section, "markets": MARKETS, "workspace": workspace}
-        market = request.GET.get("market", workspace.home_market if workspace else "")
+        market = request.GET.get("market", selected_market(request))
+        if "market" in request.GET and (market in MARKETS or market == ""):
+            request.session["chart_market"] = market
         if market in MARKETS:
-            data = chart(market)
+            shorts = market in COUNTRIES and request.GET.get("feed") == "shorts"
+            data = chart(market,shorts=True) if shorts else chart(market)
             return render(request, "studio/home.html", {**context, **data,
-                **home_feeds(data["archive"], workspace, market=market)})
+                **home_feeds(data["archive"], workspace, market=market, shorts_view=shorts)})
         summary = YouTubePost.objects.aggregate(count=Count("pk"), latest=Max("collected_date"))
         # Bound browser-side similarity work and expose only public fields.
         archive = list(YouTubePost.objects.order_by("-collected_date", "-pk").values(
@@ -181,6 +185,7 @@ def preferences(request):
     form = Preferences(request.POST if request.method=="POST" else None,instance=profile(request))
     if request.method=="POST" and form.is_valid():
         form.save()
+        request.session.pop("chart_market", None)
         return redirect("dashboard")
     return render(request,"studio/form.html",{"title":"Customize your dashboard","form":form,
         "feedback": list((form.instance.channel_preferences or {}).items()),"button":"Save preferences"})
@@ -364,6 +369,8 @@ def preferences_api(request):
         if not form.is_valid():
             return Response(form.errors,status=400)
         workspace = form.save()
+        if "home_market" in request.data:
+            request.session.pop("chart_market", None)
     return Response({"role":workspace.role,"interests":workspace.interests,"home_market":workspace.home_market or ""})
 
 @never_cache
