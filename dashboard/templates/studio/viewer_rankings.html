@@ -1,0 +1,31 @@
+{% load static %}
+<link rel="stylesheet" href="{% static 'studio/viewer-rankings.css' %}">
+<section id="viewer-ranking" aria-label="Views by viewer country">
+  <div class="country-info">
+    {% if coverage %}<span>Popular in {{ country_name }} · YouTube chart positions for local channels.</span>{% endif %}
+    <button id="viewer-open" type="button" aria-expanded="false" aria-controls="viewer-import">Rank by views in {{ country_name }} · Studio CSV →</button>
+  </div>
+  <div id="viewer-import" hidden>
+    <div class="viewer-heading">
+      <h2>Views by viewer country</h2>
+      <button id="viewer-close" type="button">Back to public chart</button>
+    </div>
+    <p>YouTube keeps viewer locations private. In Studio, open Advanced mode, filter by Geography and export the Content table as CSV. Your file stays in this tab.</p>
+    <label class="viewer-upload">Choose Studio CSV<input id="viewer-file" type="file" accept=".csv,text/csv"></label>
+    <span id="viewer-file-name"></span>
+    <div id="viewer-confirm" hidden>
+      <label id="viewer-geo-field" hidden><input type="checkbox" id="viewer-geo"><span></span> <b aria-hidden="true">*</b></label>
+      <label id="viewer-type-field" hidden>Content filter used in Studio <b aria-hidden="true">*</b>
+        <select id="viewer-type"><option value="">Choose a filter</option><option>Videos</option><option>Shorts</option><option value="All">All uploads</option></select>
+      </label>
+      <button id="viewer-apply" type="button">Show rankings</button>
+    </div>
+    <p id="viewer-error" role="alert" hidden></p>
+    <div id="viewer-results" hidden>
+      <div id="viewer-tabs" role="group" aria-label="Upload format"></div>
+      <p id="viewer-total" role="status"></p>
+      <ol id="viewer-list"></ol>
+      <button id="viewer-more" type="button" hidden>Show more</button>
+    </div>
+  </div>
+</section>

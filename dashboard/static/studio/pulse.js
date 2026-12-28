@@ -183,11 +183,13 @@ function dashboard() {
     const dates=all.map(dateOf).filter(Boolean).sort();
     const query=el("pquery"), channel=el("pchannel"), metric=el("pmetric"), period=el("pperiod");
     const jump=el("pjump"), channelURL=jump.href, changes=el("pevidence").href, brief=el("pbrief").href;
-    const root=el("pulse"),sourceName=root.dataset.source || "India archive";
+    const root=el("pulse"), regional=root.dataset.market?.length===2;
+    const sourceName=(root.dataset.source || "India archive")+(regional?" · Worldwide stats":"");
+    const reportLabel=el("toggle-report").textContent;
     el("toggle-report").onclick=()=>{
         const simple=root.classList.toggle("simple");
         el("toggle-report").setAttribute("aria-expanded",String(!simple));
-        el("toggle-report").textContent=simple?"Full dashboard":"Back to trends";
+        el("toggle-report").textContent=simple?reportLabel:"Back to trends";
         if (simple) {
             choosePage("summary");
         }
@@ -637,7 +639,8 @@ function dashboard() {
     el("pexport").onclick=()=>{
         const keys=["title","channel_name","upload_date","views","likes","comments_count","youtube_url"];
         if (!root.dataset.market) keys.push("analytics_url");
-        const csv=[keys.join(","),...rows.map(r=>keys.map(k=>csvCell(k==="youtube_url"?VideoLinks.watch(r):
+        const header=keys.map(k=>regional && k==="views"?"worldwide_views":k);
+        const csv=[header.join(","),...rows.map(r=>keys.map(k=>csvCell(k==="youtube_url"?VideoLinks.watch(r):
             k==="analytics_url"?new URL(r.url,location.origin).href:r[k])).join(","))];
         download("\uFEFF"+csv.join("\r\n"),"text/csv;charset=utf-8","selection.csv");
     };

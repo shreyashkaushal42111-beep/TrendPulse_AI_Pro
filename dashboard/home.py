@@ -48,13 +48,13 @@ def recent_changes(archive):
     return results or archive, since
 
 
-def recommended(rows, workspace):
+def recommended(rows, workspace, *, regional=False):
     role = workspace.role
     priorities = workspace.channel_preferences or {}
     interests = [t.strip().casefold() for t in workspace.interests.split(",") if t.strip()]
     saved = {term.casefold() for term in workspace.watchlist.values_list("keyword", flat=True)}
     picks = []
-    for row in rows:
+    for index, row in enumerate(rows):
         name = row["channel_name"]
         choice = priorities.get(name)
         if choice == "hide":
@@ -64,7 +64,11 @@ def recommended(rows, workspace):
         topics = sorted(saved.intersection(row["words"]))
         match = interest or (topics[0] if topics else "")
         reason = "Preferred channel" if choice == "prefer" else match
-        views, comments, likes = row["views"] or 0, row["comments_count"], row["likes"]
+        if regional:
+            # Equal metric scores preserve chart order inside each topic and preference group.
+            views, comments, likes = 0, None, None
+        else:
+            views, comments, likes = row["views"] or 0, row["comments_count"], row["likes"]
         score = (views,)
         if role in ("Student", "Teacher"):
             lesson = bool(LEARNING.search(text))
@@ -87,7 +91,7 @@ def recommended(rows, workspace):
             score = (comments or 0,)
         if not reason and comments is not None and role in ("Entrepreneur", "Researcher", "Social media manager"):
             reason = f"{comments:,} comments"
-        rank = (choice == "prefer", bool(match), score, views)
+        rank = (choice == "prefer", bool(match), score, -index if regional else views)
         picks.append((rank, {**row, "reason": reason, "preferred": choice == "prefer"}))
     picks.sort(key=lambda pair: pair[0], reverse=True)
     explicit = [row for rank, row in picks if rank[0] or rank[1]]
@@ -102,11 +106,11 @@ def recommended(rows, workspace):
     return [row for _, row in picks], note
 
 
-def feed(key, label, rows):
-    # Rank the channel totals for exactly the videos available to drill into.
+def feed(key, label, rows, *, regional=False):
+    # Public charts have positions, but no counts by viewer country.
     by_name = defaultdict(int)
     for row in rows:
-        value = row["views"]
+        value = 1 if regional else row["views"]
         if value is not None and row["channel_name"]:
             by_name[row["channel_name"]] += value
     leaders = sorted(by_name.items(), key=lambda pair: pair[1], reverse=True)[:4]
@@ -126,22 +130,26 @@ def home_feeds(archive, workspace=None, market=None, shorts_view=False):
         return sorted(rows, key=lambda r: r["views"] if r["views"] is not None else -1, reverse=True)
 
     changes = {r["pk"]: r for r in latest}
-    if market and market != "international":
+    regional = bool(market and market != "international")
+    if regional:
         # Single-country feeds have separate, independently filtered report data.
         videos, shorts = ([],latest) if shorts_view else (latest,[])
     else:
         videos = popular(latest)
-        shorts = [changes.get(r["pk"], r) for r in archive if SHORT_TAG.search(r["title"])]
-    feeds = [feed("videos", "Videos", videos), feed("shorts", "Shorts", popular(shorts))]
+        shorts = popular([changes.get(r["pk"], r) for r in archive if SHORT_TAG.search(r["title"])])
+    feeds = [feed("videos", "Videos", videos, regional=regional),
+             feed("shorts", "Shorts", shorts, regional=regional)]
     if workspace:
         # Use the wider recent archive for explicit interests and subject-specific roles.
         broader = (workspace.role in ("Student", "Teacher", "Entrepreneur") or workspace.interests
                    or workspace.channel_preferences or workspace.watchlist.exists())
         scope = [changes.get(r["pk"], r) for r in archive] if broader else latest
-        picks, note = recommended(scope, workspace)
-        personal = feed("personal", "For you", picks[:5])
+        picks, note = recommended(scope, workspace, regional=regional)
+        personal = feed("personal", "For you", picks[:5], regional=regional)
         personal["focus"], personal["priority"], personal["action"], personal["cta"] = FOCUS[workspace.role]
-        if workspace.role == "Creator" and not since:
+        if regional:
+            personal["priority"] = "Local trends for you"
+        elif workspace.role == "Creator" and not since:
             personal["priority"] = "Most viewed first"
         if note:
             personal["priority"] = note

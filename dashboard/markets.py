@@ -5,6 +5,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from http.client import HTTPException
+from time import sleep
 
 from django.core.cache import cache
 from django.http import JsonResponse
@@ -57,6 +58,18 @@ VIDEO_FIELDS = ("items(id,snippet(title,channelId,channelTitle,publishedAt,descr
 API_ERRORS = (OSError, HTTPException, KeyError, ValueError, TypeError)
 
 
+def _wait_for_chart(key, lock):
+    """On a cold cache, briefly share an in-flight request instead of showing an empty list."""
+    for _ in range(70):
+        value = cache.get(key)
+        if value is not None:
+            return value
+        if not cache.get(lock):
+            break
+        sleep(0.1)
+    return cache.get(key)
+
+
 def _local_channels(code, rows):
     ids = list(dict.fromkeys(r["channel_id"] for r in rows))
     if not ids:
@@ -90,7 +103,9 @@ def _shorts(code, rows, profiles):
     if playlists:
         key = "market-clips-" + code + "-" + hashlib.sha256(",".join(playlists).encode()).hexdigest()
         saved = cache.get(key)
-        if saved is None and cache.add(key+"-lock", True, 40):
+        if saved is None and not cache.add(key+"-lock", True, 40):
+            saved = _wait_for_chart(key, key+"-lock") or []
+        elif saved is None:
             try:
                 saved = []
                 if _allow_miss("regional-shorts-hour", 20, 3600):
@@ -112,24 +127,31 @@ def _shorts(code, rows, profiles):
         for row in saved or []:
             if row["channel_id"] in profiles:
                 candidates.setdefault(row["video_id"], row)
-    return sorted((r for r in candidates.values() if datetime.fromisoformat(r["upload_date"]) >= cutoff),
-                  key=lambda r: r["views"] or 0, reverse=True)
+    # Only chart entries have a regional position. Keep other uploads unranked.
+    recent = [r for r in candidates.values() if datetime.fromisoformat(r["upload_date"]) >= cutoff]
+    recent.sort(key=lambda r: datetime.fromisoformat(r["upload_date"]), reverse=True)
+    ordered = sorted(recent, key=lambda r: r.get("chart_rank", float("inf")))
+    return [{**r, "published": datetime.fromisoformat(r["upload_date"])} for r in ordered]
 
 
 def _country(code):
-    key = "yt-market-v2-" + code
+    key = "yt-market-v3-" + code
     saved = cache.get(key)
     if saved is not None:
         return saved
-    if not os.getenv("YOUTUBE_API_KEY") or not _allow_miss("yt-market-minute", 45, 60):
+    if not os.getenv("YOUTUBE_API_KEY"):
         return {}
     # Cache concurrent requests separately from per-channel searches and lookups.
     if not cache.add(key + "-loading", True, timeout=15):
-        return cache.get(key + "-previous", {})
+        return cache.get(key + "-previous") or _wait_for_chart(key, key + "-loading") or {}
     try:
+        if not _allow_miss("yt-market-minute", 45, 60):
+            return cache.get(key + "-previous", {})
         items = _items("videos", part="snippet,contentDetails,statistics", chart="mostPopular", regionCode=code,
                        maxResults=50, fields=VIDEO_FIELDS)
-        rows = [row for item in items if (row := _video(item, code))]
+        # Preserve original positions across region, channel and format filters.
+        rows = [{**row, "chart_rank": position} for position, item in enumerate(items, 1)
+                if (row := _video(item, code))]
         if not rows:
             raise ValueError("Empty chart")
         result = {"rows": rows, "time": timezone.now()}

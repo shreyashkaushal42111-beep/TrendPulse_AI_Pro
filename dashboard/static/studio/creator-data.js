@@ -269,6 +269,6 @@ const CreatorData = (() => {
         const head = [...(daily?[]:["Video title"]),"Date",...keys.map(k=>labels[k]),...extra.map(c=>c.name)];
         return "\uFEFF"+[head.join(","),...rows.map(r=>[...(daily?[]:[r.title]),r.date,...keys.map(k=>value(r,k)),...extra.map(c=>c.read(r))].map(field).join(","))].join("\r\n");
     }
-    return {labels,importCSV,dateKey,rate,value,summary,ranking,selectRows,peers,titleSignal,csv,tagged,matchesFormat,formatOptions};
+    return {labels,importCSV,parseRows,contentType,dateKey,rate,value,summary,ranking,selectRows,peers,titleSignal,csv,tagged,matchesFormat,formatOptions};
 })();
 if (typeof module !== "undefined") module.exports=CreatorData;

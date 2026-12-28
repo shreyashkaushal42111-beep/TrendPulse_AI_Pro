@@ -42,6 +42,7 @@
     if (!shortPage && initial==="shorts" && markets.value.length===2 && switches.length) navigate("shorts");
     else showFeed(shortPage?"shorts":initial);
     markets.onchange=()=>{
+        if (markets.value.length===2 && get("pulse").classList.contains("viewer-active")) return;
         navigate(switches.find(b=>b.getAttribute("aria-pressed")==="true")?.dataset.switch||(shortPage?"shorts":"videos"));
     };
     for (const menu of document.querySelectorAll(".tune")) {

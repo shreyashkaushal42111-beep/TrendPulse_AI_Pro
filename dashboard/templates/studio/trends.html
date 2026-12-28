@@ -13,21 +13,23 @@
       {% if feed.id == "personal" %}
       <h2>{{ feed.focus }}</h2><a href="{% url feed.action %}">{{ feed.cta }} →</a>
       {% elif feed.id == "shorts" %}
-      <h2>Top Shorts</h2><a href="{% url 'shorts' %}">Shorts planner →</a>
+      <h2>{% if local_market %}Recent Shorts{% else %}Top Shorts{% endif %}</h2><a href="{% url 'shorts' %}">Shorts planner →</a>
       {% else %}<h2>{% if local_market %}Trending videos{% else %}Most viewed{% endif %}</h2><small>{{ feed.count }} video{{ feed.count|pluralize }}</small>{% endif %}
     </div>
     {% if feed.id == "personal" %}
     <p class="feed-note">{{ workspace.role }} · {{ feed.priority }}{% if workspace.interests %} · {{ workspace.interests|truncatechars:64 }}{% endif %}</p>
-    {% elif feed.id == "shorts" and feed.rows %}<p class="feed-note">{% if shorts_view %}Most viewed tagged clips from local trending channels · Last 14 days{% else %}Videos tagged #Shorts in the title{% endif %}</p>{% endif %}
+    {% elif feed.id == "shorts" and feed.rows %}<p class="feed-note">{% if shorts_view %}Last 14 days · Chart entries first, then recent tagged uploads by date{% else %}Videos tagged #Shorts in the title{% endif %}</p>{% endif %}
     {% for item in feed.rows %}
     <div class="feed-row">
       <button class="trend-video" type="button" data-video="{{ item.pk }}" title="Analyze {{ item.title }}">
-        <span class="position">{{ forloop.counter }}</span>
+        <span class="position">{% if not local_market %}{{ forloop.counter }}{% endif %}</span>
         <span class="cover"><img class="video-cover" src="https://i.ytimg.com/vi/{{ item.video_id|urlencode }}/mqdefault.jpg" referrerpolicy="no-referrer" loading="lazy" alt=""></span>
         <span class="video-text"><b dir="auto">{{ item.title }}</b>
           <span class="byline" dir="auto">{{ item.channel_name }}{% if item.reason %} · <em>{{ item.reason }}</em>{% endif %}</span>
         </span>
-        <span class="views">{% if item.views != None %}{{ item.views|compact }}{% else %}—{% endif %}<small>views</small></span>
+        {% if local_market %}
+        <span class="views">{% if item.chart_rank %}#{{ item.chart_rank }}<small>{{ market }} chart</small>{% else %}{{ item.published|date:"j M" }}<small>posted</small>{% endif %}</span>
+        {% else %}<span class="views">{% if item.views != None %}{{ item.views|compact }}{% else %}—{% endif %}<small>views</small></span>{% endif %}
       </button>
       {% watch_link item.video_id item.title True %}
       {% if workspace and item.channel_name %}
@@ -62,7 +64,7 @@
     <section class="channel-leaders" id="bars-{{ feed.id }}" data-scope="{{ feed.ids|join:',' }}" data-label="{{ feed.label }}" {% if not forloop.first %}hidden{% endif %}>
       {% if feed.channels %}
       <h2>Top channels{% if local_market %} in {{ country_name }}{% endif %}</h2>
-      <p class="feed-note">Total views across {{ feed.count }} video{{ feed.count|pluralize }} in this list</p>
+      <p class="feed-note">{% if local_market %}By number of uploads in this list{% else %}Total views across {{ feed.count }} video{{ feed.count|pluralize }} in this list{% endif %}</p>
       {% for channel in feed.channels %}
       <button class="trend-channel" type="button" data-channel="{{ channel.name }}" title="Analyze {{ channel.name }}">
         <span dir="auto">{{ channel.name }}</span>
