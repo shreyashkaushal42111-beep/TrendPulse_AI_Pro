@@ -6,23 +6,39 @@
 <link rel="stylesheet" href="{% static 'studio/youtube-mine.css' %}">
 <section id="youtube-mine">
   <header class="mine-head">
+    {% if link %}
+    <h1>My YouTube</h1>
+    <div class="mine-actions">
+      {% if configured %}
+      <form method="post" action="{% url 'youtube-connect' %}">{% csrf_token %}
+        <button class="mine-cta"><span aria-hidden="true">＋</span> Add channel</button>
+      </form>
+      {% endif %}
+      <details class="mine-manage">
+        <summary>Manage channel</summary>
+        <div>
+          <a id="mine-open" href="https://www.youtube.com/channel/{{ link.channel_id }}" rel="noopener noreferrer" target="_blank">Open <span id="mine-name">{{ link.channel_title }}</span> ↗</a>
+          {% if links|length > 1 %}
+          <p>Revoking access may also affect other channels linked through the same Google account.</p>
+          {% endif %}
+          <form method="post" id="mine-disconnect" action="{% url 'youtube-disconnect' %}">{% csrf_token %}
+            {% if not configured %}<input type="hidden" name="channel_id" value="{{ link.channel_id }}">{% endif %}
+            <button>Disconnect and revoke access</button>
+          </form>
+        </div>
+      </details>
+    </div>
+    {% else %}
     <div>
       <span class="mine-tag">My YouTube</span>
-      <h1>{% if link %}{{ link.channel_title }}{% else %}Where are your viewers?{% endif %}</h1>
+      <h1>Where are your viewers?</h1>
     </div>
-    {% if link %}
-    <details class="mine-manage"><summary>Manage channel</summary>
-      <p><a href="https://www.youtube.com/channel/{{ link.channel_id }}" rel="noopener noreferrer" target="_blank">Open channel ↗</a></p>
-      <form method="post" action="{% url 'youtube-disconnect' %}">{% csrf_token %}
-        <button>Disconnect and revoke access</button>
-      </form>
-    </details>
     {% endif %}
   </header>
   {% if not configured or not link %}
   <section class="mine-card mine-intro">
     <h2>Country rankings for your videos and Shorts</h2>
-    <p>Connect your channel once. See views from each country, switch between formats and find your top uploads over 7, 28 or 90 days.</p>
+    <p>Connect one or more channels. Switch between them to see your top videos and Shorts in each country over 7, 28 or 90 days.</p>
     {% if not configured %}
       <p class="mine-note" id="setup-needed">The site owner needs to enable Google sign-in for YouTube before channels can connect.</p>
       <a class="mine-cta" href="https://github.com/shreyashkaushal42111-beep/TrendPulse_AI_Pro/blob/main/YOUTUBE.md" rel="noopener noreferrer" target="_blank">View setup guide ↗</a>
@@ -38,6 +54,11 @@
   {% else %}
   <section id="mine-report" data-url="{% url 'youtube-report' %}" aria-label="YouTube Analytics">
     <div class="mine-filters">
+      <div><label for="my-channel">Channel</label>
+        <select id="my-channel" name="channel_id" form="mine-disconnect" autocomplete="off">
+          {% for item in links %}<option value="{{ item.channel_id }}"{% if item.pk == link.pk %} selected{% endif %}>{{ item.channel_title }}{% if item.show_id %} · {{ item.channel_id }}{% endif %}</option>{% endfor %}
+        </select>
+      </div>
       <div><label for="my-country">Viewer country</label>
         <select id="my-country" aria-label="Viewer country">
           <option value="">Top country</option>
@@ -78,7 +99,7 @@
   <section class="mine-privacy" id="privacy">
     <h2>How TrendPulse uses your YouTube data</h2>
     <p>TrendPulse uses YouTube API Services with read-only access to your channel name, upload titles and viewing statistics. Reports are fetched for your signed-in account and are not saved to the public dashboard or used to train AI. TrendPulse cannot post or edit videos.</p>
-    <p>We store your channel ID, name and encrypted Google access credentials while connected. Disconnect under Manage channel to remove them and request revocation. You can also revoke access in <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">Google Account connections</a>.</p>
+    <p>We store each connected channel’s ID, name, encrypted credentials and last selection time. Select a channel and use Manage channel to remove its data and request revocation. You can also revoke access in <a href="https://myaccount.google.com/connections" rel="noopener noreferrer">Google Account connections</a>.</p>
     <p>By connecting, you agree to the <a href="https://www.youtube.com/t/terms" rel="noopener noreferrer">YouTube Terms of Service</a>. See the <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google Privacy Policy</a>.</p>
   </section>
 </section>

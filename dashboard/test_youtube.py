@@ -9,6 +9,7 @@ from . import youtube_oauth as auth
 from .models import YouTubeConnection
 
 CHANNEL = "UC" + "A" * 22
+SECOND = "UC" + "B" * 22
 TOKENS = {"access_token": "temporary-token", "refresh_token": "persistent-token", "expires_in": 3600,
           "scope": " ".join(auth.SCOPES)}
 
@@ -36,9 +37,9 @@ class YouTubeTests(TestCase):
         self.callback = reverse("youtube-callback")
         self.disconnect = reverse("youtube-disconnect")
 
-    def link(self):
-        link = YouTubeConnection(user=self.owner, channel_id=CHANNEL, channel_title="My uploads")
-        link.credentials = auth.encode(link, TOKENS)
+    def link(self, channel=CHANNEL, tokens=TOKENS):
+        link = YouTubeConnection(user=self.owner, channel_id=channel, channel_title="My uploads")
+        link.credentials = auth.encode(link, tokens)
         link.save()
         return link
 
@@ -51,6 +52,7 @@ class YouTubeTests(TestCase):
         self.assertEqual(set(params["scope"][0].split()), set(auth.SCOPES))
         self.assertEqual(params["code_challenge_method"], ["S256"])
         self.assertEqual(params["access_type"], ["offline"])
+        self.assertIn("select_account", params["prompt"][0].split())
         self.assertEqual(params["redirect_uri"], ["https://testserver" + self.callback])
         return {"code": "temporary-code", "state": params["state"][0]}
 
@@ -119,6 +121,82 @@ class YouTubeTests(TestCase):
         get.return_value = reply({"items": [{"id": CHANNEL}]})
         self.client.get(self.callback, self.start(), secure=True)
         self.assertFalse(YouTubeConnection.objects.exists())
+
+    @patch("dashboard.youtube_oauth.requests.get")
+    @patch("dashboard.youtube_oauth.requests.post")
+    def test_add_renew_and_cancel_preserve_other_channels(self, post, get):
+        original = self.link()
+        get.return_value = reply({"items": [{"id": SECOND, "snippet": {"title": "Other channel"}}]})
+        for token in ("new-channel", "renewed-channel"):
+            post.return_value = reply({**TOKENS, "refresh_token": token})
+            self.client.get(self.callback, self.start(), secure=True)
+            self.assertEqual(self.owner.youtube_connections.count(), 2)
+            second = self.owner.youtube_connections.get(channel_id=SECOND)
+            self.assertEqual(auth.credentials(second)["refresh"], token)
+            page = self.client.get(self.mine)
+            self.assertContains(page, "Add channel")
+            self.assertContains(page, 'value="' + SECOND + '" selected')
+            self.assertContains(page, "My uploads")
+            self.assertContains(page, "Other channel")
+            self.assertNotContains(page, second.credentials)
+        self.client.get(self.callback, {**self.start(), "error": "access_denied"}, secure=True)
+        post.return_value = reply({**TOKENS, "scope": auth.SCOPES[0]})
+        self.client.get(self.callback, self.start(), secure=True)
+        for link in (original, second):
+            self.assertEqual(YouTubeConnection.objects.get(pk=link.pk).credentials, link.credentials)
+
+    @patch("dashboard.youtube_oauth.requests.get")
+    def test_switch_isolates_tokens_filters_titles_and_formats(self, get):
+        self.link()
+        self.link(SECOND, {**TOKENS, "access_token": "second-token"})
+        for channel, token, count, country in [(CHANNEL, TOKENS["access_token"], 12, "IN"),
+                                               (SECOND, "second-token", 55, "GB")]:
+            get.reset_mock()
+            get.side_effect = [
+                table("country", [[country, "SHORTS", count], [country, "VIDEO_ON_DEMAND", count+1]]),
+                regional_videos([["V"*11, count+1], ["S"*11, count]]),
+                table("video", [["V"*11, "VIDEO_ON_DEMAND", 9999], ["S"*11, "SHORTS", 9999]]),
+                reply({"items": [{"id": "V"*11, "snippet": {"channelId": channel, "title": "My video"}}]}),
+            ]
+            data = self.client.post(self.report, {"channel_id": channel, "switch": "1",
+                                                  "country": country, "days": "90"}).json()
+            self.assertEqual(data["channel_id"], channel)
+            self.assertEqual([(r["country"], r["kind"], r["views"]) for r in data["rows"]],
+                             [(country, "Videos", count+1), (country, "Shorts", count)])
+            for call in get.call_args_list:
+                self.assertEqual(call.kwargs["headers"]["Authorization"], "Bearer " + token)
+            for call in get.call_args_list[:3]:
+                self.assertEqual(call.kwargs["params"]["ids"], "channel==" + channel)
+            self.assertEqual(get.call_args_list[1].kwargs["params"]["filters"], "country==" + country)
+            page = self.client.get(self.mine)
+            self.assertEqual(page.context["link"].channel_id, channel)
+            self.assertContains(page, "My uploads · " + channel)
+        # A refresh from a different tab is not a switch.
+        get.side_effect = [table("country", [])]
+        self.client.post(self.report, {"channel_id": CHANNEL})
+        self.assertEqual(self.client.get(self.mine).context["link"].channel_id, SECOND)
+
+    @patch("dashboard.youtube_oauth.requests.post")
+    @patch("dashboard.youtube_oauth.requests.get")
+    def test_no_implicit_or_foreign_selection_and_only_selected_channel_disconnects(self, get, post):
+        first = self.link()
+        self.link(SECOND, {**TOKENS, "refresh_token": "other-refresh"})
+        other = Client()
+        other.force_login(get_user_model().objects.create_user("another-account"))
+        self.assertEqual(self.client.post(self.report).status_code, 400)
+        for client, channel in [(other, SECOND), (self.client, "UC"+"C"*22), (self.client, "")]:
+            values = {"channel_id": channel, "switch": "1"}
+            self.assertEqual(client.post(self.report, values).status_code, 403)
+            client.post(self.disconnect, values)
+        self.client.post(self.disconnect)
+        get.assert_not_called()
+        post.assert_not_called()
+        self.assertEqual(self.owner.youtube_connections.count(), 2)
+        post.return_value = reply({})
+        self.client.post(self.disconnect, {"channel_id": SECOND})
+        self.assertEqual(post.call_args.kwargs["data"]["token"], "other-refresh")
+        self.assertEqual(self.owner.youtube_connections.get().credentials, first.credentials)
+        self.assertEqual(self.client.get(self.mine).context["link"], first)
 
     @patch("dashboard.youtube_oauth.requests.get")
     def test_real_country_filters_and_formats_are_preserved(self, get):
@@ -220,7 +298,7 @@ class YouTubeTests(TestCase):
         post.assert_not_called()
         self.assertTrue(YouTubeConnection.objects.exists())
         post.return_value = reply({})
-        self.client.post(self.disconnect)
+        self.client.post(self.disconnect, {"channel_id": CHANNEL})
         self.assertFalse(YouTubeConnection.objects.exists())
         self.assertEqual(post.call_args.args[0], auth.REVOKE)
         self.assertEqual(post.call_args.kwargs["data"]["token"], TOKENS["refresh_token"])

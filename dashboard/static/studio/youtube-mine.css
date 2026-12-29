@@ -7,7 +7,12 @@
 #youtube-mine p{font-size:14px;color:#c3c6dc;margin:6px 0 15px}
 #youtube-mine a{color:#cbbaff}
 #youtube-mine .mine-tag,#youtube-mine label{font-size:14px;color:#d1c3fc;font-weight:750;display:block;margin:0 0 5px}
-#youtube-mine .mine-manage summary{cursor:pointer;font-weight:700;color:#d1c3fc}
+#youtube-mine .mine-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#youtube-mine .mine-manage{position:relative}
+#youtube-mine .mine-manage summary{cursor:pointer;font-weight:700;color:#d1c3fc;font-size:14px;padding:10px 0}
+#youtube-mine .mine-manage>div{position:absolute;right:0;z-index:5;width:min(310px,85vw);background:#24263b;border:1px solid #50516c;padding:18px;border-radius:16px;box-shadow:0 12px 32px #08091b70;overflow-wrap:anywhere}
+#youtube-mine .mine-manage a{display:block;font-weight:700;margin-bottom:12px}
+#youtube-mine .mine-manage button{color:#ffbccc}
 #youtube-mine .mine-intro{max-width:700px;padding:clamp(20px,4vw,38px)}
 #youtube-mine .mine-intro p{font-size:16px;max-width:62ch}
 #youtube-mine .mine-card{padding:clamp(16px,2.4vw,28px);border:1px solid #3a3d56;background:#1b1c2c;border-radius:20px;min-width:0}
@@ -18,7 +23,8 @@
 #youtube-mine :is(.mine-cta,button[aria-pressed=true]){display:inline-block;border-color:transparent;color:#19152d;background:#c7b4ff}
 #youtube-mine :is(button,.mine-cta,summary):hover{border-color:#c9b4ff;text-decoration:underline}
 #youtube-mine p.mine-error{color:#ffadbd;font-weight:700}
-#youtube-mine .mine-filters>div:first-child{flex:1;min-width:160px;max-width:400px}
+#youtube-mine .mine-filters>div:nth-child(-n+2){flex:1;min-width:180px}
+#youtube-mine #my-channel{width:100%;text-overflow:ellipsis}
 #youtube-mine .country-picker{width:100%;min-width:0}
 #youtube-mine #mine-countries button{display:flex;gap:12px;justify-content:space-between;text-align:left;width:100%;border-radius:12px;margin-top:8px;overflow-wrap:anywhere}
 #youtube-mine #mine-countries strong{font-variant-numeric:tabular-nums}
@@ -30,8 +36,12 @@
 @media(max-width:740px){
  #youtube-mine{margin:18px auto;padding:0}
  #youtube-mine .mine-grid{grid-template-columns:minmax(0,1fr)}
- #youtube-mine .mine-filters>div:first-child{flex-basis:100%;max-width:none}
- #youtube-mine .mine-filters>div:nth-child(2){flex:1}
+ #youtube-mine .mine-filters>div:nth-child(-n+2){flex-basis:100%}
+ #youtube-mine .mine-filters>div:nth-child(3){flex:1}
+ #youtube-mine .mine-actions{width:100%;justify-content:space-between;gap:6px}
+ #youtube-mine .mine-manage{position:static}
+ #youtube-mine .mine-head{position:relative}
+ #youtube-mine .mine-manage>div{right:0;top:100%}
  #youtube-mine .mine-filters select{width:100%}
  #youtube-mine #viewer-list{font-size:14px}
 }

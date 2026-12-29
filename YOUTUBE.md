@@ -2,6 +2,14 @@
 
 [Open My YouTube](https://trendpulseaipro-production.up.railway.app/channels/mine/) from **More → My YouTube**. Sign into TrendPulse, choose **Connect YouTube channel**, then choose the Google or Brand Account that owns your channel. Allow both read-only permissions.
 
+## Switch between channels
+
+1. Stay signed in to TrendPulse and choose **Add channel**. Select the Google or Brand Account for the next channel. Repeat for each channel. Approving an existing channel renews its connection.
+2. Choose a channel in **Channel**, then select a viewer country, period and **Videos** or **Shorts**. Switching channels keeps those filters and fetches a separate report. Channels with matching names show their YouTube IDs.
+3. Reopen **My YouTube** on any device with the same TrendPulse login to see the last selected channel. Open **Manage channel** to visit it on YouTube or disconnect it.
+
+While Google OAuth is in [Testing](https://support.google.com/cloud/answer/15549945?hl=en), each Google login needs test access. These authorizations expire after seven days. Use **Add channel** to renew access.
+
 ## One-time setup for the site owner
 
 1. Select your project in [Google Cloud](https://console.cloud.google.com/). Enable [YouTube Data API v3](https://console.cloud.google.com/apis/library/youtube.googleapis.com) and [YouTube Analytics API](https://console.cloud.google.com/apis/library/youtubeanalytics.googleapis.com).
@@ -26,7 +34,7 @@ For local development, register `http://127.0.0.1:8000/channels/mine/callback/` 
 
 TrendPulse uses the [Google web server authorization flow](https://developers.google.com/identity/protocols/oauth2/web-server) with a one-time state and PKCE. The channel belongs to one signed-in TrendPulse account per connection. Google credentials are encrypted on the server with a key derived from the Django secret and the account and channel identifiers. The application backup excludes OAuth connections. Reconnect after a database restore or key rotation.
 
-Under **Manage channel**, disconnect to remove the local link and request revocation from Google. If revocation fails, remove access in [Google Account connections](https://myaccount.google.com/connections). Reports are requested on demand. The app does not save report rows in the public archive, local storage or the application database.
+Under **Manage channel**, disconnect to remove the selected link and request revocation from Google. Other saved links remain. [Google revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke) can also invalidate other authorizations for the same Google account and project. Reconnect any affected channels with **Add channel**. If revocation fails, remove access in [Google Account connections](https://myaccount.google.com/connections). Reports are requested on demand. The app does not save report rows in the public archive, local storage or the application database.
 
 ## Reading the report
 
@@ -34,4 +42,4 @@ Under **Manage channel**, disconnect to remove the local link and request revoca
 - The selected dashboard country is used first. Without a selection the app starts with the leading reported country for videos and Shorts combined.
 - [YouTube Analytics channel reports](https://developers.google.com/youtube/analytics/channel_reports) supply country totals and up to 200 top results across formats for the selected country. The two lists use the reported `SHORTS` and `VIDEO_ON_DEMAND` content types. Live streams are excluded. No hashtag inference or worldwide view count is used.
 - Choose a country or change the period to request fresh analytics. Switching between Videos and Shorts reuses the current result. Equal view counts receive the same rank.
-- For `redirect_uri_mismatch`, check the exact host, scheme and trailing slash. For denied access, check both APIs, Google test users, consent and channel ownership. If Google access expires, disconnect and reconnect.
+- For `redirect_uri_mismatch`, check the exact host, scheme and trailing slash. For denied access, check both APIs, Google test users, consent and channel ownership.

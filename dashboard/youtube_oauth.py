@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.crypto import constant_time_compare, salted_hmac
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_variables
@@ -29,7 +30,7 @@ REVOKE = "https://oauth2.googleapis.com/revoke"
 DATA = "https://www.googleapis.com/youtube/v3/"
 PENDING = "youtube_pending"
 UNAVAILABLE = "YouTube could not complete this request. Try again in a few minutes."
-RECONNECT = "YouTube access has expired. Disconnect this channel and connect it again."
+RECONNECT = "YouTube access has expired. Use Add channel and choose this channel again to renew access."
 
 
 class YouTubeError(Exception):
@@ -126,7 +127,7 @@ def access_token(link, force=False):
 @require_POST
 @sensitive_variables()
 def connect(request):
-    if not configured() or YouTubeConnection.objects.filter(user=request.user).exists():
+    if not configured():
         return redirect("youtube-mine")
     uri = callback_uri(request)
     if not request.is_secure() and request.get_host().split(":")[0] not in ("localhost", "127.0.0.1"):
@@ -155,7 +156,7 @@ def callback(request):
         messages.error(request, "This connection request expired. Start again from My YouTube.")
     elif request.GET.get("error") or not request.GET.get("code"):
         messages.info(request, "Connection cancelled. Your channel was not linked.")
-    elif not YouTubeConnection.objects.filter(user=request.user).exists():
+    else:
         try:
             tokens = google(TOKEN, data={**client(), "grant_type": "authorization_code",
                                        "code": request.GET["code"], "redirect_uri": pending["redirect_uri"],
@@ -169,9 +170,11 @@ def callback(request):
                 raise YouTubeError("Choose one Google or Brand Account with its own YouTube channel.")
             link = YouTubeConnection(user=request.user, channel_id=channels[0]["id"])
             title = channels[0].get("snippet", {}).get("title") or link.channel_id
-            YouTubeConnection.objects.get_or_create(user=request.user, defaults={
-                "channel_id": link.channel_id, "channel_title": title[:200], "credentials": encode(link, tokens),
+            _, created = YouTubeConnection.objects.update_or_create(user=request.user, channel_id=link.channel_id, defaults={
+                "channel_title": title[:200], "credentials": encode(link, tokens), "last_selected_at": timezone.now(),
             })
+            if not created:
+                messages.success(request, "This channel was already connected. Its access has been renewed.")
         except YouTubeError as exc:
             messages.error(request, str(exc) if not isinstance(exc, Expired) else "Please start the connection again.")
     response = redirect("youtube-mine")
@@ -184,9 +187,9 @@ def callback(request):
 @require_POST
 @sensitive_variables()
 def disconnect(request):
-    request.session.pop(PENDING, None)
-    link = YouTubeConnection.objects.filter(user=request.user).first()
+    link = request.user.youtube_connections.filter(channel_id=request.POST.get("channel_id", "")).first()
     if link:
+        request.session.pop(PENDING, None)
         link.delete()
         try:
             response = requests.post(REVOKE, data={"token": credentials(link)["refresh"]},

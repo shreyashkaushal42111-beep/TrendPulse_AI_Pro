@@ -3,10 +3,11 @@
 (()=>{
     const get=id=>document.getElementById(id), board=get("mine-board");
     const selector=get("my-country"), days=get("mine-days"), status=get("mine-status");
+    const channel=get("my-channel"), manage=document.querySelector("#youtube-mine .mine-manage");
     const list=get("viewer-list"), countries=get("mine-countries");
     const buttons=[...document.querySelectorAll("#mine-report [data-kind]")];
     const number=n=>n.toLocaleString("en-US");
-    let report, results, kind="Videos", limit=10, pending;
+    let report, results, kind="Videos", limit=10, pending, initial=true;
     function choose(code) {
         selector.value=code;
         selector.dispatchEvent(new Event("country-sync"));
@@ -41,14 +42,26 @@
             "YouTube may delay recent data or withhold small audiences. Country totals can exceed the views on listed uploads.";
         board.hidden=false;
     }
-    async function load() {
+    async function load(switching=false) {
         pending?.abort();
         const controller=pending=new AbortController();
+        const channelId=channel.value;
         board.hidden=true;
+        if (switching) {
+            initial=false;
+            report=results=null;
+            list.replaceChildren();
+            countries.replaceChildren();
+            get("mine-total").textContent="";
+            manage.open=false;
+            get("mine-open").href="https://www.youtube.com/channel/"+channelId;
+            get("mine-name").textContent=channel.selectedOptions[0].textContent;
+        }
         status.textContent="Loading YouTube Analytics…";
         status.removeAttribute("class");
         get("mine-report").setAttribute("aria-busy","true");
-        const body=new URLSearchParams({country:selector.value,days:days.value});
+        const body=new URLSearchParams({channel_id:channelId,country:selector.value,days:days.value});
+        if (switching) body.set("switch","1");
         try {
             const response=await fetch(get("mine-report").dataset.url,{
                 method:"POST",mode:"same-origin",cache:"no-store",signal:controller.signal,body,
@@ -56,12 +69,13 @@
             });
             if (!response.headers.get("content-type")?.includes("application/json")) throw new Error();
             const data=await response.json();
-            if (pending!==controller) return;
+            if (pending!==controller || channel.value!==channelId) return;
             if (!response.ok) {
                 status.className="mine-error";
                 status.textContent=data.error||"Unable to read this report. Sign in again.";
                 return;
             }
+            if (data.channel_id!==channelId) throw new Error();
             if (!data.country) {
                 report=results=null;
                 list.replaceChildren();
@@ -69,10 +83,10 @@
                 status.textContent="Your channel is connected. YouTube has no country data to rank for this period.";
                 return;
             }
-            const initial=!report;
             report=data;
             results=ViewerRankings.build(report);
             if (initial && data.rows.length && data.rows.every(row=>row.kind==="Shorts")) kind="Shorts";
+            initial=false;
             choose(data.country);
             limit=10;
             status.textContent=data.start+" – "+data.end+" · Pacific time · YouTube Analytics";
@@ -87,7 +101,12 @@
     }
     for (const b of buttons) b.onclick=()=>{kind=b.dataset.kind;limit=10;render();};
     get("mine-more").onclick=()=>{limit+=20;render();};
-    selector.onchange=days.onchange=get("mine-refresh").onclick=load;
+    channel.onchange=()=>load(true);
+    selector.onchange=days.onchange=get("mine-refresh").onclick=()=>load();
+    document.addEventListener("click",event=>{if (!manage.contains(event.target)) manage.open=false;});
+    manage.addEventListener("keydown",event=>{
+        if (event.key==="Escape") {manage.open=false;manage.querySelector("summary").focus();}
+    });
     window.addEventListener("pagehide",()=>{pending?.abort();board.hidden=true;});
     window.addEventListener("pageshow",event=>{if(event.persisted)location.reload();});
     load();

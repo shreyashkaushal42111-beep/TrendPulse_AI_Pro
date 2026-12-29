@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 
 from django.http import JsonResponse
 from django.shortcuts import render
+from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_variables
 from django.views.decorators.http import require_GET, require_POST
@@ -22,12 +23,16 @@ FORMATS = {"videoondemand": "Videos", "shorts": "Shorts", "livestream": "Live", 
 @never_cache
 @require_GET
 def mine(request):
-    link = None
+    links = []
     if request.user.is_authenticated:
-        link = YouTubeConnection.objects.filter(user=request.user).defer("credentials").first()
+        links = list(request.user.youtube_connections.defer("credentials").order_by("channel_title", "pk"))
+    link = max(links, key=lambda item: item.last_selected_at or item.connected_at, default=None)
+    titles = Counter(item.channel_title.casefold() for item in links)
+    for item in links:
+        item.show_id = titles[item.channel_title.casefold()] > 1
     market = selected_market(request)
     return render(request, "studio/youtube_mine.html", {
-        "section": "my-youtube", "link": link, "configured": configured(), "countries": COUNTRIES,
+        "section": "my-youtube", "link": link, "links": links, "configured": configured(), "countries": COUNTRIES,
         "market": market if market in COUNTRIES else "",
     })
 
@@ -141,9 +146,22 @@ def report(request):
     days = request.POST.get("days", "28")
     if (country and country not in COUNTRIES) or days not in ("7", "28", "90"):
         return JsonResponse({"error": "Choose a valid country and date range."}, status=400)
-    link = YouTubeConnection.objects.filter(user=request.user).first()
-    if not configured() or not link:
+    if not configured():
         return JsonResponse({"error": "Connect your channel to see its rankings."}, status=403)
+    links = request.user.youtube_connections.all()
+    channel_id = request.POST.get("channel_id")
+    if channel_id is not None:
+        links = links.filter(channel_id=channel_id)
+    try:
+        # Older single-channel pages can omit the ID only when the choice is unambiguous.
+        link = links.get()
+    except YouTubeConnection.MultipleObjectsReturned:
+        return JsonResponse({"error": "Choose a connected channel."}, status=400)
+    except YouTubeConnection.DoesNotExist:
+        return JsonResponse({"error": "This channel is not connected. Reload My YouTube."}, status=403)
+    if channel_id and request.POST.get("switch") == "1":
+        # Remember the choice before waiting for Google so a slow report cannot undo a later switch.
+        links.filter(pk=link.pk).update(last_selected_at=timezone.now())
     try:
         try:
             data = rankings(link, access_token(link), country, int(days))
@@ -153,4 +171,4 @@ def report(request):
         return JsonResponse({"error": str(exc)}, status=502)
     if not YouTubeConnection.objects.filter(user=request.user, pk=link.pk).exists():
         return JsonResponse({"error": "This channel has been disconnected."}, status=403)
-    return JsonResponse(data)
+    return JsonResponse({**data, "channel_id": link.channel_id})
