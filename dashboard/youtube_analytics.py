@@ -1,6 +1,6 @@
 """Private country rankings from the owner's YouTube Analytics reports."""
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
@@ -16,7 +16,7 @@ from .models import YouTubeConnection
 from .youtube_oauth import DATA, Expired, UNAVAILABLE, YouTubeError, access_token, configured, google
 
 REPORTS = "https://youtubeanalytics.googleapis.com/v2/reports"
-FORMATS = {"VIDEO_ON_DEMAND": "Videos", "SHORTS": "Shorts"}
+FORMATS = {"videoondemand": "Videos", "shorts": "Shorts", "livestream": "Live", "story": "Story"}
 
 
 @never_cache
@@ -32,18 +32,49 @@ def mine(request):
     })
 
 
-def records(payload, dimension):
+def records(payload, *dimensions):
+    if not payload.get("rows") and (payload.get("columnHeaders") or payload.get("kind") == "youtubeAnalytics#resultTable"):
+        return
     headers = [h["name"] for h in payload.get("columnHeaders", [])]
-    if not {dimension, "creatorContentType", "views"}.issubset(headers):
+    if not {"views", *dimensions}.issubset(headers):
         raise YouTubeError(UNAVAILABLE)
     for values in payload.get("rows") or []:
         if len(values) != len(headers):
             raise YouTubeError(UNAVAILABLE)
         row = dict(zip(headers, values))
-        kind = FORMATS.get(row["creatorContentType"])
         count = row["views"]
-        if kind and isinstance(count, int) and 0 <= count < 2**53:
-            yield row[dimension], kind, count
+        if type(count) is int and 0 <= count < 2**53:
+            yield row
+
+
+def content_type(row):
+    # The API can return videoOnDemand / shorts as well as the documented enum names.
+    return FORMATS.get(str(row["creatorContentType"]).replace("_", "").lower())
+
+
+@sensitive_variables("token")
+def upload_formats(token, params, ids):
+    """Use the upload filter for attribution. Never use its views for country rankings."""
+    types = defaultdict(set)
+    for i in range(0, len(ids), 50):
+        group = ids[i:i+50]
+        filters = "video==" + ",".join(group)
+        if len(group) == 1:
+            # Single-value filters need no grouping by video.
+            data = google(REPORTS, token=token, params={
+                **params, "dimensions": "country,creatorContentType", "filters": filters,
+            })
+            for row in records(data, "country", "creatorContentType"):
+                types[group[0]].add(content_type(row))
+        else:
+            data = google(REPORTS, token=token, params={
+                **params, "dimensions": "video,creatorContentType", "filters": filters,
+                "sort": "-views", "maxResults": 200,
+            })
+            for row in records(data, "video", "creatorContentType"):
+                if row["video"] in group:
+                    types[row["video"]].add(content_type(row))
+    return {video: next(iter(kinds)) for video, kinds in types.items() if len(kinds) == 1}
 
 
 @sensitive_variables("token")
@@ -55,28 +86,34 @@ def rankings(link, token, country, days):
               "endDate": end.isoformat(), "metrics": "views"}
     geography = google(REPORTS, token=token, params={**params, "dimensions": "country,creatorContentType"})
     by_country = {}
-    for code, kind, count in records(geography, "country"):
-        if code in COUNTRIES:
-            by_country.setdefault(code, Counter())[kind] += count
+    for row in records(geography, "country", "creatorContentType"):
+        code, kind = row["country"], content_type(row)
+        if code in COUNTRIES and kind in ("Videos", "Shorts"):
+            by_country.setdefault(code, Counter())[kind] += row["views"]
     countries = [{"code": code, "name": COUNTRIES[code], "Videos": values.get("Videos"), "Shorts": values.get("Shorts")}
                  for code, values in by_country.items()]
     countries.sort(key=lambda c: (c["Videos"] or 0) + (c["Shorts"] or 0), reverse=True)
     if not country and countries:
         country = countries[0]["code"]
-    report = {"country": country, "countries": countries, "rows": [], "limited": False,
+    report = {"country": country, "countries": countries, "rows": [], "limited": False, "unclassified": 0,
               "start": start.isoformat(), "end": end.isoformat()}
     if not country:
         return report
+    # The regional top-video query may reject a second dimension. Fetch only
+    # its country-filtered counts and resolve upload types independently.
     data = google(REPORTS, token=token, params={
-        **params, "dimensions": "video,creatorContentType", "filters": "country==" + country,
+        **params, "dimensions": "video", "filters": "country==" + country,
         "sort": "-views", "maxResults": 200,
     })
     report["limited"] = len(data.get("rows") or []) >= 200
     counts = Counter()
-    for video, kind, count in records(data, "video"):
+    for row in records(data, "video"):
+        video = row["video"]
         if isinstance(video, str) and re.fullmatch(r"[\w-]{11}", video, re.ASCII):
-            counts[video, kind] += count
-    ids = list(dict.fromkeys(video for video, _ in counts))
+            counts[video] += row["views"]
+    formats = upload_formats(token, params, list(counts))
+    report["unclassified"] = sum(not formats.get(video) for video in counts)
+    ids = [video for video in counts if formats.get(video) in ("Videos", "Shorts")]
     titles = {}
     for i in range(0, len(ids), 50):
         try:
@@ -91,7 +128,7 @@ def rankings(link, token, country, days):
             if snippet.get("channelId") == link.channel_id:
                 titles[item["id"]] = snippet.get("title")
     report["rows"] = [{"country": country, "video_id": video, "title": titles.get(video) or video,
-                       "kind": kind, "views": count} for (video, kind), count in counts.items()]
+                       "kind": formats[video], "views": counts[video]} for video in ids]
     return report
 
 

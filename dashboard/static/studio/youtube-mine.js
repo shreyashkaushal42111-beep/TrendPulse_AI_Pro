@@ -18,8 +18,9 @@
         const rows=ViewerRankings.ranked(results,report.country,kind);
         get("mine-heading").textContent=kind+" · "+name;
         const total=current && current[kind];
+        const label=kind==="Videos"?"videos":"Shorts";
         get("mine-total").textContent=(Number.isSafeInteger(total)?number(total)+" views from "+name+" · ":"")+
-            (rows.length?number(rows.length)+" ranked":"No individual "+kind.toLowerCase()+" reported for this selection.");
+            (rows.length?number(rows.length)+" ranked":"No "+label+" with reported views from "+name+" in this period.");
         ViewerRankings.renderRows(list,rows,limit);
         get("mine-more").hidden=rows.length<=limit;
         countries.replaceChildren();
@@ -36,6 +37,7 @@
             countries.append(b);
         }
         get("mine-limit").textContent=(report.limited?"YouTube returned the top 200 uploads across formats. ":"")+
+            (report.unclassified?"Uploads without a confirmed format are excluded. ":"")+
             "YouTube may delay recent data or withhold small audiences. Country totals can exceed the views on listed uploads.";
         board.hidden=false;
     }
@@ -61,7 +63,10 @@
                 return;
             }
             if (!data.country) {
-                status.textContent="YouTube has no viewer countries for this period. Try another date range.";
+                report=results=null;
+                list.replaceChildren();
+                countries.replaceChildren();
+                status.textContent="Your channel is connected. YouTube has no country data to rank for this period.";
                 return;
             }
             const initial=!report;

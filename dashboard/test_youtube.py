@@ -21,6 +21,10 @@ def table(dim, rows):
     return reply({"columnHeaders": [{"name": name} for name in [dim, "creatorContentType", "views"]], "rows": rows})
 
 
+def regional_videos(rows):
+    return reply({"columnHeaders": [{"name": "video"}, {"name": "views"}], "rows": rows})
+
+
 @patch.dict("os.environ", {"GOOGLE_CLIENT_ID": "test-id", "GOOGLE_CLIENT_SECRET": "private-client"})
 class YouTubeTests(TestCase):
     def setUp(self):
@@ -120,8 +124,9 @@ class YouTubeTests(TestCase):
     def test_real_country_filters_and_formats_are_preserved(self, get):
         self.link()
         get.side_effect = [
-            table("country", [["US", "VIDEO_ON_DEMAND", 900], ["IN", "SHORTS", 125], ["IN", "VIDEO_ON_DEMAND", 51]]),
-            table("video", [["A"*11, "SHORTS", 125], ["B"*11, "VIDEO_ON_DEMAND", 51], ["C"*11, "LIVE_STREAM", 400]]),
+            table("country", [["US", "VIDEO_ON_DEMAND", 900], ["IN", "shorts", 125], ["IN", "videoOnDemand", 51]]),
+            regional_videos([["A"*11, 125], ["B"*11, 51], ["C"*11, 400]]),
+            table("video", [["B"*11, "videoOnDemand", 9999], ["C"*11, "LIVE_STREAM", 800], ["A"*11, "shorts", 500]]),
             reply({"items": [{"id": "A"*11, "snippet": {"channelId": CHANNEL, "title": "A short"},
                                "statistics": {"viewCount": "999999999"}}]}),
         ]
@@ -131,23 +136,61 @@ class YouTubeTests(TestCase):
         self.assertEqual(data["country"], "IN")
         self.assertEqual(data["countries"][0]["code"], "US")
         self.assertIsNone(data["countries"][0]["Shorts"])
+        self.assertEqual(data["countries"][1]["Videos"], 51)
+        self.assertEqual(data["countries"][1]["Shorts"], 125)
         self.assertEqual([(r["kind"], r["views"]) for r in data["rows"]], [("Shorts", 125), ("Videos", 51)])
         self.assertEqual(data["rows"][0]["title"], "A short")
         self.assertEqual(data["rows"][1]["title"], "B"*11)
         params = get.call_args_list[1].kwargs["params"]
         self.assertEqual(params["ids"], "channel==" + CHANNEL)
         self.assertEqual(params["filters"], "country==IN")
-        self.assertEqual(params["dimensions"], "video,creatorContentType")
+        self.assertEqual(params["dimensions"], "video")
+        formats = get.call_args_list[2].kwargs["params"]
+        self.assertEqual(formats["filters"], "video==" + ",".join(c*11 for c in "ABC"))
+        self.assertEqual(formats["dimensions"], "video,creatorContentType")
         self.assertEqual(params["sort"], "-views")
         self.assertEqual(params["maxResults"], 200)
         self.assertNotIn("statistics", get.call_args.kwargs["params"]["part"])
+
+    @patch("dashboard.youtube_oauth.requests.get")
+    def test_selected_country_with_no_uploads_has_no_ranks(self, get):
+        self.link()
+        get.side_effect = [table("country", []), regional_videos([])]
+        response = self.client.post(self.report, {"country": "GB", "days": "90"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["rows"], [])
+        self.assertEqual(response.json()["country"], "GB")
+        params = get.call_args.kwargs["params"]
+        self.assertEqual((params["dimensions"], params["filters"]), ("video", "country==GB"))
+        self.assertEqual(get.call_count, 2)
+
+    @patch("dashboard.youtube_oauth.requests.get")
+    def test_single_video_keeps_only_country_counts(self, get):
+        self.link()
+        get.side_effect = [table("country", [["IN", "SHORTS", 12]]),
+                           regional_videos([["D"*11, 12]]),
+                           table("country", [["US", "SHORTS", 1000], ["IN", "shorts", 12]]),
+                           reply({"items": []})]
+        data = self.client.post(self.report, {"country": "IN"}).json()
+        self.assertEqual([(r["kind"], r["views"]) for r in data["rows"]], [("Shorts", 12)])
+        self.assertEqual(get.call_args_list[2].kwargs["params"]["filters"], "video=="+"D"*11)
+
+    @patch("dashboard.youtube_oauth.requests.get")
+    def test_ambiguous_or_missing_formats_are_excluded(self, get):
+        self.link()
+        get.side_effect = [table("country", [["GB", "SHORTS", 8]]),
+                           regional_videos([["D"*11, 1], ["E"*11, 7]]),
+                           table("video", [["D"*11, "SHORTS", 1], ["D"*11, "VIDEO_ON_DEMAND", 12]])]
+        data = self.client.post(self.report, {"country": "GB"}).json()
+        self.assertEqual(data["unclassified"], 2)
+        self.assertEqual(data["rows"], [])
 
     @patch("dashboard.youtube_oauth.requests.get")
     @patch("dashboard.youtube_oauth.requests.post")
     def test_refresh_automatic_country_and_no_worldwide_fallback(self, post, get):
         link = self.link()
         post.return_value = reply({"access_token": "renewed", "expires_in": 3600})
-        get.side_effect = [reply({}, 401), table("country", [["DE", "SHORTS", 44]]), table("video", [])]
+        get.side_effect = [reply({}, 401), table("country", [["DE", "SHORTS", 44]]), regional_videos([])]
         response = self.client.post(self.report)
         self.assertEqual(response.json()["country"], "DE")
         self.assertEqual(response.json()["rows"], [])
